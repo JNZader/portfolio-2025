@@ -104,7 +104,7 @@ jobs:
 
       - name: Abrir el pull request
         if: success()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const fs = require('fs');
