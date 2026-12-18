@@ -106,7 +106,7 @@
     "@biomejs/biome": "^2.6.10",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.0",
-    "@lhci/cli": "^0.16.1",
+    "@lhci/cli": "^0.17.0",
     "@next/bundle-analyzer": "^16.5.1",
     "@playwright/test": "^1.65.2",
     "@sanity/vision": "^7.1.0",
