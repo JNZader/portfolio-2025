@@ -1,4 +1,4 @@
-import type { PortableTextBlock } from 'sanity';
+import type { PortableTextBlock } from '@sanity/types';
 
 export const QA_LOCALE = {
   ES: 'es',

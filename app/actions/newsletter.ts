@@ -16,8 +16,7 @@ import { newsletterSchema } from '@/lib/validations/newsletter';
 const GENERIC_SUBSCRIBE_MESSAGE_KEY = 'toastSubscribe';
 
 export type NewsletterActionResponse =
-  | { success: true; messageKey: string }
-  | { success: false; errorKey: string };
+  { success: true; messageKey: string } | { success: false; errorKey: string };
 
 // Type for subscriber from database query
 type SubscriberRecord = NonNullable<Awaited<ReturnType<typeof prisma.subscriber.findUnique>>>;

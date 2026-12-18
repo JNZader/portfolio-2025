@@ -4,12 +4,7 @@ import { cn } from '@/lib/utils';
 import Container from './Container';
 
 export type SectionBackground =
-  | 'default'
-  | 'muted'
-  | 'accent'
-  | 'primary'
-  | 'gradient'
-  | 'gradient-primary';
+  'default' | 'muted' | 'accent' | 'primary' | 'gradient' | 'gradient-primary';
 
 export type SectionSpacing = 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 

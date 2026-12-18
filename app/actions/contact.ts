@@ -20,8 +20,7 @@ import { validateEmail } from '@/lib/validations/email-validator';
  * Response type para la acción
  */
 export type ContactActionResponse =
-  | { success: true; messageKey: string }
-  | { success: false; errorKey: string };
+  { success: true; messageKey: string } | { success: false; errorKey: string };
 
 /**
  * Server Action para enviar email de contacto
