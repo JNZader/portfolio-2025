@@ -1,4 +1,4 @@
-import type { PortableTextBlock } from 'sanity';
+import type { PortableTextBlock } from '@sanity/types';
 import {
   type CaseStudySource,
   type CorpusInput,

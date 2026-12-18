@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Image } from 'sanity';
+import type { Image } from '@sanity/types';
 
 /**
  * V-01 — Sanity env resilience: `sanity/env.ts` used to assert at module

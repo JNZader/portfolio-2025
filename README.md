@@ -158,7 +158,7 @@ flowchart TB
 
 ### 1. Requisitos previos
 
-- **Node.js** `>= 22.12.0` y **npm** `>= 10.0.0` (CI utiliza npm 11 para lockfile v3)
+- **Node.js** `>= 22.21.0` y **npm** `>= 10.0.0` (CI utiliza npm 11 para lockfile v3)
 - **PostgreSQL** (Neon, Supabase, Railway o local)
 - **Upstash Redis** (requerido en producción para rate limiting y tokens de confirmación GDPR)
 - **Sanity** ([sanity.io](https://www.sanity.io/)) para CMS de blog/proyectos
