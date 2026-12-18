@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.38.2](https://github.com/JNZader/portfolio-2025/compare/v2.38.1...v2.38.2) (2026-12-18)
+
+### Bug Fixes
+
+* **build:** restore the production webpack build ([#342](https://github.com/JNZader/portfolio-2025/issues/342)) ([ed2967e](https://github.com/JNZader/portfolio-2025/commits/ed2967e4a7a287e7bedf5d768c0715f012c4f498))
+
+### Documentation
+
+* **readme:** rewrite README with verified metrics and Mermaid flow ([#341](https://github.com/JNZader/portfolio-2025/issues/341)) ([9ae659e](https://github.com/JNZader/portfolio-2025/commits/9ae659e1e6d5ec57ed012bc355f13e627b6dca21))
+
 ## [2.38.1](https://github.com/JNZader/portfolio-2025/compare/v2.38.0...v2.38.1) (2026-11-26)
 
 ## [2.38.0](https://github.com/JNZader/portfolio-2025/compare/v2.37.0...v2.38.0) (2026-11-25)
