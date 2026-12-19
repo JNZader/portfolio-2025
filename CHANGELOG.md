@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.38.3](https://github.com/JNZader/portfolio-2025/compare/v2.38.2...v2.38.3) (2026-12-19)
+
 ## [2.38.2](https://github.com/JNZader/portfolio-2025/compare/v2.38.1...v2.38.2) (2026-12-18)
 
 ### Bug Fixes
