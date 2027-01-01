@@ -152,4 +152,18 @@ describe('NewsletterForm', () => {
 
     consoleSpy.mockRestore();
   });
+
+  it('gives the disclaimer top margin and avoids salesy copy in ES/EN catalogues', async () => {
+    const es = (await import('@/messages/es.json')).default;
+    const en = (await import('@/messages/en.json')).default;
+
+    render(<NewsletterForm />);
+
+    const disclaimer = screen.getByText(es.Newsletter.disclaimer);
+    expect(disclaimer).toHaveClass('mt-3');
+    expect(Object.keys(es.NewsletterPage)).toEqual(Object.keys(en.NewsletterPage));
+
+    const combined = `${es.Newsletter.disclaimer} ${Object.values(es.NewsletterPage).join(' ')} ${en.Newsletter.disclaimer} ${Object.values(en.NewsletterPage).join(' ')}`;
+    expect(combined).not.toMatch(/contenido exclusivo|exclusive content|Tips y Trucos|Tips & Tricks|prometido/i);
+  });
 });
