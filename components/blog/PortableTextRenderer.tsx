@@ -82,14 +82,33 @@ const components: PortableTextComponents = {
   },
 
   marks: {
-    // Links
+    // Links (protocol allowlist)
     link: ({ children, value }) => {
-      const rel = value?.href?.startsWith('/') ? undefined : 'noopener noreferrer';
-      const target = value?.blank ? '_blank' : undefined;
+      const rawHref = value?.href;
+      let safeHref = '#';
+      if (rawHref && (rawHref.startsWith('/') || rawHref.startsWith('#'))) {
+        safeHref = rawHref;
+      } else if (rawHref) {
+        try {
+          const parsed = new URL(rawHref);
+          if (
+            parsed.protocol === 'http:' ||
+            parsed.protocol === 'https:' ||
+            parsed.protocol === 'mailto:'
+          ) {
+            safeHref = rawHref;
+          }
+        } catch {
+          safeHref = '#';
+        }
+      }
+      const rel =
+        safeHref.startsWith('/') || safeHref.startsWith('#') ? undefined : 'noopener noreferrer';
+      const target = value?.blank && safeHref !== '#' ? '_blank' : undefined;
 
       return (
         <Link
-          href={value?.href ?? '#'}
+          href={safeHref}
           rel={rel}
           target={target}
           className="font-medium text-primary underline decoration-primary/30 underline-offset-4 transition-colors hover:decoration-primary"

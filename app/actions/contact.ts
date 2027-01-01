@@ -66,12 +66,13 @@ export async function sendContactEmail(formData: FormData): Promise<ContactActio
       message: sanitizeText(data.message),
     };
 
-    // Labels legibles y asunto compuesto: "[Motivo] · Empresa · Timeline".
+    // Labels legibles y asunto compuesto sin saltos de línea.
     const reasonLabel = CONTACT_REASONS[data.reason];
     const timelineLabel = data.timeline ? CONTACT_TIMELINES[data.timeline] : undefined;
+    const safeCompany = sanitizedData.company?.replaceAll(/[\r\n]+/g, ' ').trim();
     const emailSubject = `[${reasonLabel}]${
-      sanitizedData.company ? ` · ${sanitizedData.company}` : ''
-    }${timelineLabel ? ` · ${timelineLabel}` : ''}`;
+      safeCompany ? ` · ${safeCompany}` : ''
+    }${timelineLabel ? ` · ${timelineLabel}` : ''}`.replaceAll(/[\r\n]+/g, ' ');
 
     // 6. Rate limiting — se ejecuta ANTES del lookup DNS/MX para que la
     // resolución (validateEmail, salida de red costosa) quede protegida por el
@@ -97,10 +98,8 @@ export async function sendContactEmail(formData: FormData): Promise<ContactActio
 
     // 7. Validación avanzada de email (DNS/MX records, dominios desechables)
     // Nota: Los typos se validan solo en el cliente, el servidor no los rechaza
-    const emailValidation = await measureAsync(
-      'email_validation',
-      () => validateEmail(sanitizedData.email),
-      { email: sanitizedData.email }
+    const emailValidation = await measureAsync('email_validation', () =>
+      validateEmail(sanitizedData.email)
     );
 
     if (!emailValidation.isValid) {

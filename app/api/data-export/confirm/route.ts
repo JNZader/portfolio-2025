@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { claimToken, MESSAGES, restoreToken } from '@/lib/api/gdpr-utils';
 import { logger } from '@/lib/monitoring/logger';
 import { confirmRateLimiter, getClientIdentifier } from '@/lib/rate-limit/redis';
+import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import { exportUserData } from '@/lib/services/gdpr';
 import { escapeHtml } from '@/lib/utils/string';
 
@@ -35,7 +36,20 @@ function htmlPage(body: string): string {
 export async function GET(request: NextRequest) {
   // Rate limiting — gates page views/attempts, no side effect.
   const clientId = getClientIdentifier(request);
-  const { success } = await confirmRateLimiter.limit(clientId);
+  const { success, unavailable } = await safeRateLimit(confirmRateLimiter, clientId, {
+    mode: 'fail-closed',
+    context: 'api/data-export/confirm',
+  });
+
+  if (unavailable) {
+    return new NextResponse(
+      htmlPage(`
+        <h2 style="color: #dc2626;">Servicio temporalmente no disponible</h2>
+        <p>No pudimos verificar tu solicitud en este momento. Intenta de nuevo en unos segundos.</p>
+      `),
+      { status: 503, headers: { ...HTML_HEADERS, 'Retry-After': '30' } }
+    );
+  }
 
   if (!success) {
     logger.warn('Data export confirm rate limit exceeded', { ip: clientId });
@@ -146,6 +160,7 @@ export async function POST(request: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': 'application/json',
+        'Cache-Control': 'no-store, max-age=0',
         // Slug del email en el filename: caracteres fuera de [a-z0-9._-]
         // podrían romper/inyectar el header Content-Disposition.
         'Content-Disposition': `attachment; filename="data-export-${email.replace(/[^a-z0-9._-]/gi, '_')}-${Date.now()}.json"`,

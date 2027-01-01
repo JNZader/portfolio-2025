@@ -4,6 +4,7 @@ import { getSiteUrl } from '@/lib/config/site-url';
 import { resend } from '@/lib/email/resend';
 import { logger } from '@/lib/monitoring/logger';
 import { confirmRateLimiter, getClientIdentifier } from '@/lib/rate-limit/redis';
+import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import { deleteUserData } from '@/lib/services/gdpr';
 import { escapeHtml } from '@/lib/utils/string';
 
@@ -41,7 +42,20 @@ function htmlPage(body: string): string {
 export async function GET(request: NextRequest) {
   // Rate limiting — gates page views/attempts, no destructive side effect.
   const clientId = getClientIdentifier(request);
-  const { success } = await confirmRateLimiter.limit(clientId);
+  const { success, unavailable } = await safeRateLimit(confirmRateLimiter, clientId, {
+    mode: 'fail-closed',
+    context: 'api/data-deletion/confirm',
+  });
+
+  if (unavailable) {
+    return new NextResponse(
+      htmlPage(`
+        <h2 style="color: #dc2626;">Servicio temporalmente no disponible</h2>
+        <p>No pudimos verificar tu solicitud en este momento. Intenta de nuevo en unos segundos.</p>
+      `),
+      { status: 503, headers: { ...HTML_HEADERS, 'Retry-After': '30' } }
+    );
+  }
 
   if (!success) {
     logger.warn('Data deletion confirm rate limit exceeded', { ip: clientId });

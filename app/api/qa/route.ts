@@ -20,6 +20,7 @@ import {
   publishedSystemPrompt,
 } from '@/lib/qa/prompt';
 import { getClientIdentifier, qaRateLimiter } from '@/lib/rate-limit/redis';
+import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import { CSRF_ERROR_RESPONSE, verifyCsrf } from '@/lib/security/security-config';
 import {
   latestUserText,
@@ -207,7 +208,19 @@ export async function POST(request: NextRequest) {
   }
 
   const clientId = getClientIdentifier(request);
-  const { success, reset } = await qaRateLimiter.limit(clientId);
+  const { success, reset, unavailable } = await safeRateLimit(qaRateLimiter, clientId, {
+    mode: 'fail-closed',
+    context: 'api/qa',
+  });
+  if (unavailable) {
+    return NextResponse.json(
+      { message: SERVICE_UNAVAILABLE.message },
+      {
+        status: SERVICE_UNAVAILABLE.status,
+        headers: { 'Retry-After': '30' },
+      }
+    );
+  }
   if (!success) {
     const retryAfter =
       typeof reset === 'number' && Number.isFinite(reset)

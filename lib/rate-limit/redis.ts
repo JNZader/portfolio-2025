@@ -1,6 +1,9 @@
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
+import { logger } from '@/lib/monitoring/logger';
 import { getClientIp } from '@/lib/utils/client-ip';
+
+export { safeRateLimit } from './safe-limit';
 
 /**
  * Check if Redis is properly configured
@@ -11,16 +14,35 @@ const isRedisConfigured =
   process.env.UPSTASH_REDIS_REST_TOKEN &&
   !process.env.UPSTASH_REDIS_REST_URL.includes('dummy');
 
+if (!isRedisConfigured && process.env.NODE_ENV === 'production') {
+  logger.error(
+    'Upstash Redis is not configured in production; rate limiting fell back to noop',
+    undefined,
+    {
+      service: 'redis',
+      action: 'init',
+    }
+  );
+}
+
+export function createUpstashRedisClient(): Redis | null {
+  if (!isRedisConfigured) return null;
+  return new Redis({
+    url: process.env.UPSTASH_REDIS_REST_URL as string,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN as string,
+    retry: {
+      retries: 2,
+      backoff: (attempt) => Math.min(1000, 50 * 2 ** attempt + Math.floor(Math.random() * 50)),
+    },
+    signal: () => AbortSignal.timeout(2_500),
+  });
+}
+
 /**
  * Cliente Redis de Upstash
  * Only created if properly configured
  */
-export const redis = isRedisConfigured
-  ? new Redis({
-      url: process.env.UPSTASH_REDIS_REST_URL as string,
-      token: process.env.UPSTASH_REDIS_REST_TOKEN as string,
-    })
-  : null;
+export const redis = createUpstashRedisClient();
 
 /**
  * No-op rate limiter for CI/testing

@@ -5,7 +5,13 @@ import GitHub from 'next-auth/providers/github';
  * Lista de emails de administradores autorizados
  * Solo estos usuarios pueden acceder al dashboard de admin
  */
-const ADMIN_EMAILS = process.env.ADMIN_EMAILS?.split(',').map((e) => e.trim().toLowerCase()) ?? [];
+function getAdminEmails(): string[] {
+  return (
+    process.env.ADMIN_EMAILS?.split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean) ?? []
+  );
+}
 
 /**
  * Detecta automáticamente la URL base según el ambiente
@@ -63,7 +69,7 @@ export const authConfig: NextAuthConfig = {
     authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user;
       const isAdmin = auth?.user?.email
-        ? ADMIN_EMAILS.includes(auth.user.email.toLowerCase())
+        ? getAdminEmails().includes(auth.user.email.toLowerCase())
         : false;
       const isOnAdmin = nextUrl.pathname.startsWith('/admin');
       const isOnLogin = nextUrl.pathname === '/admin/login';
@@ -91,13 +97,14 @@ export const authConfig: NextAuthConfig = {
     },
     jwt({ token, user }) {
       if (user?.email) {
-        const isAdmin = ADMIN_EMAILS.includes(user.email.toLowerCase());
+        const adminEmails = getAdminEmails();
+        const isAdmin = adminEmails.includes(user.email.toLowerCase());
         token.isAdmin = isAdmin;
         // Debug en desarrollo (sin exponer lista completa de admins)
         if (process.env.NODE_ENV === 'development') {
           console.log('[Auth] Admin check:', {
             userEmail: user.email,
-            adminCount: ADMIN_EMAILS.length,
+            adminCount: adminEmails.length,
             isAdmin,
           });
         }
@@ -106,7 +113,9 @@ export const authConfig: NextAuthConfig = {
     },
     session({ session, token }) {
       if (session.user) {
-        session.user.isAdmin = token.isAdmin as boolean;
+        const email = session.user.email?.toLowerCase();
+        session.user.isAdmin =
+          Boolean(token.isAdmin) && Boolean(email && getAdminEmails().includes(email));
       }
       return session;
     },

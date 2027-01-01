@@ -50,7 +50,7 @@ ${posts
       <pubDate>${new Date(post.publishedAt).toUTCString()}</pubDate>
       <dc:creator><![CDATA[${escapeCdata(post.author?.name ?? AUTHOR_NAME)}]]></dc:creator>
 ${post.categories?.map((cat) => `      <category>${escapeXml(cat.title)}</category>`).join('\n') ?? ''}
-${imageUrl ? `      <enclosure url="${imageUrl}" type="image/jpeg"/>` : ''}
+${imageUrl ? `      <enclosure url="${escapeXml(imageUrl)}" type="image/jpeg"/>` : ''}
 ${post.readingTime ? `      <content:encoded><![CDATA[<p>Tiempo de lectura: ${post.readingTime} min</p><p>${escapeCdata(post.excerpt)}</p>]]></content:encoded>` : ''}
     </item>`;
   })
