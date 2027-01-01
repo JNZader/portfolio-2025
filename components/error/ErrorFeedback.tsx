@@ -29,7 +29,7 @@ export function ErrorFeedback({ eventId }: Readonly<{ eventId?: string }>) {
   };
 
   if (submitted) {
-    return <p className="text-sm text-green-600">{t('success')}</p>;
+    return <p className="text-sm text-success">{t('success')}</p>;
   }
 
   return (

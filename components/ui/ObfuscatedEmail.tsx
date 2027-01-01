@@ -45,7 +45,7 @@ export function ObfuscatedEmail({ user, domain, className = '' }: Readonly<Obfus
       <button
         type="button"
         onClick={handleSend}
-        className="inline-flex items-center gap-2 text-primary hover:underline"
+        className="inline-flex min-h-11 items-center gap-2 py-2 text-primary hover:underline"
         aria-label={t('sendAria')}
       >
         <EmailIcon className="h-4 w-4" />

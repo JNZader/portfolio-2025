@@ -49,43 +49,43 @@ interface UptimeData {
 function StatusIcon({ status }: Readonly<{ status: string }>) {
   switch (status) {
     case 'up':
-      return <CheckCircle className="h-5 w-5 text-green-500" />;
+      return <CheckCircle className="h-5 w-5 text-success" />;
     case 'down':
     case 'seems_down':
-      return <XCircle className="h-5 w-5 text-red-500" />;
+      return <XCircle className="h-5 w-5 text-error" />;
     case 'paused':
-      return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
+      return <AlertTriangle className="h-5 w-5 text-warning" />;
     default:
-      return <AlertTriangle className="h-5 w-5 text-gray-400" />;
+      return <AlertTriangle className="h-5 w-5 text-muted-foreground" />;
   }
 }
 
 function StatusBadge({ status }: Readonly<{ status: string }>) {
   const config: Record<string, { color: string; label: string }> = {
     up: {
-      color: 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20',
+      color: 'bg-success/10 text-success border-success/20',
       label: 'Online',
     },
     down: {
-      color: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20',
+      color: 'bg-error/10 text-error border-error/20',
       label: 'Offline',
     },
     seems_down: {
-      color: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20',
+      color: 'bg-accent-warm/10 text-accent-warm border-accent-warm/20',
       label: 'Problemas',
     },
     paused: {
-      color: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/20',
+      color: 'bg-warning/10 text-warning border-warning/20',
       label: 'Pausado',
     },
     not_checked_yet: {
-      color: 'bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-500/20',
+      color: 'bg-muted text-muted-foreground border-border',
       label: 'Pendiente',
     },
   };
 
   const { color, label } = config[status] ?? {
-    color: 'bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-500/20',
+    color: 'bg-muted text-muted-foreground border-border',
     label: status,
   };
 
@@ -100,10 +100,10 @@ function StatusBadge({ status }: Readonly<{ status: string }>) {
 
 function UptimeBar({ value, label }: Readonly<{ value: number; label: string }>) {
   const getColor = (v: number) => {
-    if (v >= 99.9) return 'bg-green-500';
-    if (v >= 99) return 'bg-green-400';
-    if (v >= 95) return 'bg-yellow-500';
-    return 'bg-red-500';
+    if (v >= 99.9) return 'bg-success';
+    if (v >= 99) return 'bg-success/80';
+    if (v >= 95) return 'bg-warning';
+    return 'bg-error';
   };
 
   return (
@@ -151,9 +151,9 @@ const LOG_TYPE_LABELS: Record<string, string> = {
 };
 
 function LogIcon({ type }: Readonly<{ type: string }>) {
-  if (type === 'up') return <CheckCircle className="h-3 w-3 text-green-500" />;
-  if (type === 'down') return <XCircle className="h-3 w-3 text-red-500" />;
-  return <AlertTriangle className="h-3 w-3 text-yellow-500" />;
+  if (type === 'up') return <CheckCircle className="h-3 w-3 text-success" />;
+  if (type === 'down') return <XCircle className="h-3 w-3 text-error" />;
+  return <AlertTriangle className="h-3 w-3 text-warning" />;
 }
 
 export function UptimeStatus() {
@@ -256,9 +256,9 @@ export function UptimeStatus() {
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center gap-4 py-6 text-center">
-            <XCircle className="h-12 w-12 text-red-500" />
+            <XCircle className="h-12 w-12 text-error" />
             <div>
-              <p className="font-medium text-red-600 dark:text-red-400">Error</p>
+              <p className="font-medium text-error">Error</p>
               <p className="mt-1 text-sm text-muted-foreground">{error}</p>
             </div>
             <Button variant="outline" size="sm" onClick={fetchUptime}>

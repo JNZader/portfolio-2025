@@ -32,7 +32,7 @@ import { useTypingSequence } from './useTypingSequence';
  */
 
 // Banner is rendered small + nowrap so the ASCII art keeps its alignment.
-const BANNER_CLASS = 'whitespace-pre text-[9px] leading-tight text-emerald-500/80 sm:text-[10px]';
+const BANNER_CLASS = 'whitespace-pre text-xs leading-tight text-success/85';
 
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
@@ -46,12 +46,12 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-/** Renders a command line: the `$ ` prompt in emerald, the rest in light slate. */
+/** Renders a command line: the `$ ` prompt in success green, the rest in light neutral. */
 function CommandLine({ text, cursor }: { text: string; cursor?: boolean }) {
   const prompt = text.startsWith('$ ');
   return (
-    <div className="whitespace-pre-wrap break-words text-slate-200">
-      {prompt && <span className="text-emerald-400">$ </span>}
+    <div className="whitespace-pre-wrap break-words text-gray-300">
+      {prompt && <span className="text-success">$ </span>}
       {prompt ? text.slice(2) : text}
       {cursor && <span className="ml-px inline-block animate-pulse">▋</span>}
     </div>
@@ -74,30 +74,29 @@ export function HeroTerminal() {
     >
       {/* Terminal chrome — hover/tap the bar for what this is */}
       <div className="group relative flex cursor-help items-center gap-2 border-b border-border/60 bg-muted/40 px-4 py-3">
-        <span className="h-3 w-3 rounded-full bg-red-500/80" />
-        <span className="h-3 w-3 rounded-full bg-yellow-500/80" />
-        <span className="h-3 w-3 rounded-full bg-green-500/80" />
-        <span className="ml-3 font-mono text-xs text-muted-foreground">
+        <span className="h-3 w-3 shrink-0 rounded-full bg-error/85" />
+        <span className="h-3 w-3 shrink-0 rounded-full bg-warning/85" />
+        <span className="h-3 w-3 shrink-0 rounded-full bg-success/85" />
+        <span className="ml-3 min-w-0 truncate font-mono text-xs text-muted-foreground">
           apigen — sql schema → running api
         </span>
-        <span className="ml-auto flex h-4 w-4 items-center justify-center rounded-full border border-border/70 font-mono text-[10px] text-muted-foreground transition-colors group-hover:border-primary/60 group-hover:text-primary">
+        <span className="ml-auto flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border/70 font-mono text-xs text-muted-foreground transition-colors group-hover:border-primary/60 group-hover:text-primary">
           i
         </span>
 
         {/* Tooltip: explains the terminal is a real apigen example */}
         <div
           role="tooltip"
-          className="pointer-events-none absolute right-3 top-full z-20 mt-2 w-72 max-w-[calc(100%-1.5rem)] rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-left text-[11px] leading-snug text-slate-300 opacity-0 shadow-xl transition-opacity duration-200 group-hover:opacity-100"
+          className="pointer-events-none absolute right-3 top-full z-20 mt-2 w-72 max-w-[calc(100%-1.5rem)] rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 text-left text-xs leading-snug text-gray-300 opacity-0 shadow-xl transition-opacity duration-200 group-hover:opacity-100"
         >
-          <span className="font-semibold text-slate-100">{t('tooltipBold')}</span>{' '}
-          {t('tooltipRest')}
+          <span className="font-semibold text-gray-300">{t('tooltipBold')}</span> {t('tooltipRest')}
         </div>
       </div>
 
       {/* Terminal body — dark in both themes; scrollable so the full run is browsable */}
       <div
         ref={bodyRef}
-        className="max-h-[19rem] overflow-y-auto bg-slate-950 px-4 py-4 font-mono text-[11px] leading-relaxed sm:text-xs md:text-[13px]"
+        className="max-h-[19rem] overflow-y-auto bg-gray-950 px-4 py-4 font-mono text-xs leading-relaxed sm:text-sm"
       >
         {SCRIPT.slice(0, done).map((line, i) => {
           if (line.kind === 'blank') {
@@ -120,7 +119,7 @@ export function HeroTerminal() {
           if (line.kind === 'dim') {
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-              <div key={i} className="whitespace-pre-wrap break-words text-slate-500">
+              <div key={i} className="whitespace-pre-wrap break-words text-gray-300/75">
                 {line.text}
               </div>
             );
@@ -128,37 +127,37 @@ export function HeroTerminal() {
           if (line.kind === 'created') {
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-              <div key={i} className="whitespace-pre-wrap break-words text-slate-300">
-                <span className="text-emerald-400">✓</span>{' '}
-                <span className="text-slate-500">created</span> {line.text}
+              <div key={i} className="whitespace-pre-wrap break-words text-gray-300">
+                <span className="text-success">✓</span>{' '}
+                <span className="text-gray-300/75">created</span> {line.text}
               </div>
             );
           }
           if (line.kind === 'res') {
-            // A real HTTP response: status in sky, body (after a 3-space gap) dimmed.
+            // A real HTTP response: status in info blue, body (after a 3-space gap) dimmed.
             const sep = line.text.indexOf('   ');
             const status = sep === -1 ? line.text : line.text.slice(0, sep);
             const body = sep === -1 ? '' : line.text.slice(sep + 3);
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
               <div key={i} className="whitespace-pre-wrap break-words">
-                <span className="text-sky-400">←</span>{' '}
-                <span className="font-semibold text-sky-300">{status}</span>
-                {body && <span className="text-slate-400"> {body}</span>}
+                <span className="text-info">←</span>{' '}
+                <span className="font-semibold text-info">{status}</span>
+                {body && <span className="text-gray-300/80"> {body}</span>}
               </div>
             );
           }
           if (line.kind === 'json') {
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-              <div key={i} className="whitespace-pre-wrap break-words text-slate-400">
+              <div key={i} className="whitespace-pre-wrap break-words text-gray-300/80">
                 {line.text}
               </div>
             );
           }
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-            <div key={i} className="whitespace-pre-wrap break-words font-semibold text-emerald-400">
+            <div key={i} className="whitespace-pre-wrap break-words font-semibold text-success">
               ✓ {line.text}
             </div>
           );
@@ -169,7 +168,7 @@ export function HeroTerminal() {
 
         {/* Trailing cursor once the run has finished */}
         {finished && (
-          <div className="mt-1 text-emerald-400">
+          <div className="mt-1 text-success">
             $ <span className="ml-px inline-block animate-pulse">▋</span>
           </div>
         )}

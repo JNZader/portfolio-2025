@@ -33,7 +33,10 @@ export function Breadcrumbs({ items, className }: Readonly<BreadcrumbsProps>) {
                 {item.name}
               </span>
             ) : (
-              <Link href={item.href} className="hover:text-primary transition-colors">
+              <Link
+                href={item.href}
+                className="inline-flex min-h-11 items-center transition-colors hover:text-primary sm:min-h-0"
+              >
                 {item.name}
               </Link>
             )}

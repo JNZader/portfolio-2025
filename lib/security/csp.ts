@@ -31,6 +31,7 @@ const SCRIPT_HOSTS = [
   'https://www.google-analytics.com',
   'https://*.sanity.io',
   'https://core.sanity-cdn.com',
+  'https://browser.sentry-cdn.com',
 ] as const;
 
 const CONNECT_HOSTS = [
@@ -47,6 +48,8 @@ const CONNECT_HOSTS = [
   'https://hf.co',
   'https://*.huggingface.co',
   'https://*.hf.co',
+  'https://*.ingest.sentry.io',
+  'https://*.ingest.us.sentry.io',
 ] as const;
 
 export function buildContentSecurityPolicy(env: PolicyEnv = process.env): string {

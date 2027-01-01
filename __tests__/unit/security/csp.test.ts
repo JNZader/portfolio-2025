@@ -16,10 +16,13 @@ describe('content security policy', () => {
     expect(script).toContain("'unsafe-inline'");
     expect(script.split(' ')).not.toContain("'unsafe-eval'");
     expect(directive(policy, 'worker-src')).toBe("worker-src 'self' blob:");
+    expect(script).toContain('https://browser.sentry-cdn.com');
     expect(directive(policy, 'connect-src')).toContain('https://huggingface.co');
     expect(directive(policy, 'connect-src')).toContain('https://hf.co');
     expect(directive(policy, 'connect-src')).toContain('https://*.huggingface.co');
     expect(directive(policy, 'connect-src')).toContain('https://*.hf.co');
+    expect(directive(policy, 'connect-src')).toContain('https://*.ingest.sentry.io');
+    expect(directive(policy, 'connect-src')).toContain('https://*.ingest.us.sentry.io');
     expect(directive(policy, 'frame-src')).toContain('https://giscus.app');
     expect(policy).not.toContain('upgrade-insecure-requests');
   });

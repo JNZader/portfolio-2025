@@ -97,21 +97,21 @@ function createMarkdownComponents(
   return {
     // Headings
     h1: ({ children }) => (
-      <h1 className="text-3xl font-bold mb-6 mt-8 pb-2 border-b-2 border-primary/20 flex items-center gap-2">
+      <h1 className="text-display text-3xl mb-6 mt-8 pb-2 border-b-2 border-primary/20 flex items-center gap-2">
         <div className="w-1 h-8 bg-gradient-to-b from-primary to-primary-600 rounded-full" />
         {children}
       </h1>
     ),
     h2: ({ children }) => (
-      <h2 className="text-2xl font-semibold mb-4 mt-8 flex items-center gap-2">
+      <h2 className="text-display text-2xl mb-4 mt-8 flex items-center gap-2">
         <div className="w-1 h-6 bg-gradient-to-b from-primary to-tertiary rounded-full" />
         {children}
       </h2>
     ),
     h3: ({ children }) => (
-      <h3 className="text-xl font-semibold mb-3 mt-6 text-primary">{children}</h3>
+      <h3 className="text-display text-xl mb-3 mt-6 text-primary">{children}</h3>
     ),
-    h4: ({ children }) => <h4 className="text-lg font-semibold mb-2 mt-4">{children}</h4>,
+    h4: ({ children }) => <h4 className="text-display text-lg mb-2 mt-4">{children}</h4>,
 
     // Paragraphs
     p: ({ children }) => <p className="mb-4 leading-relaxed text-muted-foreground">{children}</p>,
@@ -185,7 +185,7 @@ function createMarkdownComponents(
             <Terminal className="w-3 h-3" />
             {language}
           </div>
-          <div className="rounded-lg bg-[#282c34] shadow-lg overflow-hidden">
+          <div className="rounded-lg bg-gray-950 shadow-lg overflow-hidden">
             <SyntaxHighlighter
               code={getTextContent(children).replace(/\n$/, '')}
               language={language}
@@ -213,7 +213,7 @@ function createMarkdownComponents(
 
     // Blockquotes
     blockquote: ({ children }) => (
-      <blockquote className="border-l-4 border-primary/30 pl-4 py-2 my-6 bg-primary/5 rounded-r-lg">
+      <blockquote className="border-l-4 border-primary/40 pl-4 py-2 my-6 bg-primary/5 rounded-r-lg">
         <div className="flex items-start gap-2">
           <Info className="w-4 h-4 text-primary mt-1 flex-shrink-0" />
           <div className="flex-1 text-muted-foreground italic">{children}</div>

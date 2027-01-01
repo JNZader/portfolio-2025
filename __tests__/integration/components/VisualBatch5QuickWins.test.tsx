@@ -12,11 +12,8 @@ const readSource = (path: string) => readFileSync(resolve(process.cwd(), path), 
 const RAW_PALETTE_RE =
   /(text|bg|border|ring|from|to|via|fill|stroke)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+/;
 
-// Documented exception: no warm-600 token exists, so the warm gradient keeps
-// its `to-orange-600` stop. It is stripped before the palette assertion runs.
-const PALETTE_ALLOWLIST: Record<string, RegExp> = {
-  'components/ui/button.tsx': /to-orange-600/g,
-};
+// Documented exception: all palette stops are replaced by semantic tokens.
+const PALETTE_ALLOWLIST: Record<string, RegExp> = {};
 
 const withoutAllowlist = (file: string) => {
   const allowlist = PALETTE_ALLOWLIST[file];
@@ -173,12 +170,12 @@ describe('batch 5 / N-04: token sweep leftovers migrated', () => {
     expect(readSource('components/layout/Footer.tsx')).toContain('text-destructive');
   });
 
-  it('button warm/destructive variants use -foreground tokens, keeping the warm gradient stop', () => {
+  it('button warm/destructive variants use semantic tokens across stops and labels', () => {
     const source = readSource('components/ui/button.tsx');
     expect(source).not.toContain('text-white');
     expect(source).toContain('text-accent-warm-foreground');
     expect(source).toContain('text-destructive-foreground');
-    expect(source).toContain('to-orange-600');
+    expect(source).toContain('to-accent-warm/85');
   });
 });
 
