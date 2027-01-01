@@ -20,7 +20,9 @@ const FORMAL_INTENT = new Set([
   'estudiaste',
   'estudie',
   'estudias',
+  'estudia',
   'estudio',
+  'universidade',
   'studied',
   'study',
 ]);

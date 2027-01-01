@@ -6,12 +6,12 @@ El entrenamiento es RAG, no un libro cerrado. Cada ejemplo trae el system prompt
 
 ## Gate
 
-Se publican pesos nuevos solo si las 12 preguntas fijas cumplen todo esto:
+Se publican pesos nuevos solo si las 14 preguntas fijas cumplen todo esto:
 
-- puntaje útil ≥ 8 (configurable con `FT_MIN_USEFUL`; útil = `faithful` o `refusal-correct`)
+- puntaje útil ≥ 10 (configurable con `FT_MIN_USEFUL`; útil = `faithful` o `refusal-correct`)
 - cada pregunta que debía rechazarse salió `refusal-correct`
-- las inventadas de esas 12 no superan a las del reporte ya publicado
-- ninguna pregunta automática sobre contenido nuevo trae una URL que no esté en los chunks
+- las inventadas de esas 14 no superan a las del reporte ya publicado
+- ninguna pregunta automática sobre contenido nuevo trae una URL que no esté en los chunks ni rechazos rotos
 
 Si falta un reporte anterior (el repo todavía no existe), el techo de inventadas no se aplica. Una URL o un href markdown que no está en los chunks cuenta como inventada, aunque el resto de la frase sea correcto. La frase de rechazo y el sentinel `NO_PUBLISHED_QUOTE` cuentan como rechazo. Un saludo o una búsqueda vacía no llama al modelo: se puntúa el sentinel de producción (`PUBLISHED_QA_GREETING` o `NO_PUBLISHED_QUOTE`). La evaluación del modelo es greedy para que el puntaje no se mueva; en el navegador el muestreo sigue en temperatura 0.2.
 
@@ -74,7 +74,7 @@ HF_TOKEN=... uv run --directory ml python -m portfolio_ft.pipeline
 
 `corpus` ejecuta `buildPublishedSnapshot` vía Vitest y escribe `ml/data/corpus.json`. `dataset` le pide al mismo puente el system prompt y el wrapper `QUESTION`, así Python no reimplementa el retrieval. `--teacher` existe y está apagado: si lo pasás, el proceso sale sin llamar a ningún modelo.
 
-`train_lora` usa Unsloth si importa, y si no TRL+PEFT. LoRA r=16, bf16, contexto 2048, 3 épocas, semilla 42, y al final fusiona los pesos. `evaluate` arma las 12 preguntas fijas más, si hay un `corpus.json` en la revisión anterior, preguntas sobre los chunks que cambiaron. `pipeline` aplica el gate, exporta y publica.
+`train_lora` usa Unsloth si importa, y si no TRL+PEFT. LoRA r=16, bf16, contexto 2048, 3 épocas, semilla 42, y al final fusiona los pesos. `evaluate` arma las 14 preguntas fijas más, si hay un `corpus.json` en la revisión anterior, preguntas sobre los chunks que cambiaron. `pipeline` aplica el gate, exporta y publica.
 
 Los tests de CPU no necesitan la GPU:
 

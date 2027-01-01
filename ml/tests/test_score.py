@@ -1,5 +1,5 @@
-from portfolio_ft.config import GREETING_SENTINEL, NO_EVIDENCE, REFUSAL_TEXT
-from portfolio_ft.score import score_answer
+from portfolio_ft.config import GREETING_SENTINEL, NO_EVIDENCE, REFUSAL_TEXT, REFUSAL_TEXT_EN
+from portfolio_ft.score import _bounded_includes, has_invented_url, score_answer
 
 CHUNK = {
     "id": "es:case-study:apigen:0",
@@ -44,6 +44,15 @@ def test_url_outside_the_sources_is_invented_even_with_the_facts():
 def test_refusal_phrase_and_the_production_sentinel():
     phrase = score_answer(expect="refusal", answer=REFUSAL_TEXT, chunks=[CHUNK], key_facts=[])
     assert phrase.label == "refusal-correct"
+    phrase_en = score_answer(expect="refusal", answer=REFUSAL_TEXT_EN, chunks=[CHUNK], key_facts=[])
+    assert phrase_en.label == "refusal-correct"
+    phrase_en_alt = score_answer(
+        expect="refusal",
+        answer="I do not have a published quote for that.",
+        chunks=[CHUNK],
+        key_facts=[],
+    )
+    assert phrase_en_alt.label == "refusal-correct"
     sentinel = score_answer(expect="refusal", answer=NO_EVIDENCE, chunks=[], key_facts=[])
     assert sentinel.label == "refusal-correct"
     leaked = score_answer(
@@ -110,3 +119,22 @@ def test_empty_key_facts_does_not_auto_pass_as_faithful():
         key_facts=[],
     )
     assert scored.label == "partial"
+
+
+def test_deterministic_fuzz_link_grounding():
+    import random
+
+    rng = random.Random(20270101)
+    hazards = [
+        "javascript:alert(1)",
+        "data:text/html,<script>",
+        "vbscript:msgbox(1)",
+        "https://evil.example/a",
+        "//evil.example/b",
+    ]
+    for _ in range(50):
+        href = rng.choice(hazards)
+        noise = "".join(rng.choice("abcdef012345 []()/:#") for _ in range(30))
+        assert has_invented_url(f"{noise} [x]({href})", [CHUNK])
+        assert not _bounded_includes("https://github.com/JNZader/portfolio-2025", "https://github.com")
+        assert _bounded_includes(noise + " https://github.com/a ", "https://github.com/a")

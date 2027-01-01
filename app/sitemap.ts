@@ -4,7 +4,7 @@ import { mergeLocalAndSanityProjects } from '@/lib/data/projects';
 import { logger } from '@/lib/monitoring/logger';
 import { convertSanityProject } from '@/lib/utils/project';
 import { sanityFetch } from '@/sanity/lib/client';
-import { postsQuery, projectSummariesQuery } from '@/sanity/lib/queries';
+import { postSitemapQuery, projectSummariesQuery } from '@/sanity/lib/queries';
 import type { Post, Project } from '@/types/sanity';
 
 // es (default) URL is prefix-less; en lives under /en. Each bilingual page is
@@ -72,9 +72,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // own try/catch so one source failing never blocks the other's fallback.
   const fetchBlogPages = async (): Promise<MetadataRoute.Sitemap> => {
     try {
-      const posts = await sanityFetch<Post[]>({
-        query: postsQuery,
+      const posts = await sanityFetch<Pick<Post, 'slug' | '_updatedAt' | 'publishedAt'>[]>({
+        query: postSitemapQuery,
         tags: ['post'],
+        revalidate: 3600,
       });
       return posts.map((post) => ({
         url: `${SITE_URL}/blog/${post.slug.current}`,

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Suspense } from 'react';
+import { cache, Suspense } from 'react';
 import { BlogPostTracker } from '@/components/blog/BlogPostTracker';
 import { Comments } from '@/components/blog/Comments';
 import { MarkdownRenderer } from '@/components/blog/MarkdownRenderer';
@@ -75,6 +75,15 @@ async function RelatedPostsSection({
   }
 }
 
+const getCachedPost = cache(async (slug: string): Promise<Post | null> => {
+  return sanityFetch<Post | null>({
+    query: postBySlugQuery,
+    params: { slug },
+    tags: [`post:${slug}`],
+    revalidate: 3600,
+  });
+});
+
 /**
  * Generate metadata for SEO
  */
@@ -82,11 +91,16 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
   const { locale, slug } = await params;
   const t = await getTranslations({ locale, namespace: 'Blog' });
 
-  const post = await sanityFetch<Post>({
-    query: postBySlugQuery,
-    params: { slug },
-    tags: [`post:${slug}`],
-  });
+  let post: Post | null = null;
+  try {
+    post = await getCachedPost(slug);
+  } catch (error) {
+    logger.warn('Failed to fetch post metadata', {
+      service: 'blog',
+      slug,
+      error: (error as Error).message,
+    });
+  }
 
   if (!post) {
     return {
@@ -160,11 +174,7 @@ export default async function PostPage({ params }: Readonly<PostPageProps>) {
   const t = await getTranslations('Blog');
 
   // Fetch post
-  const post = await sanityFetch<Post>({
-    query: postBySlugQuery,
-    params: { slug },
-    tags: [`post:${slug}`],
-  });
+  const post = await getCachedPost(slug);
 
   if (!post) {
     notFound();

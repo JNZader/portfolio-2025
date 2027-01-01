@@ -11,45 +11,57 @@ def items(label: str, count: int, expect: str = "answer") -> list[dict]:
 
 
 def test_gate_passes_at_the_default_floor_without_a_previous_model():
-    fixed = items("faithful", 8) + items("refusal-correct", 0)
+    fixed = items("faithful", MIN_USEFUL) + items("refusal-correct", 0)
     decision = decide(fixed_items=fixed, auto_items=[], previous_invented=None, min_useful=MIN_USEFUL)
     assert decision.passed
-    assert decision.useful == 8
+    assert decision.useful == MIN_USEFUL
 
 
 def test_gate_rejects_a_low_score_a_regression_and_a_broken_refusal():
     low = decide(
-        fixed_items=items("faithful", 7),
+        fixed_items=items("faithful", MIN_USEFUL - 1),
         auto_items=[],
         previous_invented=0,
-        min_useful=8,
+        min_useful=MIN_USEFUL,
     )
     assert not low.passed
     regression = decide(
-        fixed_items=items("faithful", 8) + items("invented", 2),
+        fixed_items=items("faithful", MIN_USEFUL) + items("invented", 2),
         auto_items=[],
         previous_invented=1,
-        min_useful=8,
+        min_useful=MIN_USEFUL,
     )
     assert not regression.passed
     broken = decide(
-        fixed_items=items("faithful", 8) + items("refusal-wrong", 1, expect="refusal"),
+        fixed_items=items("faithful", MIN_USEFUL) + items("refusal-wrong", 1, expect="refusal"),
         auto_items=[],
         previous_invented=0,
-        min_useful=8,
+        min_useful=MIN_USEFUL,
     )
     assert not broken.passed
     assert broken.refusals_broken
 
 
-def test_new_content_with_an_invented_url_blocks_publish():
+def test_new_content_with_an_invented_url_or_broken_refusal_blocks_publish():
     decision = decide(
         fixed_items=items("faithful", 12),
         auto_items=items("invented", 1),
         previous_invented=0,
-        min_useful=8,
+        min_useful=MIN_USEFUL,
     )
     assert not decision.passed
+    broken_auto = decide(
+        fixed_items=items("faithful", 12),
+        auto_items=items("refusal-wrong", 1, expect="refusal"),
+        previous_invented=0,
+        min_useful=MIN_USEFUL,
+    )
+    assert not broken_auto.passed
+
+
+def test_evaluate_forwards_prior_query():
+    evaluate_src = (ROOT / "ml/portfolio_ft/evaluate.py").read_text(encoding="utf-8")
+    assert '"priorQuery": question.get("priorQuery")' in evaluate_src
 
 
 def test_site_config_and_workflow_stay_aligned():

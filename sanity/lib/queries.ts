@@ -84,6 +84,14 @@ export const postsQuery = groq`
   }
 `;
 
+export const postSitemapQuery = groq`
+  *[_type == "post"] | order(publishedAt desc) {
+    slug,
+    _updatedAt,
+    publishedAt
+  }
+`;
+
 export const featuredPostsQuery = groq`
   *[_type == "post" && featured == true] | order(publishedAt desc) [0...3] {
     _id,

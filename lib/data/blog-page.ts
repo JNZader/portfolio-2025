@@ -35,15 +35,18 @@ export async function getBlogListing({
     ]);
     // Categories and posts are independent queries — fetch them in parallel
     // instead of paying two sequential Sanity round-trips.
+    const listRevalidate = !search && !category ? 3600 : 60;
     const [categories, page] = await Promise.all([
       sanityFetch<Category[]>({
         query: categoriesQuery,
         tags: ['category'],
+        revalidate: 3600,
       }),
       sanityFetch<{ posts: Post[]; total: number }>({
         query: paginatedPostsQuery,
         params: { start, end, category, search },
         tags: ['post'],
+        revalidate: listRevalidate,
       }),
     ]);
     return { categories, posts: page.posts, total: page.total };

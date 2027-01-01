@@ -3,7 +3,7 @@ from collections import Counter
 
 import pytest
 
-from portfolio_ft.config import REFUSAL_REASONS, REFUSAL_TEXT
+from portfolio_ft.config import REFUSAL_PHRASES, REFUSAL_REASONS, REFUSAL_TEXT, REFUSAL_TEXT_EN
 from portfolio_ft.dataset import TeacherDisabled, build_dataset
 from portfolio_ft.questions import changed_chunks, load_fixed_questions
 from portfolio_ft.score import score_answer
@@ -44,7 +44,12 @@ def test_refusal_ratio_covers_every_reason_and_stays_near_a_quarter():
     assert 0.20 <= split.refusal_ratio <= 0.30
     reasons = {example.reason for example in split.train if example.kind == "refusal"}
     assert reasons == set(REFUSAL_REASONS)
-    assert all(example.answer == REFUSAL_TEXT for example in split.train if example.kind == "refusal")
+    assert all(example.answer in REFUSAL_PHRASES for example in split.train if example.kind == "refusal")
+    assert all(
+        example.answer == (REFUSAL_TEXT_EN if example.locale == "en" else REFUSAL_TEXT)
+        for example in split.train
+        if example.kind == "refusal"
+    )
     assert split.heldout
     assert {example.id for example in split.train}.isdisjoint(example.id for example in split.heldout)
 

@@ -55,9 +55,31 @@ export async function getCachedFeaturedProjects(): Promise<Project[]> {
 }
 
 /**
- * Projects by GitHub topic, with bounded concurrent README preview fetches.
+ * Projects by GitHub topic, cached for 1h with bounded concurrent README fetches.
  */
 export async function getCachedProjectsByTopic(topic: string): Promise<Project[]> {
-  const repos = await getReposByTopic(topic);
-  return hydrateReposWithReadmes(repos);
+  return unstable_cache(
+    async () => {
+      const repos = await getReposByTopic(topic);
+      return hydrateReposWithReadmes(repos);
+    },
+    ['github-topic-projects', topic],
+    { revalidate: 3600, tags: ['github-projects'] }
+  )();
+}
+
+/**
+ * Single repository README cached for 1h so project detail SSR/ISR doesn't
+ * re-probe GitHub on unrelated re-renders.
+ */
+export async function getCachedRepoReadme(
+  owner: string,
+  repo: string,
+  locale = 'es'
+): Promise<string | null> {
+  return unstable_cache(
+    async () => getRepoReadme(owner, repo, locale),
+    ['github-repo-readme', owner, repo, locale],
+    { revalidate: 3600, tags: ['github-readme'] }
+  )();
 }

@@ -85,7 +85,7 @@ function tidy(text: string): string {
   return collapsed.join('\n').trim();
 }
 
-function parseMarkdownLinkAt(
+export function parseMarkdownLinkAt(
   text: string,
   openBracket: number
 ): { label: string; href: string; endIndex: number } | null {

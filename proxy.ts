@@ -2,41 +2,24 @@ import createMiddleware from 'next-intl/middleware';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { Ratelimit } from '@upstash/ratelimit';
-import { Redis } from '@upstash/redis';
 import { routing } from '@/i18n/routing';
 import { logger } from '@/lib/monitoring/logger';
 import { RATE_LIMIT_BUCKETS, resolveRateLimitBucket } from '@/lib/rate-limit/policy';
+import { createProxyRedisClient } from '@/lib/rate-limit/redis';
 import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import { getClientIp } from '@/lib/utils/client-ip';
 
 // next-intl locale routing, composed into this middleware below.
 const handleI18nRouting = createMiddleware(routing);
 
-// Check if Redis is configured
-const isRedisConfigured =
-  process.env.UPSTASH_REDIS_REST_URL &&
-  process.env.UPSTASH_REDIS_REST_TOKEN &&
-  !process.env.UPSTASH_REDIS_REST_URL.includes('dummy');
+const redis = createProxyRedisClient();
 
-if (!isRedisConfigured && process.env.NODE_ENV === 'production') {
+if (!redis && process.env.NODE_ENV === 'production') {
   logger.error('Upstash Redis is not configured in production proxy', undefined, {
     service: 'proxy',
     action: 'init',
   });
 }
-
-// Create Redis client (only if configured)
-const redis = isRedisConfigured
-  ? new Redis({
-      url: process.env.UPSTASH_REDIS_REST_URL!,
-      token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-      retry: {
-        retries: 2,
-        backoff: (attempt) => Math.min(1000, 50 * 2 ** attempt + Math.floor(Math.random() * 50)),
-      },
-      signal: () => AbortSignal.timeout(2_500),
-    })
-  : null;
 
 // Page mutations (server actions POST to page paths). Limit is the source of
 // truth in lib/rate-limit/policy.ts (RATE_LIMIT_BUCKETS, default 100/min/IP).
@@ -187,10 +170,12 @@ export async function proxy(request: NextRequest) {
               ? pageReadRateLimiter
               : null;
 
-    // Solo aplicar page-read en GET públicos cuando traen query params dinámicos
-    // (p. ej. /blog?search=...); las rutas estáticas/ISR limpias evitan el RTT a Redis.
+    // Only rate-limit public page GETs on paths whose server work varies on
+    // query params (/blog search/category). Static/client-filtered routes like
+    // /proyectos?tech=... or UTM-tagged landings skip the Redis RTT.
+    const isDynamicPageRead = /^\/(?:en\/)?blog(?:\/|$)/.test(pathname);
     const shouldCheckRateLimit =
-      bucket !== 'page-read' || request.nextUrl.searchParams.size > 0;
+      bucket !== 'page-read' || (request.nextUrl.searchParams.size > 0 && isDynamicPageRead);
 
     if (rateLimiter && shouldCheckRateLimit) {
       const { success, remaining, reset } = await safeRateLimit(rateLimiter, clientIP, {

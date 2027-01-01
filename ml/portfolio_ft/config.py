@@ -23,6 +23,8 @@ DEFAULT_REPO = "JNZader/portfolio-chat-lfm2.5-350m-ONNX"
 DEFAULT_DTYPE = "q4f16"
 
 REFUSAL_TEXT = "No tengo una cita publicada sobre eso."
+REFUSAL_TEXT_EN = "I don't have a published quote about that."
+REFUSAL_PHRASES = (REFUSAL_TEXT, REFUSAL_TEXT_EN)
 NO_EVIDENCE = "NO_PUBLISHED_QUOTE"
 GREETING_SENTINEL = "PUBLISHED_QA_GREETING"
 
@@ -36,7 +38,7 @@ REFUSAL_RATIO = 0.25
 LORA_RANK = 16
 MAX_SEQ_LENGTH = 2048
 EPOCHS = 3
-MIN_USEFUL = 8
+MIN_USEFUL = 10
 FIXED_TOTAL = 14
 
 # LiquidONNX commit whose `lfm2-export` still writes a Transformers.js graph

@@ -64,3 +64,42 @@ jobs:
           name: coverage-report
           path: coverage/
           retention-days: 7
+
+  postgres-migrations:
+    name: PostgreSQL Migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: portfolio
+          POSTGRES_PASSWORD: portfolio_test_password
+          POSTGRES_DB: portfolio_test
+        options: >-
+          --health-cmd="pg_isready -U portfolio -d portfolio_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Upgrade npm
+        run: npm install -g npm@11
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Deploy Prisma migrations against PostgreSQL 16
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://portfolio:portfolio_test_password@localhost:5432/portfolio_test
+          DIRECT_URL: postgresql://portfolio:portfolio_test_password@localhost:5432/portfolio_test
