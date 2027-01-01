@@ -9,9 +9,10 @@ import Section from '@/components/ui/Section';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { getSanityProjects } from '@/lib/data/projects-page';
 import { getCachedFeaturedProjects } from '@/lib/github/queries';
-import type { Project } from '@/lib/github/types';
+import type { Project, ProjectSummary } from '@/lib/github/types';
 import { logger } from '@/lib/monitoring/logger';
 import { localeAlternates } from '@/lib/seo/alternates';
+import { toProjectSummary } from '@/lib/utils/project';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Projects');
@@ -54,7 +55,10 @@ export default async function ProyectosPage({
   const dedupedGithubProjects = githubProjects.filter(
     (project) => !curatedKeys.has(project.title.trim().toLowerCase().replace(/\s+/g, '-'))
   );
-  const allProjects = [...sanityProjects, ...dedupedGithubProjects];
+  const allProjects: ProjectSummary[] = [
+    ...sanityProjects,
+    ...dedupedGithubProjects.map(toProjectSummary),
+  ];
 
   return (
     <PageTransition>

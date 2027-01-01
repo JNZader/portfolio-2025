@@ -13,7 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -161,13 +161,19 @@ export function UptimeStatus() {
   const [data, setData] = useState<UptimeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   const fetchUptime = useCallback(async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       setLoading(true);
       setError(null);
 
-      const response = await fetch('/api/admin/uptime');
+      const response = await fetch('/api/admin/uptime', { signal: controller.signal });
       const result = await response.json();
 
       if (!response.ok && !result.configured) {
@@ -176,8 +182,10 @@ export function UptimeStatus() {
 
       setData(result);
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Error desconocido');
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   }, []);
@@ -187,7 +195,10 @@ export function UptimeStatus() {
 
     // Auto-refresh cada 2 minutos
     const interval = setInterval(fetchUptime, 120000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      abortRef.current?.abort();
+    };
   }, [fetchUptime]);
 
   // No configurado

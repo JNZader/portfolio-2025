@@ -2,9 +2,18 @@
  * Shared project utilities
  */
 
-import type { Project } from '@/lib/github/types';
+import type { Project, ProjectSummary } from '@/lib/github/types';
 import { getImageUrl } from '@/sanity/lib/image';
 import type { Project as SanityProject } from '@/types/sanity';
+
+/**
+ * Strip heavy PortableText bodies and raw README markdown before crossing
+ * the RSC -> Client Component boundary or building summary lists.
+ */
+export function toProjectSummary(project: Project): ProjectSummary {
+  const { body: _body, bodyEn: _bodyEn, readme: _readme, ...summary } = project;
+  return summary;
+}
 
 /**
  * Convert Sanity project to unified Project format

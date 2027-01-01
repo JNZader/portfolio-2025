@@ -115,8 +115,11 @@ export function extractFirstImageFromReadme(
   // Match markdown images: ![alt](url) or ![alt](url "title")
   const markdownImageRegex = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 
-  // Match HTML images: <img src="url" ... />
-  const htmlImageRegex = /<img[^>]+src=["']([^"']+)["'][^>]*(?:alt=["']([^"']*)["'])?[^>]*\/?>/gi;
+  // Linear scan of <img ...> tags (max 2000 chars per tag) followed by
+  // bounded attribute extraction avoids super-linear regex backtracking (S8786).
+  const htmlTagRegex = /<img\b[^>]{1,2000}>/gi;
+  const srcAttrRegex = /\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')/i;
+  const altAttrRegex = /\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
 
   // Collect all images
   const images: Array<{ src: string; alt: string }> = [];
@@ -127,8 +130,14 @@ export function extractFirstImageFromReadme(
   }
 
   // Find HTML images
-  for (const match of readme.matchAll(htmlImageRegex)) {
-    images.push({ src: match[1], alt: match[2] || '' });
+  for (const match of readme.matchAll(htmlTagRegex)) {
+    const tag = match[0];
+    const srcMatch = srcAttrRegex.exec(tag);
+    const src = srcMatch?.[1] ?? srcMatch?.[2];
+    if (!src) continue;
+    const altMatch = altAttrRegex.exec(tag);
+    const alt = altMatch?.[1] ?? altMatch?.[2] ?? '';
+    images.push({ src, alt });
   }
 
   // Find the first non-badge image

@@ -53,17 +53,26 @@ async function RelatedPostsSection({
   slug,
   categories,
 }: Readonly<{ slug: string; categories: Post['categories'] }>) {
-  const relatedPosts = await sanityFetch<Post[]>({
-    query: relatedPostsQuery,
-    params: {
-      slug,
-      categories: categories.map((cat) => cat.slug.current),
-    },
-    tags: ['post'],
-  });
+  try {
+    const relatedPosts = await sanityFetch<Post[]>({
+      query: relatedPostsQuery,
+      params: {
+        slug,
+        categories: categories.map((cat) => cat.slug.current),
+      },
+      tags: ['post'],
+    });
 
-  if (relatedPosts.length === 0) return null;
-  return <RelatedPosts posts={relatedPosts} />;
+    if (relatedPosts.length === 0) return null;
+    return <RelatedPosts posts={relatedPosts} />;
+  } catch (error) {
+    logger.warn('Failed to load related posts', {
+      service: 'blog',
+      slug,
+      error: (error as Error).message,
+    });
+    return null;
+  }
 }
 
 /**

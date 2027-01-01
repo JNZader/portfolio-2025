@@ -71,3 +71,5 @@ export interface Project {
   bodyEn?: PortableTextBlock[];
   readme?: string;
 }
+
+export type ProjectSummary = Omit<Project, 'body' | 'bodyEn' | 'readme'>;

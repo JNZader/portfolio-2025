@@ -6,12 +6,12 @@ import { Button } from '@/components/ui/button';
 import Section, { SectionDescription, SectionHeader, SectionTitle } from '@/components/ui/Section';
 import { Link } from '@/i18n/navigation';
 import { getSanityProjects } from '@/lib/data/projects-page';
-import type { Project } from '@/lib/github/types';
+import type { ProjectSummary } from '@/lib/github/types';
 import { selectFeaturedProjects } from '@/lib/utils/projects';
 
 interface FeaturedProjectsProps {
   locale: string;
-  featuredProjects?: Project[];
+  featuredProjects?: ProjectSummary[];
 }
 
 export async function FeaturedProjects({

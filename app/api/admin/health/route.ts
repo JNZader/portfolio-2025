@@ -10,14 +10,22 @@ const NO_CACHE_HEADERS = {
   'Cache-Control': 'no-cache, no-store, must-revalidate',
 };
 
-// Helper: Check database connection
+// Helper: Check database connection with short deadline
 async function checkDatabaseHealth(): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    await Promise.race([
+      prisma.$queryRaw`SELECT 1`,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Database health check timed out')), 2_000);
+      }),
+    ]);
     return 'ok';
   } catch (dbError) {
     logger.error('Health check: Database connection failed', dbError as Error);
     return 'error';
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

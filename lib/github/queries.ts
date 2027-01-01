@@ -1,41 +1,63 @@
-import { getFeaturedRepos, getRepoReadme, getReposByTopic, normalizeGitHubRepo } from './client';
-import type { Project } from './types';
+import { unstable_cache } from 'next/cache';
+import {
+  fetchFeaturedReposOrThrow,
+  getRepoReadme,
+  getReposByTopic,
+  normalizeGitHubRepo,
+} from './client';
+import type { GitHubRepo, Project } from './types';
 
-/*
- * No in-process cache here on purpose. The consuming routes use ISR
- * (`export const revalidate = 3600`), so Next caches the rendered output for an
- * hour — a module-level Map would be a no-op in serverless (per-instance memory,
- * cold-empty on the path that matters), so it was removed. (Names kept as
- * `getCached*` to avoid churning callers.)
- */
+const README_CONCURRENCY = 4;
 
-/**
- * Featured projects from GitHub, with README preview images fetched in parallel.
- */
-export async function getCachedFeaturedProjects(): Promise<Project[]> {
-  const repos = await getFeaturedRepos();
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
 
-  // Fetch READMEs in parallel for preview images
-  // Locale 'en' → use README.md directly and skip the README.es.md 404 probe;
-  // the preview-image path doesn't need a localized README.
-  const readmes = await Promise.all(
-    repos.map((repo) => getRepoReadme(repo.owner.login, repo.name, 'en').catch(() => null))
+  async function runWorker() {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      results[idx] = await worker(items[idx]);
+    }
+  }
+
+  const workerCount = Math.min(limit, items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  return results;
+}
+
+async function hydrateReposWithReadmes(repos: GitHubRepo[]): Promise<Project[]> {
+  // Locale 'en' -> use README.md directly and skip the README.es.md 404 probe.
+  const readmes = await mapWithConcurrency(repos, README_CONCURRENCY, (repo) =>
+    getRepoReadme(repo.owner.login, repo.name, 'en').catch(() => null)
   );
-
   return repos.map((repo, index) => normalizeGitHubRepo(repo, readmes[index] ?? undefined));
 }
 
+const fetchCachedFeaturedProjects = unstable_cache(
+  async (): Promise<Project[]> => {
+    const repos = await fetchFeaturedReposOrThrow();
+    return hydrateReposWithReadmes(repos);
+  },
+  ['github-featured-projects'],
+  { revalidate: 3600, tags: ['github-projects'] }
+);
+
 /**
- * Projects by GitHub topic, with README preview images fetched in parallel.
+ * Featured projects from GitHub, cached for 1h without poisoning cache on
+ * upstream errors (calls throw inside unstable_cache so stale entries survive).
+ */
+export async function getCachedFeaturedProjects(): Promise<Project[]> {
+  return fetchCachedFeaturedProjects();
+}
+
+/**
+ * Projects by GitHub topic, with bounded concurrent README preview fetches.
  */
 export async function getCachedProjectsByTopic(topic: string): Promise<Project[]> {
   const repos = await getReposByTopic(topic);
-
-  // Fetch READMEs in parallel for preview images.
-  // Locale 'en' → use README.md directly and skip the README.es.md 404 probe.
-  const readmes = await Promise.all(
-    repos.map((repo) => getRepoReadme(repo.owner.login, repo.name, 'en').catch(() => null))
-  );
-
-  return repos.map((repo, index) => normalizeGitHubRepo(repo, readmes[index] ?? undefined));
+  return hydrateReposWithReadmes(repos);
 }

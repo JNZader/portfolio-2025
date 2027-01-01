@@ -29,12 +29,20 @@ export async function GET(request: NextRequest) {
   const startTime = performance.now();
 
   try {
-    // Solo verificar conexión a base de datos (información mínima)
+    // Solo verificar conexión a base de datos con timeout corto (información mínima)
     let dbStatus = 'ok';
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await prisma.$queryRaw`SELECT 1`;
+      await Promise.race([
+        prisma.$queryRaw`SELECT 1`,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Database health check timed out')), 2_000);
+        }),
+      ]);
     } catch {
       dbStatus = 'error';
+    } finally {
+      if (timer) clearTimeout(timer);
     }
 
     const isHealthy = dbStatus === 'ok';

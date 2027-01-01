@@ -27,6 +27,23 @@ export const projectsQuery = groq`
   }
 `;
 
+export const projectSummariesQuery = groq`
+  *[_type == "project"] | order(publishedAt desc) {
+    _id,
+    _updatedAt,
+    title,
+    slug,
+    excerpt,
+    mainImage,
+    technologies,
+    demoUrl,
+    githubUrl,
+    featured,
+    privateCaseStudy,
+    publishedAt
+  }
+`;
+
 export const featuredProjectsQuery = groq`
   *[_type == "project" && featured == true] | order(publishedAt desc) [0...3] {
     _id,
