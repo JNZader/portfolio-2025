@@ -20,10 +20,12 @@ export function FeaturedProjectCard({
   sourceGithubLabel,
   viewDetailsLabel,
 }: Readonly<FeaturedProjectCardProps>) {
+  const isSvgImage = Boolean(project.image && /\.svg(?:\?|$)/i.test(project.image));
+
   return (
     <Card
       variant="interactive"
-      className="relative h-full w-full overflow-hidden focus-within:border-primary/30 focus-within:ring-2 focus-within:ring-ring/40"
+      className="relative h-full w-full gap-0 overflow-hidden py-0 focus-within:border-primary/30 focus-within:ring-2 focus-within:ring-ring/40"
     >
       <div
         className="relative aspect-video shrink-0 overflow-hidden bg-muted"
@@ -37,9 +39,11 @@ export function FeaturedProjectCard({
               fill
               sizes="(max-width: 767px) 86vw, (max-width: 1023px) calc(50vw - 2.25rem), calc(33vw - 2rem)"
               data-testid="project-image"
-              className="object-cover"
+              className={isSvgImage ? 'object-contain p-6' : 'object-cover'}
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
+            {!isSvgImage && (
+              <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
+            )}
           </>
         ) : (
           <ProjectVisual project={project} />
@@ -55,7 +59,7 @@ export function FeaturedProjectCard({
       </div>
 
       <CardContent className="flex flex-1 flex-col p-6">
-        <h3 className="mb-3 line-clamp-2 text-xl font-semibold">
+        <h3 className="text-display mb-3 line-clamp-2 text-xl">
           <Link
             href={`/proyectos/${project.id}`}
             className="after:absolute after:inset-0 after:content-['']"

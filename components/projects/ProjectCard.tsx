@@ -3,6 +3,7 @@
 import { ArrowRight, ExternalLink, Star } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { FaGithub } from 'react-icons/fa';
 import { ViewTransitionBoundary } from '@/components/page-transition';
 import { ProjectVisual } from '@/components/projects/ProjectVisual';
@@ -19,14 +20,17 @@ interface ProjectCardProps {
 
 export default function ProjectCard({ project, priority = false }: Readonly<ProjectCardProps>) {
   const t = useTranslations('Projects');
+  const [imageError, setImageError] = useState(false);
+  const isSvgImage = Boolean(project.image && /\.svg(?:\?|$)/i.test(project.image));
+  const showImage = Boolean(project.image) && !imageError;
 
   return (
     <Card
       variant="interactive"
-      className="relative h-full overflow-hidden focus-within:border-primary/30 focus-within:ring-2 focus-within:ring-ring/40"
+      className="relative h-full gap-0 overflow-hidden py-0 focus-within:border-primary/30 focus-within:ring-2 focus-within:ring-ring/40"
     >
       <div className="relative h-48 overflow-hidden bg-muted">
-        {project.image ? (
+        {showImage && project.image ? (
           <>
             <ViewTransitionBoundary name={`project-${project.id}`} share="morph" default="none">
               <Image
@@ -35,10 +39,13 @@ export default function ProjectCard({ project, priority = false }: Readonly<Proj
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 priority={priority}
-                className="object-cover"
+                onError={() => setImageError(true)}
+                className={isSvgImage ? 'object-contain p-6' : 'object-cover'}
               />
             </ViewTransitionBoundary>
-            <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
+            {!isSvgImage && (
+              <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
+            )}
           </>
         ) : (
           <ProjectVisual project={project} />
@@ -71,7 +78,7 @@ export default function ProjectCard({ project, priority = false }: Readonly<Proj
       </div>
 
       <CardContent className="flex flex-1 flex-col p-6">
-        <h3 className="mb-3 line-clamp-2 text-xl font-semibold">
+        <h3 className="text-display mb-3 line-clamp-2 text-xl">
           <Link
             href={`/proyectos/${project.id}`}
             transitionTypes={['nav-forward']}
@@ -82,7 +89,7 @@ export default function ProjectCard({ project, priority = false }: Readonly<Proj
         </h3>
 
         {project.privateCaseStudy && (
-          <Badge variant="outline" className="mb-3 w-fit text-[11px]">
+          <Badge variant="outline" className="mb-3 w-fit text-xs">
             {t('privateCaseStudy')}
           </Badge>
         )}

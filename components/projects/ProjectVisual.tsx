@@ -4,7 +4,7 @@ function visualVariant(project: Project): number {
   const seed = `${project.id}:${project.title}:${project.tech.join(':')}`;
   let hash = 0;
   for (const character of seed) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
-  return hash % 3;
+  return hash % 4;
 }
 
 function projectInitials(title: string): string {
@@ -35,7 +35,7 @@ export function ProjectVisual({ project }: Readonly<{ project: Project }>) {
           {technologies.map((technology, index) => (
             <div key={technology} className="contents">
               {index > 0 && <div className="h-px min-w-3 flex-1 bg-primary/40" />}
-              <div className="flex min-h-14 min-w-14 items-center justify-center rounded-lg border border-primary/25 bg-background/85 px-2 text-center font-mono text-[10px] font-semibold text-foreground shadow-sm">
+              <div className="flex min-h-14 min-w-14 items-center justify-center rounded-lg border border-primary/25 bg-background/85 px-2 text-center font-mono text-xs font-semibold text-foreground shadow-sm">
                 {technology}
               </div>
             </div>
@@ -43,7 +43,7 @@ export function ProjectVisual({ project }: Readonly<{ project: Project }>) {
         </div>
       )}
       {variant === 1 && (
-        <div className="w-full max-w-64 overflow-hidden rounded-xl border border-border/70 bg-gray-950 p-3 font-mono text-[10px] text-gray-300 shadow-lg">
+        <div className="w-full max-w-64 overflow-hidden rounded-xl border border-border/70 bg-gray-950 p-3 font-mono text-xs text-gray-300 shadow-lg">
           <div className="mb-3 flex gap-1.5">
             <span className="size-2 rounded-full bg-error" />
             <span className="size-2 rounded-full bg-warning" />
@@ -66,17 +66,39 @@ export function ProjectVisual({ project }: Readonly<{ project: Project }>) {
           <div className="absolute right-0 top-1/2 h-px w-8 bg-primary/35" />
           <div className="absolute left-1/2 top-0 h-8 w-px bg-primary/35" />
           <div className="absolute bottom-0 left-1/2 h-8 w-px bg-primary/35" />
-          <div className="flex size-16 items-center justify-center rounded-2xl border border-primary/30 bg-background/90 text-lg font-bold text-primary shadow-md">
+          <div className="flex size-16 items-center justify-center rounded-2xl border border-primary/30 bg-background/90 text-display text-lg text-primary shadow-md">
             {projectInitials(project.title)}
           </div>
           {technologies.slice(0, 2).map((technology, index) => (
             <span
               key={technology}
-              className={`absolute rounded-full border border-border bg-background px-2 py-1 font-mono text-[9px] text-muted-foreground shadow-sm ${index === 0 ? '-left-5 top-0' : '-right-5 bottom-0'}`}
+              className={`absolute rounded-full border border-border bg-background px-2 py-1 font-mono text-xs text-muted-foreground shadow-sm ${index === 0 ? '-left-5 top-0' : '-right-5 bottom-0'}`}
             >
               {technology}
             </span>
           ))}
+        </div>
+      )}
+      {variant === 3 && (
+        <div className="w-full max-w-64 rounded-xl border border-primary/25 bg-card/95 p-3 font-mono text-xs shadow-sm">
+          <div className="mb-2 flex items-center justify-between border-b border-border/60 pb-2 text-muted-foreground">
+            <span className="truncate font-semibold text-foreground">
+              {projectInitials(project.title)}
+            </span>
+            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary">
+              {project.source}
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {technologies.map((technology, index) => (
+              <div key={technology} className="flex items-center justify-between gap-2">
+                <span className="truncate text-foreground">{technology}</span>
+                <span
+                  className={`h-1.5 rounded-full bg-primary/${index === 0 ? '70' : index === 1 ? '50' : '30'} ${index === 0 ? 'w-16' : index === 1 ? 'w-12' : 'w-8'}`}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

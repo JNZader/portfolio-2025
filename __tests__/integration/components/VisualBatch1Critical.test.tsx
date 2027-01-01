@@ -34,9 +34,18 @@ vi.mock('@/lib/analytics/errors', () => ({
   trackError: () => undefined,
 }));
 
+const mockBlogState = vi.hoisted(() => ({
+  total: 2,
+}));
+
 vi.mock('@/sanity/lib/client', () => ({
   sanityFetch: async ({ params }: { params?: unknown }) =>
-    params ? { posts: [basePost], total: 1 } : [],
+    params
+      ? {
+          posts: mockBlogState.total > 1 ? [basePost, secondPost] : [basePost],
+          total: mockBlogState.total,
+        }
+      : [],
 }));
 
 function namespaceT(ns: string, messages: Record<string, Record<string, string>>) {
@@ -70,6 +79,13 @@ const basePost = {
   categories: [],
   publishedAt: '2026-01-15T00:00:00Z',
   featured: false,
+} as unknown as Post;
+
+const secondPost = {
+  ...basePost,
+  _id: 'post-2',
+  title: 'Segundo post de prueba',
+  slug: { current: 'segundo-post-de-prueba' },
 } as unknown as Post;
 
 const postWithImage = {
@@ -187,7 +203,8 @@ describe('batch 1: legal pages use InteriorHero without nested containers', () =
 });
 
 describe('batch 1: blog listing has no dead gap between filters and grid', () => {
-  it('renders filters and grid inside one adjacent section', async () => {
+  it('renders filters and grid inside one adjacent section when multiple posts exist', async () => {
+    mockBlogState.total = 2;
     const { default: BlogPage } = await import('@/app/[locale]/(pages)/blog/page');
     const { container } = render(
       await BlogPage({
@@ -203,6 +220,23 @@ describe('batch 1: blog listing has no dead gap between filters and grid', () =>
     const content = sections[1];
     expect(content.querySelector('input')).not.toBeNull();
     expect(content.querySelector('article')).not.toBeNull();
+  });
+
+  it('hides the filter bar when only one unfiltered post exists', async () => {
+    mockBlogState.total = 1;
+    const { default: BlogPage } = await import('@/app/[locale]/(pages)/blog/page');
+    const { container } = render(
+      await BlogPage({
+        params: Promise.resolve({ locale: 'es' }),
+        searchParams: Promise.resolve({}),
+      })
+    );
+
+    const sections = container.querySelectorAll('section');
+    expect(sections).toHaveLength(2);
+    expect(sections[1].querySelector('input')).toBeNull();
+    expect(sections[1].querySelector('article')).not.toBeNull();
+    mockBlogState.total = 2;
   });
 });
 
