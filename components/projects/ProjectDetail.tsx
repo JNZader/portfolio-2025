@@ -29,6 +29,32 @@ interface ProjectDetailProps {
   breadcrumbSchema: WithContext<BreadcrumbList>;
 }
 
+function renderProjectBody({
+  body,
+  readme,
+  repoInfo,
+  description,
+  markdownLabels,
+}: {
+  body: Project['body'];
+  readme: string | null;
+  repoInfo: { owner: string; repo: string } | undefined;
+  description: string;
+  markdownLabels: { list: string; table: string };
+}) {
+  if (body && body.length > 0) {
+    return <PortableTextRenderer value={body} />;
+  }
+  if (readme) {
+    return <MarkdownContent content={readme} repoInfo={repoInfo} labels={markdownLabels} />;
+  }
+  return (
+    <div className="prose prose-gray dark:prose-invert max-w-none">
+      <p className="max-w-[68ch] text-muted-foreground leading-relaxed">{description}</p>
+    </div>
+  );
+}
+
 export function ProjectDetail({
   project,
   locale,
@@ -142,7 +168,7 @@ export function ProjectDetail({
                     alt={project.title}
                     fill
                     className="object-cover"
-                    priority
+                    preload
                   />
                 </ViewTransitionBoundary>
               </div>
@@ -153,21 +179,13 @@ export function ProjectDetail({
               {/* Main Content */}
               <div className="lg:col-span-2">
                 <h2 className="text-display text-2xl mb-6">{t('descriptionHeading')}</h2>
-                {body && body.length > 0 ? (
-                  <PortableTextRenderer value={body} />
-                ) : readme ? (
-                  <MarkdownContent
-                    content={readme}
-                    repoInfo={repoInfo}
-                    labels={{ list: tMarkdown('list'), table: tMarkdown('table') }}
-                  />
-                ) : (
-                  <div className="prose prose-gray dark:prose-invert max-w-none">
-                    <p className="max-w-[68ch] text-muted-foreground leading-relaxed">
-                      {project.description}
-                    </p>
-                  </div>
-                )}
+                {renderProjectBody({
+                  body,
+                  readme,
+                  repoInfo,
+                  description: project.description,
+                  markdownLabels: { list: tMarkdown('list'), table: tMarkdown('table') },
+                })}
               </div>
 
               {/* Sidebar */}

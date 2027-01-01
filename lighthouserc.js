@@ -11,8 +11,9 @@ module.exports = {
       startServerReadyTimeout: 60000, // 60 seconds to start
       url: [
         'http://localhost:3000',
-        'http://localhost:3000/sobre-mi',
+        'http://localhost:3000/cv',
         'http://localhost:3000/proyectos',
+        'http://localhost:3000/proyectos/apigen',
         'http://localhost:3000/blog',
         'http://localhost:3000/contacto',
       ],

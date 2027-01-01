@@ -18,6 +18,12 @@ interface ProjectCardProps {
   priority?: boolean;
 }
 
+function getCardImageClass(isSvgImage: boolean, isPortraitImage: boolean): string {
+  if (isSvgImage) return 'object-contain p-6';
+  if (isPortraitImage) return 'object-contain p-3';
+  return 'object-cover';
+}
+
 export default function ProjectCard({ project, priority = false }: Readonly<ProjectCardProps>) {
   const t = useTranslations('Projects');
   const [imageError, setImageError] = useState(false);
@@ -40,7 +46,7 @@ export default function ProjectCard({ project, priority = false }: Readonly<Proj
                 alt=""
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                priority={priority}
+                preload={priority}
                 onLoad={(e) => {
                   const img = e.currentTarget;
                   if (img.naturalWidth > 0 && img.naturalHeight > img.naturalWidth * 1.4) {
@@ -48,13 +54,7 @@ export default function ProjectCard({ project, priority = false }: Readonly<Proj
                   }
                 }}
                 onError={() => setImageError(true)}
-                className={
-                  isSvgImage
-                    ? 'object-contain p-6'
-                    : isPortraitImage
-                      ? 'object-contain p-3'
-                      : 'object-cover'
-                }
+                className={getCardImageClass(isSvgImage, isPortraitImage)}
               />
             </ViewTransitionBoundary>
             {!fitContain && (

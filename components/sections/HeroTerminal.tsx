@@ -98,36 +98,31 @@ export function HeroTerminal() {
         ref={bodyRef}
         className="max-h-[19rem] overflow-y-auto bg-gray-950 px-4 py-4 font-mono text-xs leading-relaxed sm:text-sm"
       >
-        {SCRIPT.slice(0, done).map((line, i) => {
+        {SCRIPT.slice(0, done).map((line) => {
           if (line.kind === 'blank') {
-            // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-            return <div key={i} className="h-3" />;
+            return <div key={line.key} className="h-3" />;
           }
           if (line.kind === 'cmd' || line.kind === 'cont') {
-            // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-            return <CommandLine key={i} text={line.text} />;
+            return <CommandLine key={line.key} text={line.text} />;
           }
           if (line.kind === 'banner') {
             // ASCII art — preserve exact spacing (no wrap) at a small size so it fits.
             return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-              <div key={i} className={BANNER_CLASS}>
+              <div key={line.key} className={BANNER_CLASS}>
                 {line.text}
               </div>
             );
           }
           if (line.kind === 'dim') {
             return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-              <div key={i} className="whitespace-pre-wrap break-words text-gray-300/75">
+              <div key={line.key} className="whitespace-pre-wrap break-words text-gray-300/75">
                 {line.text}
               </div>
             );
           }
           if (line.kind === 'created') {
             return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-              <div key={i} className="whitespace-pre-wrap break-words text-gray-300">
+              <div key={line.key} className="whitespace-pre-wrap break-words text-gray-300">
                 <span className="text-success">✓</span>{' '}
                 <span className="text-gray-300/75">created</span> {line.text}
               </div>
@@ -139,8 +134,7 @@ export function HeroTerminal() {
             const status = sep === -1 ? line.text : line.text.slice(0, sep);
             const body = sep === -1 ? '' : line.text.slice(sep + 3);
             return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-              <div key={i} className="whitespace-pre-wrap break-words">
+              <div key={line.key} className="whitespace-pre-wrap break-words">
                 <span className="text-info">←</span>{' '}
                 <span className="font-semibold text-info">{status}</span>
                 {body && <span className="text-gray-300/80"> {body}</span>}
@@ -149,15 +143,16 @@ export function HeroTerminal() {
           }
           if (line.kind === 'json') {
             return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-              <div key={i} className="whitespace-pre-wrap break-words text-gray-300/80">
+              <div key={line.key} className="whitespace-pre-wrap break-words text-gray-300/80">
                 {line.text}
               </div>
             );
           }
           return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: static log, never reorders
-            <div key={i} className="whitespace-pre-wrap break-words font-semibold text-success">
+            <div
+              key={line.key}
+              className="whitespace-pre-wrap break-words font-semibold text-success"
+            >
               ✓ {line.text}
             </div>
           );

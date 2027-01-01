@@ -26,7 +26,7 @@ const sizeClass: Record<JzMarkSize, string> = {
  * Pass `aria-hidden` for decorative instances inside a labelled link, or
  * `aria-label` when the mark itself is the accessible name.
  */
-export default function JzMark({ className, size = 'md', ...rest }: JzMarkProps) {
+export default function JzMark({ className, size = 'md', ...rest }: Readonly<JzMarkProps>) {
   return (
     <span
       className={cn(

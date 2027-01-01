@@ -34,7 +34,7 @@ export function PostHeader({ post }: Readonly<PostHeaderProps>) {
               alt={post.mainImage.alt || post.title}
               fill
               className="object-cover"
-              priority
+              preload
               placeholder={blurUrl ? 'blur' : 'empty'}
               blurDataURL={blurUrl}
               sizes="100vw"

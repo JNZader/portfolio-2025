@@ -94,5 +94,22 @@
     "expect": "greeting",
     "query": "hello",
     "keyFacts": []
+  },
+  {
+    "id": "education-prog-es",
+    "locale": "es",
+    "path": "/cv",
+    "expect": "answer",
+    "query": "¿Dónde estudiaste programación?",
+    "keyFacts": ["Gastón Dachary", "Desarrollo de Software"]
+  },
+  {
+    "id": "canalero-stack-es",
+    "locale": "es",
+    "path": "/",
+    "expect": "answer",
+    "priorQuery": "¿Qué es Consorcio Canalero?",
+    "query": "¿Qué stack tiene el frontend?",
+    "keyFacts": ["Consorcio Canalero"]
   }
 ]

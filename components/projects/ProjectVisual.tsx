@@ -3,7 +3,7 @@ import type { Project } from '@/lib/github/types';
 function visualVariant(project: Project): number {
   const seed = `${project.id}:${project.title}:${project.tech.join(':')}`;
   let hash = 0;
-  for (const character of seed) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  for (const character of seed) hash = (hash * 31 + (character.codePointAt(0) ?? 0)) >>> 0;
   return hash % 4;
 }
 
@@ -98,14 +98,18 @@ export function ProjectVisual({ project }: Readonly<{ project: Project }>) {
             </span>
           </div>
           <div className="space-y-1.5">
-            {technologies.map((technology, index) => (
-              <div key={technology} className="flex items-center justify-between gap-2">
-                <span className="truncate text-foreground">{technology}</span>
-                <span
-                  className={`h-1.5 rounded-full bg-primary/${index === 0 ? '70' : index === 1 ? '50' : '30'} ${index === 0 ? 'w-16' : index === 1 ? 'w-12' : 'w-8'}`}
-                />
-              </div>
-            ))}
+            {technologies.map((technology, index) => {
+              const barStyle =
+                (['bg-primary/70 w-16', 'bg-primary/50 w-12', 'bg-primary/30 w-8'] as const)[
+                  index
+                ] ?? 'bg-primary/30 w-8';
+              return (
+                <div key={technology} className="flex items-center justify-between gap-2">
+                  <span className="truncate text-foreground">{technology}</span>
+                  <span className={`h-1.5 rounded-full ${barStyle}`} />
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 import { RevealOnScroll } from '@/components/animations';
 import { CVButton } from '@/components/ui/CVButton';
 import { ObfuscatedEmail } from '@/components/ui/ObfuscatedEmail';
@@ -7,6 +8,12 @@ import Section, { SectionDescription, SectionHeader, SectionTitle } from '@/comp
 import { SkillsList } from '@/components/ui/SkillsList';
 import { Link } from '@/i18n/navigation';
 import { SKILLS_DATA } from '@/lib/constants';
+
+function renderBoldText(children: ReactNode) {
+  return <strong>{children}</strong>;
+}
+
+const RICH_TEXT_TAGS = { b: renderBoldText };
 
 export async function AboutProfile() {
   const t = await getTranslations('About');
@@ -44,9 +51,9 @@ export async function AboutProfile() {
             <div>
               <h2 className="text-display mb-4 text-2xl">{t('workHeading')}</h2>
               <ul className="max-w-[68ch] list-disc space-y-2 pl-5 text-muted-foreground">
-                <li>{t.rich('work1', { b: (children) => <strong>{children}</strong> })}</li>
-                <li>{t.rich('work2', { b: (children) => <strong>{children}</strong> })}</li>
-                <li>{t.rich('work3', { b: (children) => <strong>{children}</strong> })}</li>
+                <li>{t.rich('work1', RICH_TEXT_TAGS)}</li>
+                <li>{t.rich('work2', RICH_TEXT_TAGS)}</li>
+                <li>{t.rich('work3', RICH_TEXT_TAGS)}</li>
               </ul>
             </div>
             <div>
@@ -54,11 +61,7 @@ export async function AboutProfile() {
               <ul className="max-w-[68ch] list-disc space-y-2 pl-5 text-muted-foreground">
                 {Array.from({ length: 7 }, (_, index) => {
                   const key = `area${index + 1}` as const;
-                  return (
-                    <li key={key}>
-                      {t.rich(key, { b: (children) => <strong>{children}</strong> })}
-                    </li>
-                  );
+                  return <li key={key}>{t.rich(key, RICH_TEXT_TAGS)}</li>;
                 })}
               </ul>
             </div>

@@ -9,5 +9,6 @@ export function buildAboutRedirect(locale: string, params: AboutRedirectParams):
     }
   }
   const serializedQuery = query.toString();
-  return `${path}${serializedQuery ? `?${serializedQuery}` : ''}#sobre-mi`;
+  const suffix = serializedQuery ? `?${serializedQuery}` : '';
+  return `${path}${suffix}#sobre-mi`;
 }

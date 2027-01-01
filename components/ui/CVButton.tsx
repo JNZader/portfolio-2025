@@ -26,7 +26,7 @@ const HALF_BASE =
  * acciones por ícono → [ CV ⬇ │ 👁 ].
  *
  * - Mitad primaria "CV ⬇": descarga el PDF. El texto "CV" va PEGADO al ícono de
- *   descarga (no es una celda muerta), así que todo el bloque es un target
+ *   descarga (no es una celda muerta), así que el bloque completo es un target
  *   clickeable y obvio como acción principal.
  * - Mitad "👁": navegación visible a /cv (versión HTML indexable), acompaña sin competir.
  *
@@ -54,7 +54,7 @@ export async function CVButton({
       className={cn(
         'inline-flex items-stretch overflow-hidden rounded-lg',
         fullWidth ? 'w-full' : 'w-full sm:w-auto',
-        // Outline: el borde envuelve todo el control segmentado (sin fills fuertes).
+        // Outline: el borde envuelve el control completo segmentado (sin fills fuertes).
         isOutline && 'border border-primary/30',
         className
       )}

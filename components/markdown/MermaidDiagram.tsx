@@ -48,7 +48,7 @@ export function MermaidDiagram({ chart }: Readonly<MermaidDiagramProps>) {
   const [isDark, setIsDark] = useState(
     () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
   );
-  const uniqueId = useId().replace(/:/g, '-');
+  const uniqueId = useId().replaceAll(':', '-');
 
   useEffect(() => {
     const root = document.documentElement;

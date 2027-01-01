@@ -86,10 +86,10 @@ def test_teacher_flag_does_not_call_a_model():
         build_dataset(corpus(), render=render, fixed_questions=[], teacher=True)
 
 
-def test_fixed_set_has_twelve_questions():
+def test_fixed_set_has_expected_questions():
     questions = load_fixed_questions()
     counts = Counter(question["expect"] for question in questions)
-    assert counts["answer"] == 6
+    assert counts["answer"] == 8
     assert counts["refusal"] == 5
     assert counts["greeting"] == 1
     assert json.loads(
