@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 interface AnalyticsEvent {
+  id: string;
   type: 'event' | 'pageview' | 'web-vital';
   name: string;
   timestamp: string;
@@ -19,8 +20,9 @@ export function AnalyticsDebugPanel() {
   const [vaStatus, setVaStatus] = useState(false);
   const [gtagStatus, setGtagStatus] = useState(false);
 
-  const addEvent = useCallback((event: AnalyticsEvent) => {
-    setEvents((prev) => [event, ...prev].slice(0, 10)); // Keep last 10
+  const addEvent = useCallback((event: Omit<AnalyticsEvent, 'id'>) => {
+    const entry: AnalyticsEvent = { ...event, id: crypto.randomUUID() };
+    setEvents((prev) => [entry, ...prev].slice(0, 10)); // Keep last 10
   }, []);
 
   useEffect(() => {
@@ -185,9 +187,9 @@ export function AnalyticsDebugPanel() {
               <p className="text-xs text-gray-500 italic">No events yet...</p>
             ) : (
               <div className="space-y-2">
-                {events.map((event, index) => (
+                {events.map((event) => (
                   <div
-                    key={`${event.timestamp}-${index}`}
+                    key={event.id}
                     className="text-xs bg-gray-800 rounded p-2 border border-gray-700"
                   >
                     <div className="flex items-center justify-between mb-1">

@@ -367,9 +367,9 @@ export function UptimeStatus() {
               <div className="space-y-2">
                 <p className="text-xs font-medium text-muted-foreground">Eventos recientes</p>
                 <div className="space-y-1">
-                  {monitor.logs.map((log, idx) => (
+                  {monitor.logs.map((log) => (
                     <div
-                      key={`${log.datetime}-${idx}`}
+                      key={`${log.datetime}-${log.type}-${log.duration}`}
                       className="flex items-center justify-between rounded bg-muted/30 px-2 py-1.5 text-xs"
                     >
                       <div className="flex items-center gap-2">
