@@ -35,14 +35,14 @@ export async function AboutProfile() {
               </div>
             </div>
             <div>
-              <h2 className="mb-4 text-2xl font-bold">{t('storyHeading')}</h2>
+              <h2 className="text-display mb-4 text-2xl">{t('storyHeading')}</h2>
               <div className="space-y-4 text-muted-foreground">
                 <p>{t('storyP1')}</p>
                 <p>{t('storyP2')}</p>
               </div>
             </div>
             <div>
-              <h2 className="mb-4 text-2xl font-bold">{t('workHeading')}</h2>
+              <h2 className="text-display mb-4 text-2xl">{t('workHeading')}</h2>
               <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
                 <li>{t.rich('work1', { b: (children) => <strong>{children}</strong> })}</li>
                 <li>{t.rich('work2', { b: (children) => <strong>{children}</strong> })}</li>
@@ -50,7 +50,7 @@ export async function AboutProfile() {
               </ul>
             </div>
             <div>
-              <h2 className="mb-4 text-2xl font-bold">{t('areasHeading')}</h2>
+              <h2 className="text-display mb-4 text-2xl">{t('areasHeading')}</h2>
               <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
                 {Array.from({ length: 7 }, (_, index) => {
                   const key = `area${index + 1}` as const;
@@ -63,9 +63,9 @@ export async function AboutProfile() {
               </ul>
             </div>
           </RevealOnScroll>
-          <RevealOnScroll delay={0.2} className="space-y-8 reveal-tall">
+          <RevealOnScroll className="space-y-8 reveal-tall">
             <div className="rounded-lg border bg-card p-6">
-              <h2 className="mb-4 text-xl font-bold">{t('skillsHeading')}</h2>
+              <h2 className="text-display mb-4 text-xl">{t('skillsHeading')}</h2>
               <div className="space-y-4">
                 <SkillsList title={t('skillBackend')} skills={SKILLS_DATA.backend} />
                 <SkillsList title={t('skillFrontend')} skills={SKILLS_DATA.frontend} />
@@ -76,7 +76,7 @@ export async function AboutProfile() {
               </div>
             </div>
             <div className="rounded-lg border bg-card p-6">
-              <h2 className="mb-6 text-xl font-bold">{t('eduHeading')}</h2>
+              <h2 className="text-display mb-6 text-xl">{t('eduHeading')}</h2>
               <ol className="space-y-5">
                 <li>
                   <strong>{t('edu1Degree')}</strong>
@@ -103,7 +103,7 @@ export async function AboutProfile() {
               </ol>
             </div>
             <div className="rounded-lg border bg-card p-6">
-              <h2 className="mb-4 text-xl font-bold">{t('contactHeading')}</h2>
+              <h2 className="text-display mb-4 text-xl">{t('contactHeading')}</h2>
               <div className="space-y-3 text-sm">
                 <div>
                   <strong className="mr-1">Email:</strong>

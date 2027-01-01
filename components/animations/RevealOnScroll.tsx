@@ -28,11 +28,11 @@ import { cn } from '@/lib/utils';
 
 /** Retired transition duration (s) the delay mapping derives from. */
 const RETIRED_TRANSITION_S = 0.6;
-/** Default range start (%) — must match the `10%` fallbacks in globals.css. */
-const RANGE_START_DEFAULT_PCT = 10;
-/** Standard range end: `entry 100%`. Tall range end: `cover 40%`. */
-const STANDARD_RANGE_END_PCT = 100;
-const TALL_RANGE_END_PCT = 40;
+/** Default range start (%) — must match the `0%` fallbacks in globals.css. */
+const RANGE_START_DEFAULT_PCT = 0;
+/** Standard range end: `entry 35%`. Tall range end: `cover 20%`. */
+const STANDARD_RANGE_END_PCT = 35;
+const TALL_RANGE_END_PCT = 20;
 
 interface RevealOnScrollProps {
   children: ReactNode;

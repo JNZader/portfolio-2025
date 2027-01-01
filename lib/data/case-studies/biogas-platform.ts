@@ -167,11 +167,11 @@ export const biogasPlatform: SanityProject = {
       'Tradeoff: peso del ciclo de vida de los modelos. Tres capas significa tres pipelines de entrenamiento, tres registros de modelos, tres caminos de despliegue, tres conjuntos de monitoreo de drift. Es mucha infraestructura para que un solo dev la mantenga — solo vale la pena porque cada capa se paga sola en lo operativo.'
     ),
     mermaid(
-      `flowchart TD
-  R["Every sensor reading"] --> L1["Edge inference: Z-score + Isolation Forest (ONNX, low-latency target)"]
-  L1 --> L2["Anomaly detection: 32 features, ensemble voting, SHAP"]
-  L2 --> L3["Predictive (demo): LSTM + Prophet forecast, RF + XGBoost failure 4-24h"]
-  L3 --> DRIFT["Continuous learning + PSI drift monitoring"]
+      `flowchart LR
+  R["Every sensor reading"] --> L1["Edge: Z-score + Isolation Forest (ONNX)"]
+  L1 --> L2["Cloud: 32 features + ensemble + SHAP"]
+  L2 --> L3["Predictive (demo): LSTM + Prophet, RF + XGBoost 4-24h"]
+  L3 --> DRIFT["Continuous learning + PSI drift"]
   DRIFT -. retrain .-> L3`,
       'Tres capas de IA independientes: el edge sigue detectando anomalías aunque el cloud esté caído; la capa predictiva se reentrena sin tocar el runtime del edge. La capa predictiva está marcada como demo en el código.'
     ),

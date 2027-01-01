@@ -148,8 +148,8 @@ export function CookieConsent() {
   return (
     <section
       className={cn(
-        'fixed inset-x-0 top-16 z-50 p-3 transition-all duration-300 ease-out sm:inset-x-auto sm:top-auto sm:right-4 sm:bottom-4 sm:w-[min(30rem,calc(100vw-2rem))] sm:p-0',
-        isVisible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 sm:translate-y-full'
+        'fixed inset-x-0 bottom-0 z-50 p-3 transition-all duration-300 ease-out sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[min(30rem,calc(100vw-2rem))] sm:p-0',
+        isVisible ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
       )}
       aria-label={t('ariaLabel')}
     >

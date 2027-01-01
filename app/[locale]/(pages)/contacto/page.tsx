@@ -2,7 +2,6 @@ import { Clock, Mail, MapPin } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { FaGithub, FaLinkedin } from 'react-icons/fa';
-import { RevealOnScroll } from '@/components/animations';
 import { ContactForm } from '@/components/forms/ContactForm';
 import { PageTransition } from '@/components/page-transition';
 import Container from '@/components/ui/Container';
@@ -37,20 +36,18 @@ export default async function ContactoPage({
         <Container>
           <div className="grid gap-12 lg:grid-cols-[1fr_400px]">
             {/* Form */}
-            <RevealOnScroll>
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('formCardTitle')}</CardTitle>
-                  <CardDescription>{t('formCardDescription')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ContactForm />
-                </CardContent>
-              </Card>
-            </RevealOnScroll>
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('formCardTitle')}</CardTitle>
+                <CardDescription>{t('formCardDescription')}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ContactForm />
+              </CardContent>
+            </Card>
 
             {/* Sidebar */}
-            <RevealOnScroll delay={0.2} className="space-y-6">
+            <div className="space-y-6">
               {/* Contact info */}
               <Card>
                 <CardHeader>
@@ -114,7 +111,7 @@ export default async function ContactoPage({
                   </ExternalLink>
                 </CardContent>
               </Card>
-            </RevealOnScroll>
+            </div>
           </div>
         </Container>
       </Section>

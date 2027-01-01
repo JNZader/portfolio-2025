@@ -21,7 +21,7 @@ interface SkillsListProps {
 export function SkillsList({ title, skills, className }: Readonly<SkillsListProps>) {
   return (
     <div className={className}>
-      <h4 className="font-semibold text-sm mb-2">{title}</h4>
+      <h3 className="text-display text-sm mb-2">{title}</h3>
       <div className="flex flex-wrap gap-2">
         {skills.map((skill) => (
           <SkillBadge key={skill.name} name={skill.name} icon={skill.icon} color={skill.color} />

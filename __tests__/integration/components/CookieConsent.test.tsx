@@ -77,9 +77,10 @@ describe('CookieConsent (GDPR)', () => {
 
     await revealBanner();
 
-    expect(
-      screen.getByRole('region', { name: 'Consentimiento de cookies' })
-    ).toBeInTheDocument();
+    const banner = screen.getByRole('region', { name: 'Consentimiento de cookies' });
+    expect(banner).toBeInTheDocument();
+    expect(banner).toHaveClass('bottom-0');
+    expect(banner).not.toHaveClass('top-16');
     // No prior consent → GA consent is never "updated" from a stored value
     expect(mockUpdate).not.toHaveBeenCalled();
   });

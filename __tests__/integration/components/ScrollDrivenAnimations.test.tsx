@@ -89,7 +89,7 @@ describe('RevealOnScroll server wrapper', () => {
     expect((container.firstElementChild as HTMLElement).getAttribute('data-slot')).toBe('reveal');
   });
 
-  it('3. delay={0.2} emits the stagger custom properties 40% / 20% (spec literals)', () => {
+  it('3. delay={0.2} emits the stagger custom properties 12% / 7% (derived from range constants)', () => {
     const { container } = render(
       <RevealOnScroll delay={0.2}>
         <p>content</p>
@@ -97,11 +97,11 @@ describe('RevealOnScroll server wrapper', () => {
     );
     const style = (container.firstElementChild as HTMLElement).getAttribute('style');
     expect(style).not.toBeNull();
-    expect(style).toContain('--reveal-range-start: 40%');
-    expect(style).toContain('--reveal-tall-start: 20%');
+    expect(style).toContain('--reveal-range-start: 12%');
+    expect(style).toContain('--reveal-tall-start: 7%');
   });
 
-  it('4. delay={0.3} derives 55% / 25% — pins the formula, defeats hardcoding', () => {
+  it('4. delay={0.3} derives 18% / 10% — pins the formula, defeats hardcoding', () => {
     const { container } = render(
       <RevealOnScroll delay={0.3}>
         <p>content</p>
@@ -109,8 +109,8 @@ describe('RevealOnScroll server wrapper', () => {
     );
     const style = (container.firstElementChild as HTMLElement).getAttribute('style');
     expect(style).not.toBeNull();
-    expect(style).toContain('--reveal-range-start: 55%');
-    expect(style).toContain('--reveal-tall-start: 25%');
+    expect(style).toContain('--reveal-range-start: 18%');
+    expect(style).toContain('--reveal-tall-start: 10%');
   });
 
   it('5. without delay: no style attribute at all', () => {
@@ -325,7 +325,7 @@ describe('globals.css scroll-driven structure', () => {
     const tallEndPct = revealConstant('TALL_RANGE_END_PCT');
 
     const revealRule = extractBlock(gateBlock, revealRuleAt);
-    expect(revealRule).toContain('animation: revealUp var(--ease-spring) both');
+    expect(revealRule).toContain('animation: revealUp var(--ease-out) both');
     expect(revealRule).toContain('animation-timeline: view()');
     expect(revealRule).toContain(
       `animation-range: entry var(--reveal-range-start, ${startPct}%) entry ${standardEndPct}%`
