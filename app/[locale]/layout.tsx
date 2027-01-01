@@ -114,7 +114,7 @@ export default async function LocaleLayout({ children, params }: Readonly<Locale
                     },
                     error: {
                       iconTheme: {
-                        primary: '#ef4444',
+                        primary: 'var(--color-error)',
                         secondary: 'var(--color-background)',
                       },
                     },

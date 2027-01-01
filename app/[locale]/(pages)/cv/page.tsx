@@ -50,7 +50,7 @@ export const revalidate = 3600;
 /** Título de sección con regla inferior, reutilizado en toda la página. */
 function SectionTitle({ children }: Readonly<{ children: string }>) {
   return (
-    <h2 className="mb-4 border-b border-border pb-2 text-xl font-bold text-primary print:text-black">
+    <h2 className="text-display mb-4 border-b border-border pb-2 text-xl text-primary print:text-black">
       {children}
     </h2>
   );
@@ -74,7 +74,7 @@ export default async function CvPage({
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 print:max-w-none print:px-0 print:py-0 print:text-black">
         {/* Header */}
         <header className="mb-10 text-center">
-          <h1 className="text-4xl font-black tracking-tight">{data.personalInfo.name}</h1>
+          <h1 className="text-display-lg text-4xl">{data.personalInfo.name}</h1>
           <p className="mt-2 text-lg text-muted-foreground print:text-black">
             {data.personalInfo.title} · {data.personalInfo.location}
           </p>
@@ -115,7 +115,7 @@ export default async function CvPage({
               {data.experience.map((job) => (
                 <article key={`${job.company}-${job.position}`}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <h3 className="font-semibold">{job.position}</h3>
+                    <h3 className="text-display">{job.position}</h3>
                     <span className="text-sm text-muted-foreground print:text-black">
                       {job.startDate} – {job.endDate}
                     </span>
@@ -143,7 +143,7 @@ export default async function CvPage({
             <div className="space-y-6">
               {data.projects.map((project) => (
                 <article key={project.name}>
-                  <h3 className="font-semibold text-primary print:text-black">{project.name}</h3>
+                  <h3 className="text-display text-primary print:text-black">{project.name}</h3>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground print:text-black">
                     {project.description}
                   </p>
@@ -168,7 +168,7 @@ export default async function CvPage({
               {data.education.map((edu) => (
                 <article key={`${edu.institution}-${edu.degree}`}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <h3 className="font-semibold">{edu.degree}</h3>
+                    <h3 className="text-display">{edu.degree}</h3>
                     <span className="text-sm text-muted-foreground print:text-black">
                       {edu.startDate} – {edu.endDate}
                     </span>

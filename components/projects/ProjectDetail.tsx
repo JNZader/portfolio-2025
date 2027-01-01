@@ -65,7 +65,7 @@ export function ProjectDetail({
             <Link
               href="/proyectos"
               transitionTypes={['nav-back']}
-              className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
               {t('backToProjects')}
@@ -150,7 +150,7 @@ export function ProjectDetail({
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
               {/* Main Content */}
               <div className="lg:col-span-2">
-                <h2 className="text-2xl font-bold mb-6">{t('descriptionHeading')}</h2>
+                <h2 className="text-display text-2xl mb-6">{t('descriptionHeading')}</h2>
                 {body && body.length > 0 ? (
                   <PortableTextRenderer value={body} />
                 ) : readme ? (
@@ -170,7 +170,7 @@ export function ProjectDetail({
               <div className="space-y-8">
                 {/* Technologies */}
                 <div className="bg-card p-6 rounded-lg border border-border">
-                  <h3 className="text-lg font-semibold mb-4">{t('technologies')}</h3>
+                  <h3 className="text-display text-lg mb-4">{t('technologies')}</h3>
                   <div className="flex flex-wrap gap-2">
                     {project.tech.map((tech) => {
                       const { icon: TechIcon, color } = getTechIcon(tech);
@@ -189,7 +189,7 @@ export function ProjectDetail({
 
                 {/* Project Info */}
                 <div className="bg-card p-6 rounded-lg border border-border">
-                  <h3 className="text-lg font-semibold mb-4">{t('info')}</h3>
+                  <h3 className="text-display text-lg mb-4">{t('info')}</h3>
                   <div className="space-y-3 text-sm">
                     <div>
                       <span className="font-medium">{t('sourceLabel')}</span>
@@ -215,14 +215,14 @@ export function ProjectDetail({
                 {/* Links */}
                 {hasLinks && (
                   <div className="bg-card p-6 rounded-lg border border-border">
-                    <h3 className="text-lg font-semibold mb-4">{t('links')}</h3>
-                    <div className="space-y-3">
+                    <h3 className="text-display text-lg mb-4">{t('links')}</h3>
+                    <div className="space-y-1">
                       {project.github && (
                         <a
                           href={project.github}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-sm hover:text-primary transition-colors"
+                          className="flex min-h-11 items-center gap-2 text-sm hover:text-primary transition-colors"
                         >
                           <FaGithub className="h-4 w-4" />
                           {project.repoIsOrigin ? t('repoOrigin') : t('repoGithub')}
@@ -233,7 +233,7 @@ export function ProjectDetail({
                           href={project.demo}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-sm hover:text-primary transition-colors"
+                          className="flex min-h-11 items-center gap-2 text-sm hover:text-primary transition-colors"
                         >
                           <ExternalLink className="h-4 w-4" />
                           {t('liveDemo')}
@@ -247,7 +247,7 @@ export function ProjectDetail({
 
             {/* Closing conversion CTA */}
             <div className="mt-16 text-center bg-card p-8 md:p-12 rounded-xl border border-border">
-              <h2 className="text-2xl md:text-3xl font-bold mb-3">{t('ctaHeading')}</h2>
+              <h2 className="text-display text-2xl md:text-3xl mb-3">{t('ctaHeading')}</h2>
               <p className="text-muted-foreground mb-6 max-w-2xl mx-auto">{t('ctaBody')}</p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Button asChild>

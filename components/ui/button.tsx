@@ -16,7 +16,7 @@ const buttonVariants = cva(
         gradient:
           'bg-gradient-to-r from-primary to-primary-600 text-primary-foreground hover:shadow-xl hover:shadow-primary/40 hover:-translate-y-1',
         'gradient-warm':
-          'bg-gradient-to-r from-accent-warm to-orange-600 text-accent-warm-foreground hover:shadow-xl hover:shadow-accent-warm/40 hover:-translate-y-1',
+          'bg-gradient-to-r from-accent-warm to-accent-warm/85 text-accent-warm-foreground hover:shadow-xl hover:shadow-accent-warm/40 hover:-translate-y-1',
         destructive:
           'bg-destructive text-destructive-foreground hover:bg-destructive/90 hover:shadow-lg hover:shadow-destructive/25 hover:-translate-y-0.5 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60',
         outline:

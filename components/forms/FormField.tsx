@@ -229,7 +229,7 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(
           defaultValue=""
           className={cn(
             BASE_FIELD_CLASSES,
-            'h-12 appearance-none pr-10',
+            'h-13 pt-5 pb-1.5 leading-snug appearance-none pr-10',
             getInputStateClasses(error, success),
             className
           )}

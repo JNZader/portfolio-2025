@@ -34,7 +34,7 @@ export function ShareButtons({ url }: Readonly<ShareButtonsProps>) {
           size="sm"
           onClick={() => handleShare('linkedin')}
           aria-label={t('shareOn', { platform: 'LinkedIn' })}
-          className="hover:bg-[#0077B5]/10 hover:text-[#0077B5] hover:border-[#0077B5]/30 transition-all duration-200 hover:scale-110"
+          className="hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition-all duration-200 hover:scale-110"
         >
           <LinkedInIcon className="h-4 w-4 mr-2" />
           LinkedIn
@@ -45,7 +45,7 @@ export function ShareButtons({ url }: Readonly<ShareButtonsProps>) {
           size="sm"
           onClick={() => handleShare('facebook')}
           aria-label={t('shareOn', { platform: 'Facebook' })}
-          className="hover:bg-[#1877F2]/10 hover:text-[#1877F2] hover:border-[#1877F2]/30 transition-all duration-200 hover:scale-110"
+          className="hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition-all duration-200 hover:scale-110"
         >
           <FacebookIcon className="h-4 w-4 mr-2" />
           Facebook

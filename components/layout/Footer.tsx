@@ -84,7 +84,10 @@ export default async function Footer() {
 
         {/* Bottom Bar */}
         <div className="py-6 border-t">
-          <div data-footer-bottom-bar className="flex flex-col sm:flex-row items-start gap-4">
+          <div
+            data-footer-bottom-bar
+            className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4"
+          >
             <div
               data-footer-bottom-group="copyright"
               className="flex items-center gap-1 text-sm text-muted-foreground"

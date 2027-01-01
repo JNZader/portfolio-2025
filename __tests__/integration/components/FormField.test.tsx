@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { InputField, TextareaField } from '@/components/forms/FormField';
+import { InputField, SelectField, TextareaField } from '@/components/forms/FormField';
 
 describe('InputField', () => {
   it('should render with label', () => {
@@ -78,5 +78,24 @@ describe('TextareaField', () => {
   it('should accept rows prop', () => {
     render(<TextareaField label="Mensaje" rows={10} />);
     expect(screen.getByLabelText('Mensaje')).toHaveAttribute('rows', '10');
+  });
+});
+
+describe('SelectField', () => {
+  it('renders with top-cleared spacing so label and selected value do not clip', () => {
+    render(
+      <SelectField
+        label="Motivo"
+        placeholder="Selecciona una opción"
+        options={[
+          { value: 'consulta', label: 'Consulta técnica' },
+          { value: 'proyecto', label: 'Proyecto' },
+        ]}
+      />
+    );
+
+    const select = screen.getByLabelText('Motivo');
+    expect(select).toHaveClass('h-13', 'pt-5', 'pb-1.5');
+    expect(screen.getByRole('option', { name: 'Consulta técnica' })).toBeInTheDocument();
   });
 });

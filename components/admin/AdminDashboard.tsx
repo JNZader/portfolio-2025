@@ -50,27 +50,27 @@ function StatusIcon({ status }: Readonly<{ status: string }>) {
   switch (status) {
     case 'ok':
     case 'healthy':
-      return <CheckCircle className="h-5 w-5 text-green-500" />;
+      return <CheckCircle className="h-5 w-5 text-success" />;
     case 'degraded':
     case 'partial':
-      return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
+      return <AlertTriangle className="h-5 w-5 text-warning" />;
     case 'error':
     case 'unhealthy':
-      return <XCircle className="h-5 w-5 text-red-500" />;
+      return <XCircle className="h-5 w-5 text-error" />;
     default:
-      return <AlertTriangle className="h-5 w-5 text-gray-400" />;
+      return <AlertTriangle className="h-5 w-5 text-muted-foreground" />;
   }
 }
 
 function StatusBadge({ status }: Readonly<{ status: string }>) {
   const colors: Record<string, string> = {
-    ok: 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20',
-    healthy: 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20',
-    degraded: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/20',
-    partial: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/20',
-    error: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20',
-    unhealthy: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20',
-    not_configured: 'bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-500/20',
+    ok: 'bg-success/10 text-success border-success/20',
+    healthy: 'bg-success/10 text-success border-success/20',
+    degraded: 'bg-warning/10 text-warning border-warning/20',
+    partial: 'bg-warning/10 text-warning border-warning/20',
+    error: 'bg-error/10 text-error border-error/20',
+    unhealthy: 'bg-error/10 text-error border-error/20',
+    not_configured: 'bg-muted text-muted-foreground border-border',
   };
 
   return (
@@ -167,12 +167,12 @@ export function AdminDashboard({ user }: Readonly<AdminDashboardProps>) {
 
       {/* Error state */}
       {error && (
-        <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-4">
+        <div className="rounded-lg border border-error/20 bg-error/10 p-4">
           <div className="flex items-center gap-2">
-            <XCircle className="h-5 w-5 text-red-500" />
-            <span className="font-medium text-red-600 dark:text-red-400">Error</span>
+            <XCircle className="h-5 w-5 text-error" />
+            <span className="font-medium text-error">Error</span>
           </div>
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">{error}</p>
+          <p className="mt-1 text-sm text-error">{error}</p>
         </div>
       )}
 
@@ -254,16 +254,14 @@ export function AdminDashboard({ user }: Readonly<AdminDashboardProps>) {
               href={locale === 'en' ? '/en/admin/newsletter' : '/admin/newsletter'}
               className="block transition-transform hover:scale-[1.02]"
             >
-              <Card className="h-full bg-blue-50 dark:bg-blue-900/10 border-blue-200 dark:border-blue-800 hover:border-blue-400 dark:hover:border-blue-600 transition-colors cursor-pointer">
+              <Card className="h-full bg-primary/5 border-primary/20 hover:border-primary/40 transition-colors cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300">
-                    Newsletter
-                  </CardTitle>
-                  <Mail className="h-4 w-4 text-blue-700 dark:text-blue-300" />
+                  <CardTitle className="text-sm font-medium text-primary">Newsletter</CardTitle>
+                  <Mail className="h-4 w-4 text-primary" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-xl font-bold text-blue-900 dark:text-blue-100">Enviar</div>
-                  <p className="text-xs text-blue-600 dark:text-blue-400">Crear nuevo broadcast</p>
+                  <div className="text-xl font-bold text-foreground">Enviar</div>
+                  <p className="text-xs text-muted-foreground">Crear nuevo broadcast</p>
                 </CardContent>
               </Card>
             </a>
@@ -287,8 +285,8 @@ export function AdminDashboard({ user }: Readonly<AdminDashboardProps>) {
                   {/* Database */}
                   <div className="flex items-center justify-between py-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10">
-                        <Database className="h-5 w-5 text-blue-500" />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                        <Database className="h-5 w-5 text-primary" />
                       </div>
                       <div>
                         <p className="font-medium">Base de Datos</p>
@@ -301,8 +299,8 @@ export function AdminDashboard({ user }: Readonly<AdminDashboardProps>) {
                   {/* Email */}
                   <div className="flex items-center justify-between py-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-500/10">
-                        <Mail className="h-5 w-5 text-purple-500" />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-tertiary/10">
+                        <Mail className="h-5 w-5 text-tertiary" />
                       </div>
                       <div>
                         <p className="font-medium">Servicio de Email</p>
@@ -315,8 +313,8 @@ export function AdminDashboard({ user }: Readonly<AdminDashboardProps>) {
                   {/* Environment Config */}
                   <div className="flex items-center justify-between py-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/10">
-                        <Settings className="h-5 w-5 text-green-500" />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success/10">
+                        <Settings className="h-5 w-5 text-success" />
                       </div>
                       <div>
                         <p className="font-medium">Configuración</p>
