@@ -91,9 +91,9 @@ describe('AboutProfile production component', () => {
       [messages.skillDatabases, SKILLS_DATA.databases![0].name],
       [messages.skillDevops, SKILLS_DATA.devops[0].name],
     ] as const;
-    expect(skillSection.getAllByRole('heading', { level: 4 })).toHaveLength(4);
+    expect(skillSection.getAllByRole('heading', { level: 3 })).toHaveLength(4);
     skillGroups.forEach(([label, representativeSkill]) => {
-      const groupHeading = skillSection.getByRole('heading', { name: label, level: 4 });
+      const groupHeading = skillSection.getByRole('heading', { name: label, level: 3 });
       expect(groupHeading.parentElement).not.toBeNull();
       expect(within(groupHeading.parentElement as HTMLElement).getByText(representativeSkill)).toBeInTheDocument();
     });

@@ -6,10 +6,36 @@ interface MermaidDiagramProps {
   chart: string;
 }
 
+const DARK_THEME_VARIABLES = {
+  darkMode: true,
+  background: 'transparent',
+  primaryColor: '#1f2937',
+  primaryTextColor: '#f8fafc',
+  primaryBorderColor: '#475569',
+  lineColor: '#94a3b8',
+  secondaryColor: '#1e293b',
+  tertiaryColor: '#0f172a',
+  textColor: '#f8fafc',
+  actorBkg: '#1e293b',
+  actorBorder: '#475569',
+  actorTextColor: '#f8fafc',
+  actorLineColor: '#64748b',
+  signalColor: '#cbd5e1',
+  signalTextColor: '#f8fafc',
+  labelBoxBkgColor: '#1e293b',
+  labelBoxBorderColor: '#475569',
+  labelTextColor: '#f8fafc',
+  loopTextColor: '#f8fafc',
+  noteBkgColor: '#1e293b',
+  noteTextColor: '#f8fafc',
+  noteBorderColor: '#475569',
+  edgeLabelBackground: '#18181b',
+} as const;
+
 /**
  * Renders a Mermaid diagram from a text definition.
  * Uses dynamic import to avoid loading mermaid on pages that don't need it.
- * Supports both light and dark themes via CSS media query detection.
+ * Observes the `.dark` class on `<html>` so theme toggles re-render immediately.
  *
  * Security: mermaid is configured with securityLevel 'strict' which
  * sanitizes the output SVG. The rendered SVG is set via React's
@@ -19,7 +45,20 @@ export function MermaidDiagram({ chart }: Readonly<MermaidDiagramProps>) {
   const [svgContent, setSvgContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isDark, setIsDark] = useState(
+    () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  );
   const uniqueId = useId().replace(/:/g, '-');
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const syncTheme = () => setIsDark(root.classList.contains('dark'));
+    syncTheme();
+
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,22 +73,22 @@ export function MermaidDiagram({ chart }: Readonly<MermaidDiagramProps>) {
       try {
         const mermaid = (await import('mermaid')).default;
 
-        // Detect current theme
-        const isDark =
-          document.documentElement.classList.contains('dark') ||
-          window.matchMedia('(prefers-color-scheme: dark)').matches;
-
         mermaid.initialize({
           startOnLoad: false,
           theme: isDark ? 'dark' : 'default',
+          themeVariables: isDark
+            ? DARK_THEME_VARIABLES
+            : { darkMode: false, background: 'transparent' },
           securityLevel: 'strict',
           fontFamily: 'inherit',
         });
 
-        const { svg } = await mermaid.render(`mermaid${uniqueId}`, chart.trim());
+        const renderId = `mermaid${uniqueId}-${isDark ? 'dark' : 'light'}`;
+        const { svg } = await mermaid.render(renderId, chart.trim());
 
         if (!cancelled) {
           setSvgContent(svg);
+          setError(null);
           setIsLoading(false);
         }
       } catch (err) {
@@ -65,7 +104,7 @@ export function MermaidDiagram({ chart }: Readonly<MermaidDiagramProps>) {
     return () => {
       cancelled = true;
     };
-  }, [chart, uniqueId]);
+  }, [chart, uniqueId, isDark]);
 
   if (error) {
     return (
@@ -88,7 +127,7 @@ export function MermaidDiagram({ chart }: Readonly<MermaidDiagramProps>) {
       )}
       {svgContent && (
         <div
-          className="flex justify-center [&>svg]:max-w-full"
+          className="flex justify-start sm:justify-center [&>svg]:h-auto [&>svg]:min-w-[420px] sm:[&>svg]:min-w-0 sm:[&>svg]:max-w-full"
           // biome-ignore lint/security/noDangerouslySetInnerHtml: SVG output from mermaid with securityLevel 'strict'
           dangerouslySetInnerHTML={{ __html: svgContent }}
         />

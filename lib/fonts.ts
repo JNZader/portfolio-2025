@@ -36,10 +36,11 @@ export const spaceGrotesk = Space_Grotesk({
 });
 
 // Monospace for code blocks — 'optional' display for consistency.
+// Exposed as --font-jetbrains-mono so @theme can map --font-mono to it cleanly.
 export const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   display: 'optional',
-  variable: '--font-mono',
+  variable: '--font-jetbrains-mono',
   preload: false,
   fallback: ['Consolas', 'Monaco', 'Courier New', 'monospace'],
   adjustFontFallback: true,
