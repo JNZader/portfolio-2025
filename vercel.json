@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/cron/gdpr-retention",
+      "schedule": "0 4 * * *"
+    }
+  ],
   "git": {
     "deploymentEnabled": {
       "main": true

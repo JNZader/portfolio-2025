@@ -10,6 +10,7 @@ export const dataExportSchema = z.object({
     .trim()
     .toLowerCase()
     .min(1, 'El email es requerido')
+    .max(254, 'El email es demasiado largo')
     .regex(REGEX_PATTERNS.email, 'Email inválido'),
 });
 
@@ -24,6 +25,7 @@ export const dataDeletionSchema = z.object({
     .trim()
     .toLowerCase()
     .min(1, 'El email es requerido')
+    .max(254, 'El email es demasiado largo')
     .regex(REGEX_PATTERNS.email, 'Email inválido'),
   confirmation: z.literal(true, {
     error: 'Debes confirmar que entiendes que esta acción es irreversible',

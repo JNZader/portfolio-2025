@@ -1,24 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Regression tests for the newsletter confirm endpoint.
-//
-// Security invariant under test: GET must NEVER confirm the subscription. It
-// only renders a confirmation page. This prevents link-prefetchers (email
-// clients, unfurl bots, antivirus scanners, browser prefetch) from silently
-// confirming a subscription without human intent on a bare GET request. The
-// actual confirmation only happens on POST after the user clicks the button.
-
-const findUnique = vi.fn();
-const update = vi.fn();
+const findFirst = vi.fn();
 const updateMany = vi.fn();
+const consentLogCreate = vi.fn();
 
 vi.mock('@/lib/db/prisma', () => ({
   prisma: {
     subscriber: {
-      findUnique: (...args: unknown[]) => findUnique(...args),
-      update: (...args: unknown[]) => update(...args),
+      findFirst: (...args: unknown[]) => findFirst(...args),
       updateMany: (...args: unknown[]) => updateMany(...args),
     },
+    consentLog: {
+      create: (...args: unknown[]) => consentLogCreate(...args),
+    },
+    $transaction: async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        subscriber: { updateMany: (...args: unknown[]) => updateMany(...args) },
+        consentLog: { create: (...args: unknown[]) => consentLogCreate(...args) },
+      }),
   },
 }));
 
@@ -46,14 +45,16 @@ vi.mock('@/lib/config/site-url', () => ({
 
 import { NextRequest } from 'next/server';
 import { GET, POST } from '@/app/api/newsletter/confirm/route';
+import { hashToken } from '@/lib/security/tokens';
 
 const PENDING_SUBSCRIBER = {
   id: 'sub-1',
   email: 'reader@example.com',
   status: 'PENDING',
-  confirmToken: 'valid-token',
+  confirmToken: hashToken('valid-token'),
   confirmTokenExp: new Date(Date.now() + 60 * 60 * 1000),
-  unsubToken: 'unsub-token',
+  unsubToken: 'unsub-secret',
+  consentVersion: '1.0',
 };
 
 function getRequestWithToken(token?: string, headers: Record<string, string> = {}) {
@@ -72,16 +73,17 @@ function postRequestWithToken(token?: string) {
 }
 
 beforeEach(() => {
-  findUnique.mockReset();
-  update.mockReset();
+  findFirst.mockReset();
   updateMany.mockReset();
+  consentLogCreate.mockReset();
+  consentLogCreate.mockResolvedValue({});
   sendMock.mockClear();
   limit.mockResolvedValue({ success: true });
 });
 
 describe('GET /api/newsletter/confirm', () => {
   it('renders the HTML confirmation form and does NOT confirm the subscription', async () => {
-    findUnique.mockResolvedValue(PENDING_SUBSCRIBER);
+    findFirst.mockResolvedValue(PENDING_SUBSCRIBER);
 
     const response = await GET(getRequestWithToken('valid-token'));
 
@@ -94,13 +96,20 @@ describe('GET /api/newsletter/confirm', () => {
     expect(body).toContain('value="valid-token"');
     expect(body).toContain('Confirmar suscripción');
 
-    // The critical invariant: GET must not mutate state nor send email.
-    expect(update).not.toHaveBeenCalled();
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        confirmToken: {
+          in: [hashToken('valid-token'), 'valid-token'],
+        },
+      },
+    });
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(consentLogCreate).not.toHaveBeenCalled();
     expect(sendMock).not.toHaveBeenCalled();
   });
 
   it('renders English strings when Accept-Language prefers English', async () => {
-    findUnique.mockResolvedValue(PENDING_SUBSCRIBER);
+    findFirst.mockResolvedValue(PENDING_SUBSCRIBER);
 
     const response = await GET(
       getRequestWithToken('valid-token', { 'accept-language': 'en-US,en;q=0.9' })
@@ -109,11 +118,11 @@ describe('GET /api/newsletter/confirm', () => {
 
     expect(body).toContain('Confirm subscription');
     expect(body).not.toContain('Confirmar suscripción');
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('leaves a valid token usable after GET (no mutation burn)', async () => {
-    findUnique.mockResolvedValue(PENDING_SUBSCRIBER);
+    findFirst.mockResolvedValue(PENDING_SUBSCRIBER);
     await GET(getRequestWithToken('valid-token'));
 
     updateMany.mockResolvedValue({ count: 1 });
@@ -124,52 +133,70 @@ describe('GET /api/newsletter/confirm', () => {
   });
 
   it('HTML-escapes the token value in the hidden input', async () => {
-    findUnique.mockResolvedValue(PENDING_SUBSCRIBER);
+    findFirst.mockResolvedValue(PENDING_SUBSCRIBER);
 
     const response = await GET(getRequestWithToken('a%22%3E%3Cscript%3E'));
     const body = await response.text();
 
     expect(body).not.toContain('"><script>');
     expect(body).toContain('&quot;&gt;&lt;script&gt;');
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('renders an HTML error page (400) when the token is missing', async () => {
     const response = await GET(getRequestWithToken());
 
     expect(response.status).toBe(400);
-    expect(findUnique).not.toHaveBeenCalled();
-    expect(update).not.toHaveBeenCalled();
+    expect(findFirst).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('renders an HTML error page (404) when the token does not exist', async () => {
-    findUnique.mockResolvedValue(null);
+    findFirst.mockResolvedValue(null);
 
     const response = await GET(getRequestWithToken('ghost-token'));
 
     expect(response.status).toBe(404);
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 (not confirmable or already-active) for UNSUBSCRIBED or BOUNCED subscribers', async () => {
+    findFirst.mockResolvedValueOnce({ ...PENDING_SUBSCRIBER, status: 'UNSUBSCRIBED' });
+    expect((await GET(getRequestWithToken('valid-token'))).status).toBe(404);
+
+    findFirst.mockResolvedValueOnce({ ...PENDING_SUBSCRIBER, status: 'BOUNCED' });
+    expect((await GET(getRequestWithToken('valid-token'))).status).toBe(404);
+
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('renders an expired-token page (410) without mutating', async () => {
-    findUnique.mockResolvedValue({
-      ...PENDING_SUBSCRIBER,
-      confirmTokenExp: new Date(Date.now() - 60 * 1000),
-    });
+    vi.useFakeTimers();
+    const now = new Date('2026-06-01T12:00:00.000Z');
+    vi.setSystemTime(now);
 
-    const response = await GET(getRequestWithToken('valid-token'));
+    try {
+      findFirst.mockResolvedValue({
+        ...PENDING_SUBSCRIBER,
+        confirmTokenExp: new Date(now.getTime() - 1000),
+      });
 
-    expect(response.status).toBe(410);
-    expect(update).not.toHaveBeenCalled();
+      const response = await GET(getRequestWithToken('valid-token'));
+
+      expect(response.status).toBe(410);
+      expect(updateMany).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders an informational page when the subscription is already active', async () => {
-    findUnique.mockResolvedValue({ ...PENDING_SUBSCRIBER, status: 'ACTIVE' });
+    findFirst.mockResolvedValue({ ...PENDING_SUBSCRIBER, status: 'ACTIVE' });
 
     const response = await GET(getRequestWithToken('valid-token'));
 
     expect(response.status).toBe(200);
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('returns 429 when rate limited, without any lookup or mutation', async () => {
@@ -179,28 +206,42 @@ describe('GET /api/newsletter/confirm', () => {
 
     expect(response.status).toBe(429);
     expect(response.headers.get('retry-after')).toBe('3600');
-    expect(findUnique).not.toHaveBeenCalled();
-    expect(update).not.toHaveBeenCalled();
+    expect(findFirst).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });
 
 describe('POST /api/newsletter/confirm', () => {
-  it('confirms the subscription exactly once and sends the welcome email', async () => {
-    findUnique.mockResolvedValue(PENDING_SUBSCRIBER);
+  it('confirms atomically inside $transaction, clears confirmToken, logs ConsentLog, and sends welcome email', async () => {
+    findFirst.mockResolvedValue(PENDING_SUBSCRIBER);
     updateMany.mockResolvedValue({ count: 1 });
 
     const response = await POST(postRequestWithToken('valid-token'));
 
-    // Conditional transition: only a still-PENDING row holding this token can
-    // be flipped to ACTIVE. The token is RETAINED (same convention as the
-    // unsubscribe route) so a re-POST can be told apart from a bogus token.
     expect(updateMany).toHaveBeenCalledTimes(1);
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: 'sub-1', status: 'PENDING', confirmToken: 'valid-token' },
+      where: {
+        id: 'sub-1',
+        status: 'PENDING',
+        confirmToken: PENDING_SUBSCRIBER.confirmToken,
+      },
       data: {
         status: 'ACTIVE',
         confirmedAt: expect.any(Date),
+        consentGiven: true,
+        consentDate: expect.any(Date),
+        confirmToken: null,
         confirmTokenExp: null,
+      },
+    });
+    expect(consentLogCreate).toHaveBeenCalledWith({
+      data: {
+        email: 'reader@example.com',
+        consentType: 'NEWSLETTER',
+        consentGiven: true,
+        ipAddress: '127.0.0.1',
+        userAgent: null,
+        version: '1.0',
       },
     });
     expect(sendMock).toHaveBeenCalledTimes(1);
@@ -215,22 +256,24 @@ describe('POST /api/newsletter/confirm', () => {
     const response = await POST(postRequestWithToken());
 
     expect(response.status).toBe(400);
-    expect(findUnique).not.toHaveBeenCalled();
+    expect(findFirst).not.toHaveBeenCalled();
     expect(updateMany).not.toHaveBeenCalled();
   });
 
-  it('returns 404 and does not mutate when the token does not exist', async () => {
-    findUnique.mockResolvedValue(null);
+  it('returns 404 and does not mutate when the token does not exist or subscriber is UNSUBSCRIBED', async () => {
+    findFirst.mockResolvedValueOnce(null);
+    expect((await POST(postRequestWithToken('ghost-token'))).status).toBe(404);
 
-    const response = await POST(postRequestWithToken('ghost-token'));
+    findFirst.mockResolvedValueOnce({ ...PENDING_SUBSCRIBER, status: 'UNSUBSCRIBED' });
+    expect((await POST(postRequestWithToken('valid-token'))).status).toBe(404);
 
-    expect(response.status).toBe(404);
     expect(updateMany).not.toHaveBeenCalled();
+    expect(consentLogCreate).not.toHaveBeenCalled();
     expect(sendMock).not.toHaveBeenCalled();
   });
 
   it('returns 410 and does not mutate when the token is expired', async () => {
-    findUnique.mockResolvedValue({
+    findFirst.mockResolvedValue({
       ...PENDING_SUBSCRIBER,
       confirmTokenExp: new Date(Date.now() - 60 * 1000),
     });
@@ -239,45 +282,25 @@ describe('POST /api/newsletter/confirm', () => {
 
     expect(response.status).toBe(410);
     expect(updateMany).not.toHaveBeenCalled();
+    expect(consentLogCreate).not.toHaveBeenCalled();
   });
 
-  it('re-POST after a successful confirmation renders the friendly page without duplicating the welcome email', async () => {
-    // Real production sequence: GET (form) → POST (confirm) → POST again
-    // (refresh / double-click). The second POST must render the 200
-    // 'already confirmed' page, NOT a 404, and must not re-send the email.
-    findUnique
-      .mockResolvedValueOnce(PENDING_SUBSCRIBER) // GET lookup
-      .mockResolvedValueOnce(PENDING_SUBSCRIBER) // first POST lookup
-      .mockResolvedValueOnce({
-        ...PENDING_SUBSCRIBER,
-        status: 'ACTIVE',
-        confirmTokenExp: null,
-      }); // re-POST lookup: token retained, already confirmed
+  it('single-use confirmToken cannot be replayed after confirmation clears it', async () => {
+    findFirst.mockResolvedValueOnce(PENDING_SUBSCRIBER).mockResolvedValueOnce(null);
     updateMany.mockResolvedValueOnce({ count: 1 });
-
-    const getResponse = await GET(getRequestWithToken('valid-token'));
-    expect(getResponse.status).toBe(200);
 
     const first = await POST(postRequestWithToken('valid-token'));
     expect(first.status).toBe(200);
-    expect(updateMany).toHaveBeenCalledTimes(1);
     expect(sendMock).toHaveBeenCalledTimes(1);
 
-    const second = await POST(postRequestWithToken('valid-token'));
-    expect(second.status).toBe(200);
-    const body = await second.text();
-    expect(body).toContain('Ya Confirmado');
-    expect(body).not.toContain('Token No Encontrado');
-
-    // No second mutation, no duplicate welcome email.
+    const replay = await POST(postRequestWithToken('valid-token'));
+    expect(replay.status).toBe(404);
     expect(updateMany).toHaveBeenCalledTimes(1);
     expect(sendMock).toHaveBeenCalledTimes(1);
   });
 
-  it('concurrent-style double transition sends exactly one welcome email', async () => {
-    // Both requests resolve the token as confirmable BEFORE either mutates;
-    // the conditional update lets only ONE of them win the transition.
-    findUnique.mockResolvedValue(PENDING_SUBSCRIBER);
+  it('concurrent-style double transition sends exactly one welcome email and creates one ConsentLog', async () => {
+    findFirst.mockResolvedValue(PENDING_SUBSCRIBER);
     updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
 
     const [first, second] = await Promise.all([
@@ -288,6 +311,7 @@ describe('POST /api/newsletter/confirm', () => {
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
     expect(updateMany).toHaveBeenCalledTimes(2);
+    expect(consentLogCreate).toHaveBeenCalledTimes(1);
     expect(sendMock).toHaveBeenCalledTimes(1);
   });
 
@@ -297,12 +321,12 @@ describe('POST /api/newsletter/confirm', () => {
     const response = await POST(postRequestWithToken('valid-token'));
 
     expect(response.status).toBe(429);
-    expect(findUnique).not.toHaveBeenCalled();
+    expect(findFirst).not.toHaveBeenCalled();
     expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('still confirms when the welcome email fails', async () => {
-    findUnique.mockResolvedValue(PENDING_SUBSCRIBER);
+    findFirst.mockResolvedValue(PENDING_SUBSCRIBER);
     updateMany.mockResolvedValue({ count: 1 });
     sendMock.mockRejectedValueOnce(new Error('resend down'));
 
@@ -313,7 +337,7 @@ describe('POST /api/newsletter/confirm', () => {
   });
 
   it('returns a 500 HTML page when the database update throws', async () => {
-    findUnique.mockResolvedValue(PENDING_SUBSCRIBER);
+    findFirst.mockResolvedValue(PENDING_SUBSCRIBER);
     updateMany.mockRejectedValue(new Error('db down'));
 
     const response = await POST(postRequestWithToken('valid-token'));

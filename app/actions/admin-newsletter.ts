@@ -1,5 +1,6 @@
 'use server';
 
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { getSiteUrl } from '@/lib/config/site-url';
@@ -7,10 +8,8 @@ import { prisma } from '@/lib/db/prisma';
 import { emailConfig, resend } from '@/lib/email/resend';
 import NewsletterTemplate from '@/lib/email/templates/NewsletterTemplate';
 import { logger } from '@/lib/monitoring/logger';
+import { buildUnsubscribeToken } from '@/lib/security/tokens';
 
-/**
- * Schema de validación para newsletter broadcast
- */
 const newsletterSchema = z.object({
   subject: z
     .string()
@@ -24,20 +23,33 @@ const newsletterSchema = z.object({
 
 export type BroadcastResult = {
   success: boolean;
+  partial?: boolean;
   message?: string;
   count?: number;
+  total?: number;
+  failedCount?: number;
+  failedEmails?: string[];
   error?: string;
 };
 
-/**
- * Validar si el usuario actual es admin
- */
 async function requireAdmin() {
   const session = await auth();
   if (!session?.user?.isAdmin) {
     throw new Error('Unauthorized');
   }
   return session.user;
+}
+
+function buildCampaignKey(formData: FormData, subject: string, content: string): string {
+  const explicit = formData.get('campaignId');
+  if (typeof explicit === 'string' && explicit.trim().length > 0) {
+    return createHash('sha256').update(explicit.trim(), 'utf8').digest('hex').slice(0, 16);
+  }
+  const utcDay = new Date().toISOString().slice(0, 10);
+  return createHash('sha256')
+    .update(`${subject}\0${content}\0${utcDay}`, 'utf8')
+    .digest('hex')
+    .slice(0, 16);
 }
 
 /**
@@ -47,13 +59,11 @@ export async function sendTestNewsletter(formData: FormData): Promise<BroadcastR
   try {
     const user = await requireAdmin();
 
-    // Si isAdmin es true, asumimos que tiene email, pero validamos por seguridad
     const adminEmail = user.email;
     if (!adminEmail) {
       return { success: false, error: 'Admin email not found' };
     }
 
-    // Validar inputs con Zod
     const validation = newsletterSchema.safeParse({
       subject: formData.get('subject'),
       content: formData.get('content'),
@@ -88,14 +98,16 @@ export async function sendTestNewsletter(formData: FormData): Promise<BroadcastR
   }
 }
 
+const PAGE_SIZE = 100;
+const BATCH_SIZE = 3;
+
 /**
- * Enviar broadcast a todos los suscriptores activos
+ * Enviar broadcast paginado por cursor con idempotencyKey a suscriptores activos con allowMarketing
  */
 export async function sendNewsletterBroadcast(formData: FormData): Promise<BroadcastResult> {
   try {
     await requireAdmin();
 
-    // Validar inputs con Zod
     const validation = newsletterSchema.safeParse({
       subject: formData.get('subject'),
       content: formData.get('content'),
@@ -106,73 +118,111 @@ export async function sendNewsletterBroadcast(formData: FormData): Promise<Broad
     }
 
     const { subject, content } = validation.data;
+    const campaignKey = buildCampaignKey(formData, subject, content);
+    const siteUrl = getSiteUrl();
 
-    // 1. Obtener suscriptores activos
-    const subscribers = await prisma.subscriber.findMany({
-      where: { status: 'ACTIVE' },
-      select: { email: true, unsubToken: true },
-    });
-
-    if (subscribers.length === 0) {
-      return { success: false, error: 'No active subscribers found' };
-    }
-
-    logger.info(`Starting newsletter broadcast to ${subscribers.length} subscribers`);
-
-    // 2. Enviar en lotes (Resend soporta batching, o podemos hacer loop)
-    // Para simplificar y personalizar el unsubscribe link, usaremos loop concurrente limitado
-    // O si Resend tuviera variables de reemplazo, usaríamos batch.
-    // Por ahora, loop simple con promesas concurrentes de grupos pequeños.
-
+    let totalCount = 0;
     let sentCount = 0;
-    const BATCH_SIZE = 10; // Enviar de a 10 para no saturar
+    const failedEmails: string[] = [];
+    let cursorId: string | undefined;
 
-    // Dividir en chunks
-    for (let i = 0; i < subscribers.length; i += BATCH_SIZE) {
-      const chunk = subscribers.slice(i, i + BATCH_SIZE);
+    while (true) {
+      const page = await prisma.subscriber.findMany({
+        where: { status: 'ACTIVE', allowMarketing: true },
+        select: { id: true, email: true, unsubToken: true },
+        orderBy: { id: 'asc' },
+        take: PAGE_SIZE,
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      });
 
-      // Usar Promise.allSettled para conteo preciso y manejo robusto de errores
-      const results = await Promise.allSettled(
-        chunk.map((sub) =>
-          resend.emails.send({
-            from: emailConfig.from,
-            to: sub.email,
-            subject: subject,
-            react: NewsletterTemplate({
-              subject,
-              content,
-              unsubscribeUrl: `${getSiteUrl()}/api/newsletter/unsubscribe?token=${sub.unsubToken}`,
-            }),
-          })
-        )
-      );
+      if (page.length === 0) {
+        break;
+      }
 
-      // Contar éxitos y loguear fallos.
-      // El SDK de Resend RESUELVE con { data, error } (no rechaza en errores de
-      // API), así que un resultado "fulfilled" puede aún traer result.value.error.
-      for (let j = 0; j < results.length; j++) {
-        const result = results[j];
-        if (result.status === 'fulfilled') {
-          if (result.value.error) {
-            logger.error(
-              `Failed to send newsletter to ${chunk[j].email}`,
-              result.value.error as Error
+      totalCount += page.length;
+      cursorId = page.at(-1)?.id;
+
+      for (let i = 0; i < page.length; i += BATCH_SIZE) {
+        const chunk = page.slice(i, i + BATCH_SIZE);
+
+        const results = await Promise.allSettled(
+          chunk.map((sub) => {
+            const unsubscribeToken = buildUnsubscribeToken(sub.id, sub.unsubToken);
+            return resend.emails.send(
+              {
+                from: emailConfig.from,
+                to: sub.email,
+                subject,
+                react: NewsletterTemplate({
+                  subject,
+                  content,
+                  unsubscribeUrl: `${siteUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`,
+                }),
+              },
+              { idempotencyKey: `broadcast-${campaignKey}-${sub.id}` }
             );
-          } else {
+          })
+        );
+
+        for (let j = 0; j < results.length; j++) {
+          const result = results[j];
+          const recipient = chunk[j];
+          if (result.status === 'fulfilled' && !result.value.error) {
             sentCount++;
+          } else {
+            failedEmails.push(recipient.email);
+            const err =
+              result.status === 'fulfilled'
+                ? (result.value.error as Error)
+                : (result.reason as Error);
+            logger.error(`Failed to send newsletter to ${recipient.email}`, err);
           }
-        } else {
-          logger.error(`Failed to send newsletter to ${chunk[j].email}`, result.reason as Error);
         }
+      }
+
+      if (page.length < PAGE_SIZE) {
+        break;
       }
     }
 
-    logger.info(`Newsletter broadcast completed. Sent: ${sentCount}/${subscribers.length}`);
+    if (totalCount === 0) {
+      return { success: false, error: 'No active marketing subscribers found' };
+    }
+
+    logger.info(`Newsletter broadcast completed. Sent: ${sentCount}/${totalCount}`, {
+      campaignKey,
+      failedCount: failedEmails.length,
+    });
+
+    if (sentCount === 0) {
+      return {
+        success: false,
+        count: 0,
+        total: totalCount,
+        failedCount: failedEmails.length,
+        failedEmails,
+        error: `No se pudo enviar el broadcast (0/${totalCount} enviados)`,
+      };
+    }
+
+    if (failedEmails.length > 0) {
+      return {
+        success: false,
+        partial: true,
+        count: sentCount,
+        total: totalCount,
+        failedCount: failedEmails.length,
+        failedEmails,
+        error: `Envío parcial: ${sentCount}/${totalCount} enviados, ${failedEmails.length} fallaron`,
+      };
+    }
 
     return {
       success: true,
-      message: `Newsletter sent successfully to ${sentCount} subscribers`,
       count: sentCount,
+      total: totalCount,
+      failedCount: 0,
+      message: `Newsletter sent successfully to ${sentCount} subscribers`,
     };
   } catch (error) {
     logger.error('Error in sendNewsletterBroadcast', error as Error);

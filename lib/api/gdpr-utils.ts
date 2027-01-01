@@ -7,6 +7,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
 import { logger } from '@/lib/monitoring/logger';
 import { createRateLimiter, getRedisClient } from '@/lib/rate-limit/redis';
+import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import { CSRF_ERROR_RESPONSE, verifyCsrf } from '@/lib/security/security-config';
 import { getClientIp } from '@/lib/utils/client-ip';
 
@@ -21,13 +22,9 @@ export const MESSAGES = {
   tokenMissing: 'Token no proporcionado',
   tokenExpired: 'El enlace ha expirado o es inválido. Solicita uno nuevo.',
   serverError: 'Error al procesar la solicitud. Intenta de nuevo más tarde.',
+  serviceUnavailable: 'Servicio temporalmente no disponible. Intenta de nuevo en unos segundos.',
 } as const;
 
-/**
- * Get client IP from request headers.
- * Delegates to the centralized resolver (@/lib/utils/client-ip), which trusts
- * Vercel's edge headers — never the spoofable first x-forwarded-for entry.
- */
 export { getClientIp };
 
 type RateLimitWindow = `${number} ${'s' | 'm' | 'h' | 'd'}`;
@@ -53,10 +50,10 @@ type VerifyRequestResult =
 /**
  * Common verification flow for GDPR POST requests:
  * 1. CSRF verification
- * 2. IP rate limiting
- * 3. Body parsing & validation
- * 4. Subscriber verification (without revealing if exists)
- * 5. Email rate limiting
+ * 2. IP rate limiting (fail-closed)
+ * 3. Safe JSON parsing & schema validation
+ * 4. Email rate limiting (fail-closed, before existence branch)
+ * 5. Subscriber existence lookup (anti-enumeration response)
  */
 export async function verifyGdprRequest(
   request: NextRequest,
@@ -89,18 +86,46 @@ export async function verifyGdprRequest(
     };
   }
 
-  // 2. IP rate limiting
+  // 2. IP rate limiting (fail-closed)
   const ip = getClientIp(request);
-  const { success: ipSuccess } = await rateLimiters.ip.limit(ip);
-  if (!ipSuccess) {
+  const ipLimit = await safeRateLimit(rateLimiters.ip, ip, {
+    mode: 'fail-closed',
+    context: `${path}:ip`,
+  });
+  if (ipLimit.unavailable) {
+    return {
+      success: false,
+      response: NextResponse.json(
+        { message: MESSAGES.serviceUnavailable },
+        { status: 503, headers: { 'Retry-After': '30' } }
+      ),
+    };
+  }
+  if (!ipLimit.success) {
     return {
       success: false,
       response: NextResponse.json({ message: MESSAGES.ipRateLimit }, { status: 429 }),
     };
   }
 
-  // 3. Parse & validate body
-  const body = await request.json();
+  // 3. Parse JSON safely & validate body
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {
+        success: false,
+        response: NextResponse.json({ message: MESSAGES.invalidData }, { status: 400 }),
+      };
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return {
+      success: false,
+      response: NextResponse.json({ message: MESSAGES.invalidData }, { status: 400 }),
+    };
+  }
+
   const validationResult = schema.safeParse(body);
 
   if (!validationResult.success || !validationResult.data) {
@@ -116,10 +141,20 @@ export async function verifyGdprRequest(
   const { email } = validationResult.data;
 
   // 4. Email rate limiting — runs REGARDLESS of subscriber existence.
-  // A 429 that only fires when the subscriber exists is itself an enumeration
-  // oracle, so we rate-limit before the existence branch.
-  const { success: emailSuccess } = await rateLimiters.email.limit(email);
-  if (!emailSuccess) {
+  const emailLimit = await safeRateLimit(rateLimiters.email, email, {
+    mode: 'fail-closed',
+    context: `${path}:email`,
+  });
+  if (emailLimit.unavailable) {
+    return {
+      success: false,
+      response: NextResponse.json(
+        { message: MESSAGES.serviceUnavailable },
+        { status: 503, headers: { 'Retry-After': '30' } }
+      ),
+    };
+  }
+  if (!emailLimit.success) {
     return {
       success: false,
       response: NextResponse.json(
@@ -129,10 +164,11 @@ export async function verifyGdprRequest(
     };
   }
 
-  // 5. Verify subscriber exists (without revealing). The RESPONSE is identical
-  // to the success path (same generic message) so existence cannot be inferred;
-  // only the actual email send is gated on existence (handled by the caller).
-  const subscriber = await prisma.subscriber.findUnique({ where: { email } });
+  // 5. Verify subscriber exists (without revealing).
+  const subscriber = await prisma.subscriber.findUnique({
+    where: { email },
+    select: { id: true },
+  });
   if (!subscriber) {
     return {
       success: false,

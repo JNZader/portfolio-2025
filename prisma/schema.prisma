@@ -42,11 +42,9 @@ model Subscriber {
   allowAnalytics  Boolean  @default(false)
   allowMarketing  Boolean  @default(true)
 
-  // Indexes for performance optimization
-  @@index([email])              // Fast lookup by email
-  @@index([status])             // Filter by subscription status
+  // Indexes for performance optimization (email already has a unique index)
   @@index([subscribedAt])       // Sort/filter by subscription date
-  @@index([status, subscribedAt]) // Compound index for common queries
+  @@index([status, subscribedAt]) // Compound index for common queries (covers status prefix)
   @@map("subscribers")
 }
 
@@ -70,9 +68,8 @@ model ConsentLog {
   version       String   @default("1.0")
 
   // Indexes for performance optimization
-  @@index([email])                    // Lookup consent by email
   @@index([consentDate])              // Sort by date
-  @@index([email, consentType])       // Compound index for user-specific consent queries
+  @@index([email, consentType])       // Compound index for user-specific consent queries (covers email prefix)
   @@index([consentType, consentDate]) // Filter by type and sort by date
   @@map("consent_logs")
 }

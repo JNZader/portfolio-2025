@@ -173,3 +173,77 @@ describe('subscribeToNewsletter — ipAddress persistence', () => {
     });
   });
 });
+
+describe('subscribeToNewsletter — state & failure integrity', () => {
+  beforeEach(() => {
+    findUnique.mockReset();
+    create.mockClear();
+    update.mockClear();
+    sendMock.mockClear();
+    sendMock.mockResolvedValue({ data: { id: 'email-id' }, error: null });
+    limit.mockResolvedValue({ success: true });
+    mockedGetClientIdentifier.mockReturnValue('127.0.0.1');
+  });
+
+  it('stores SHA-256 hash of confirmToken at rest instead of raw token', async () => {
+    await subscribeAs(null);
+
+    const createCall = create.mock.calls[0][0] as { data: { confirmToken: string } };
+    expect(createCall.data.confirmToken).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it('returns generic success without calling create for BOUNCED or COMPLAINED', async () => {
+    const bounced = await subscribeAs({ status: 'BOUNCED' });
+    const complained = await subscribeAs({ status: 'COMPLAINED' });
+
+    expect(bounced).toEqual({ success: true, messageKey: 'toastSubscribe' });
+    expect(complained).toEqual({ success: true, messageKey: 'toastSubscribe' });
+    expect(create).not.toHaveBeenCalled();
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it('handles concurrent P2002 unique constraint race idempotently', async () => {
+    findUnique.mockResolvedValue(null);
+    create.mockRejectedValueOnce(Object.assign(new Error('Unique violation'), { code: 'P2002' }));
+
+    const result = await subscribeToNewsletter(formDataWith('x@example.com'));
+
+    expect(result).toEqual({ success: true, messageKey: 'toastSubscribe' });
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it('reverts UNSUBSCRIBED transition when confirmation email fails', async () => {
+    const unsubscribedAt = new Date('2026-01-01T00:00:00.000Z');
+    findUnique.mockResolvedValue({ email: 'x@example.com', status: 'UNSUBSCRIBED', unsubscribedAt });
+    sendMock.mockResolvedValueOnce({ data: null, error: { message: 'resend down' } });
+
+    const result = await subscribeToNewsletter(formDataWith('x@example.com'));
+
+    expect(result).toEqual({ success: false, errorKey: 'toastSendError' });
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update.mock.calls[1][0]).toEqual({
+      where: { email: 'x@example.com' },
+      data: {
+        status: 'UNSUBSCRIBED',
+        unsubscribedAt,
+        confirmToken: null,
+        confirmTokenExp: null,
+      },
+    });
+  });
+
+  it('fails closed in production when RESEND_API_KEY is missing', async () => {
+    const prevKey = process.env.RESEND_API_KEY;
+    const prevEnv = process.env.NODE_ENV;
+    delete process.env.RESEND_API_KEY;
+    (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
+
+    try {
+      const result = await subscribeAs({ status: 'PENDING' });
+      expect(result).toEqual({ success: false, errorKey: 'toastSendError' });
+    } finally {
+      process.env.RESEND_API_KEY = prevKey;
+      (process.env as Record<string, string | undefined>).NODE_ENV = prevEnv;
+    }
+  });
+});
