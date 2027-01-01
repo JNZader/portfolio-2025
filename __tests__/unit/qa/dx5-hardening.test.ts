@@ -69,13 +69,16 @@ describe('DX-5 hardening guarantees', () => {
 
   it('matches "¿Dónde estudiaste programación?" with formal education and caches BM25 index per locale', () => {
     const snapshot = buildPublishedSnapshot();
+    expect(buildPublishedSnapshot()).toBe(snapshot);
     const edu = retrievePublishedChunks('¿Dónde estudiaste programación?', snapshot.es, 'es');
     const second = retrievePublishedChunks('¿Dónde estudiaste programación?', snapshot.es, 'es');
+    const third = retrievePublishedChunks('¿Dónde estudias programación?', snapshot.es, 'es');
     const project = retrievePublishedChunks('estudio de caso de apigen', snapshot.es, 'es');
 
     expect(edu.length).toBeGreaterThan(0);
     expect(edu[0]?.href).toBe('/cv');
     expect(second).toEqual(edu);
+    expect(third.length).toBeGreaterThan(0);
     expect(project.some((c) => c.slug === 'apigen')).toBe(true);
   });
 

@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from portfolio_ft.config import GREETING_SENTINEL, NO_EVIDENCE, REFUSAL_TEXT
+from portfolio_ft.config import GREETING_SENTINEL, NO_EVIDENCE, REFUSAL_PHRASES
 from portfolio_ft.textutil import BARE_URL, LINK, normalize
 
 Expect = Literal["answer", "refusal", "greeting"]
@@ -105,7 +105,13 @@ def is_refusal(answer: str) -> bool:
     stripped = answer.strip()
     if stripped == NO_EVIDENCE:
         return True
-    return REFUSAL_TEXT in answer
+    if any(phrase in answer for phrase in REFUSAL_PHRASES):
+        return True
+    lower = stripped.lower()
+    return (
+        "don't have a published quote" in lower
+        or "do not have a published quote" in lower
+    )
 
 
 def is_greeting_answer(answer: str) -> bool:

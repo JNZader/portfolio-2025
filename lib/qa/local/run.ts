@@ -2,6 +2,7 @@ import { stripThinking } from '@/lib/qa/local/assistant-text';
 import { filterUngroundedLinks } from '@/lib/qa/local/links';
 import { asQaLocale, prepareLocalTurn } from '@/lib/qa/local/prepare';
 import { publishedSourceList } from '@/lib/qa/prompt';
+import { QA_NO_EVIDENCE } from '@/lib/qa/retrieve';
 
 export interface LocalGenerator {
   generate(options: {
@@ -58,7 +59,7 @@ export async function runLocalAnswer(input: {
   });
   const text = filterUngroundedLinks(stripThinking(raw), prepared.chunks);
   if (!text.trim()) {
-    throw new Error('empty local answer');
+    return { text: QA_NO_EVIDENCE, sources: [] };
   }
   return { text, sources: publishedSourceList(prepared.chunks) };
 }

@@ -17,6 +17,7 @@ export async function GET() {
     const posts = await sanityFetch<Post[]>({
       query: postsQuery,
       tags: ['post'],
+      revalidate: 3600,
     });
 
     // Generar RSS XML
@@ -44,14 +45,14 @@ ${posts
 
     return `    <item>
       <title><![CDATA[${escapeCdata(post.title)}]]></title>
-      <link>${postUrl}</link>
-      <guid isPermaLink="true">${postUrl}</guid>
+      <link>${escapeXml(postUrl)}</link>
+      <guid isPermaLink="true">${escapeXml(postUrl)}</guid>
       <description><![CDATA[${escapeCdata(post.excerpt)}]]></description>
       <pubDate>${new Date(post.publishedAt).toUTCString()}</pubDate>
       <dc:creator><![CDATA[${escapeCdata(post.author?.name ?? AUTHOR_NAME)}]]></dc:creator>
 ${post.categories?.map((cat) => `      <category>${escapeXml(cat.title)}</category>`).join('\n') ?? ''}
 ${imageUrl ? `      <enclosure url="${escapeXml(imageUrl)}" type="image/jpeg"/>` : ''}
-${post.readingTime ? `      <content:encoded><![CDATA[<p>Tiempo de lectura: ${post.readingTime} min</p><p>${escapeCdata(post.excerpt)}</p>]]></content:encoded>` : ''}
+${post.readingTime ? `      <content:encoded><![CDATA[<p>Tiempo de lectura: ${post.readingTime} min</p><p>${escapeCdata(escapeXml(post.excerpt))}</p>]]></content:encoded>` : ''}
     </item>`;
   })
   .join('\n')}
@@ -68,7 +69,10 @@ ${post.readingTime ? `      <content:encoded><![CDATA[<p>Tiempo de lectura: ${po
     logger.error('Error generating RSS feed', error as Error, {
       path: '/feed.xml',
     });
-    return new Response('Error generando RSS feed', { status: 500 });
+    return new Response('RSS feed temporalmente no disponible', {
+      status: 503,
+      headers: { 'Retry-After': '300' },
+    });
   }
 }
 

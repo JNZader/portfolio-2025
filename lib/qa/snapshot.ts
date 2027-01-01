@@ -54,8 +54,17 @@ function corpusFor(locale: QaLocale, input?: PublishedSnapshotInput): QaChunk[] 
   });
 }
 
-/** Build-time corpus for both locales. No GitHub, no HTTP. */
+let cachedDefaultSnapshot: PublishedSnapshot | null = null;
+
+/** Build-time corpus for both locales. Memoized for default args so WeakMap BM25 indexes hit in prod. */
 export function buildPublishedSnapshot(input?: PublishedSnapshotInput): PublishedSnapshot {
+  if (!input) {
+    cachedDefaultSnapshot ??= {
+      es: corpusFor(QA_LOCALE.ES),
+      en: corpusFor(QA_LOCALE.EN),
+    };
+    return cachedDefaultSnapshot;
+  }
   return {
     es: corpusFor(QA_LOCALE.ES, input),
     en: corpusFor(QA_LOCALE.EN, input),

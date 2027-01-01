@@ -300,11 +300,11 @@ function QaTranscriptList({
   );
 }
 
-export function PublishedQaForm() {
+export function PublishedQaForm({ initialOpen = false }: Readonly<{ initialOpen?: boolean }> = {}) {
   const t = useTranslations('PublishedQa');
   const locale = useLocale();
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [input, setInput] = useState('');
   const requestRef = useRef({ locale, path: pathname });
   const logRef = useRef<HTMLDivElement>(null);

@@ -175,7 +175,7 @@ def main() -> None:
                 "query": question["query"],
                 "locale": question["locale"],
                 "path": question.get("path") or "/",
-                "priorQuery": None,
+                "priorQuery": question.get("priorQuery"),
             }
             for question in questions
         ],

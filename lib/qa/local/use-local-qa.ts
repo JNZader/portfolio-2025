@@ -151,6 +151,7 @@ export function useLocalQa() {
         return 'fallback';
       }
 
+      const gen = runRef.current;
       const userId = crypto.randomUUID();
       const assistantId = crypto.randomUUID();
       const thinkFilter = createThinkStreamFilter();
@@ -171,6 +172,12 @@ export function useLocalQa() {
           path: context.path,
           onToken: (text) => appendTurnText(setTurns, assistantId, thinkFilter.push(text)),
         });
+        if (gen !== runRef.current) {
+          setTurns((current) =>
+            current.filter((turn) => turn.id !== userId && turn.id !== assistantId)
+          );
+          return 'handled';
+        }
         setTurns((current) =>
           current.map((turn) =>
             turn.id === assistantId ? { ...turn, text: result.text, sources: result.sources } : turn
@@ -181,10 +188,11 @@ export function useLocalQa() {
         setTurns((current) =>
           current.filter((turn) => turn.id !== userId && turn.id !== assistantId)
         );
-        if (!disposed(error)) {
-          dispatch({ type: 'generation-error' });
-          disposeEngine();
+        if (gen !== runRef.current || disposed(error)) {
+          return 'handled';
         }
+        dispatch({ type: 'generation-error' });
+        disposeEngine();
         return 'fallback';
       } finally {
         setPending(false);

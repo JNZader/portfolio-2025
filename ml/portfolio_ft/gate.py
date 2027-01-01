@@ -44,11 +44,14 @@ def decide(
     invented = invented_count(fixed_items)
     broken = refusals_broken(fixed_items)
     auto_invented = invented_count(auto_items)
+    auto_broken = refusals_broken(auto_items)
     reasons: list[str] = []
     if useful < min_useful:
         reasons.append(f"puntaje útil {useful} < {min_useful}")
     if broken:
         reasons.append("las rechazos esperados no salieron refusal-correct")
+    if auto_broken:
+        reasons.append(f"preguntas de contenido nuevo con rechazo roto: {auto_broken}")
     if previous_invented is not None and invented > previous_invented:
         reasons.append(f"inventadas {invented} > {previous_invented} del modelo anterior")
     if auto_invented > 0:

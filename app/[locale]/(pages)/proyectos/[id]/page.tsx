@@ -7,8 +7,7 @@ import { PageTransition } from '@/components/page-transition';
 import { ProjectDetail } from '@/components/projects/ProjectDetail';
 import { SITE_URL } from '@/lib/config/site-config';
 import { mergeLocalAndSanityProjects } from '@/lib/data/projects';
-import { getRepoReadme } from '@/lib/github/client';
-import { getCachedFeaturedProjects } from '@/lib/github/queries';
+import { getCachedFeaturedProjects, getCachedRepoReadme } from '@/lib/github/queries';
 import type { Project } from '@/lib/github/types';
 import { logger } from '@/lib/monitoring/logger';
 import { localeAlternates } from '@/lib/seo/alternates';
@@ -156,7 +155,7 @@ export default async function ProjectPage({ params }: Readonly<ProjectPageProps>
     if (match) {
       const [, owner, repo] = match;
       repoInfo = { owner, repo };
-      readme = await getRepoReadme(owner, repo, locale);
+      readme = await getCachedRepoReadme(owner, repo, locale);
     }
   }
 

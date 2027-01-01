@@ -50,7 +50,7 @@ Los pesos base se publican bajo la **LFM Open License 1.0**. Este repositorio es
 
 | Conjunto | Útil | Total | Inventadas | Rechazos rotos |
 | --- | --- | --- | --- | --- |
-| 12 preguntas fijas | {fixed["useful"]} | {fixed["total"]} | {fixed["invented"]} | {fixed["refusalsBroken"]} |
+| {fixed["total"]} preguntas fijas | {fixed["useful"]} | {fixed["total"]} | {fixed["invented"]} | {fixed["refusalsBroken"]} |
 | Contenido nuevo | {auto["useful"]} | {auto["total"]} | {auto["invented"]} | {auto["refusalsBroken"]} |
 
 La evaluación es greedy (`do_sample: false`). En el navegador el muestreo sigue en temperatura 0.2. Una URL que no está en los fragmentos cuenta como inventada.
