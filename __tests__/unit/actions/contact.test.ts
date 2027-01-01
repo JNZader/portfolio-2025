@@ -94,6 +94,17 @@ describe('sendContactEmail', () => {
     expect(sendMock).not.toHaveBeenCalled();
   });
 
+  it('fails closed in production when the rate limiter reports timeout', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    limit.mockResolvedValueOnce({ success: true, reason: 'timeout' });
+
+    const result = await sendContactEmail(validFormData());
+
+    expect(result).toEqual({ success: false, errorKey: 'toastSendError' });
+    expect(sendMock).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
   it('fails gracefully when the owner email cannot be sent', async () => {
     sendMock.mockResolvedValueOnce({ data: null, error: new Error('resend down') });
     const result = await sendContactEmail(validFormData());

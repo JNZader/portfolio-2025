@@ -80,9 +80,7 @@ describe('admin newsletter broadcast actions', () => {
     expect(findMany).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        where: { status: 'ACTIVE', allowMarketing: true },
-        cursor: { id: 'sub-099' },
-        skip: 1,
+        where: { status: 'ACTIVE', allowMarketing: true, id: { gt: 'sub-099' } },
         take: 100,
       })
     );
@@ -90,10 +88,11 @@ describe('admin newsletter broadcast actions', () => {
     expect(sendMock).toHaveBeenCalledTimes(101);
     const [payload, reqOptions] = sendMock.mock.calls[0] as [
       { to: string },
-      { idempotencyKey: string },
+      { idempotencyKey: string; signal: AbortSignal },
     ];
     expect(payload.to).toBe('user0@example.com');
     expect(reqOptions.idempotencyKey).toMatch(/^broadcast-[a-f0-9]{16}-sub-000$/);
+    expect(reqOptions.signal).toBeInstanceOf(AbortSignal);
   });
 
   it('reports partial failures with failedEmails and success: false', async () => {
@@ -131,7 +130,8 @@ describe('admin newsletter broadcast actions', () => {
     const res = await sendTestNewsletter(broadcastForm());
     expect(res.success).toBe(true);
     expect(sendMock).toHaveBeenCalledWith(
-      expect.objectContaining({ to: 'admin@example.com', subject: '[TEST] Novedades del portfolio' })
+      expect.objectContaining({ to: 'admin@example.com', subject: '[TEST] Novedades del portfolio' }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
 });

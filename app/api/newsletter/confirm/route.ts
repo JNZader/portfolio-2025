@@ -11,6 +11,7 @@ import {
 } from '@/lib/api/confirmation-page';
 import { getSiteUrl } from '@/lib/config/site-url';
 import { prisma } from '@/lib/db/prisma';
+import { RESEND_TIMEOUT_MS } from '@/lib/email/constants';
 import { emailConfig, resend } from '@/lib/email/resend';
 import NewsletterWelcome from '@/lib/email/templates/NewsletterWelcome';
 import { getApiTranslator } from '@/lib/i18n/api-translator';
@@ -55,11 +56,15 @@ async function checkRateLimit(
 
 type Subscriber = NonNullable<Awaited<ReturnType<typeof findByToken>>>;
 
+const SHA256_HEX = /^[a-f0-9]{64}$/i;
+
 function findByToken(token: string) {
+  const digest = hashToken(token);
+  const candidates = SHA256_HEX.test(token) ? [digest] : [digest, token];
   return prisma.subscriber.findFirst({
     where: {
       confirmToken: {
-        in: [hashToken(token), token],
+        in: candidates,
       },
     },
   });
@@ -253,12 +258,15 @@ export async function POST(request: NextRequest) {
     const unsubscribeUrl = `${getSiteUrl()}/api/newsletter/unsubscribe?token=${encodeURIComponent(signedUnsub)}`;
 
     try {
-      await resend.emails.send({
-        from: emailConfig.from,
-        to: subscriber.email,
-        subject: t('welcomeEmailSubject'),
-        react: NewsletterWelcome({ unsubscribeUrl }),
-      });
+      await resend.emails.send(
+        {
+          from: emailConfig.from,
+          to: subscriber.email,
+          subject: t('welcomeEmailSubject'),
+          react: NewsletterWelcome({ unsubscribeUrl }),
+        },
+        { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
+      );
     } catch (emailError) {
       logger.error('Failed to send welcome email', emailError as Error, {
         email: subscriber.email,

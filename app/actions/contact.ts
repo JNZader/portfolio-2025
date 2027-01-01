@@ -1,12 +1,14 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { RESEND_TIMEOUT_MS } from '@/lib/email/constants';
 import { emailConfig, resend, validateEmailConfig } from '@/lib/email/resend';
 import ContactConfirm from '@/lib/email/templates/ContactConfirm';
 import ContactEmail from '@/lib/email/templates/ContactEmail';
 import { logger } from '@/lib/monitoring/logger';
 import { measureAsync, trackEmailSend } from '@/lib/monitoring/performance';
 import { contactRateLimiter, getClientIdentifier } from '@/lib/rate-limit/redis';
+import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import {
   CONTACT_REASONS,
   CONTACT_TIMELINES,
@@ -16,18 +18,13 @@ import {
 } from '@/lib/validations/contact';
 import { validateEmail } from '@/lib/validations/email-validator';
 
-const EMAIL_SEND_TIMEOUT_MS = 8_000;
-
 async function sendWithTimeout<T>(promise: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       promise,
       new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('Email provider timed out')),
-          EMAIL_SEND_TIMEOUT_MS
-        );
+        timer = setTimeout(() => reject(new Error('Email provider timed out')), RESEND_TIMEOUT_MS);
       }),
     ]);
   } finally {
@@ -101,16 +98,20 @@ export async function sendContactEmail(formData: FormData): Promise<ContactActio
     });
     const identifier = getClientIdentifier(request);
 
-    const { success: rateLimitSuccess } = await contactRateLimiter.limit(identifier);
+    const rateLimitResult = await safeRateLimit(contactRateLimiter, identifier, {
+      mode: 'fail-closed',
+      context: 'actions/contact',
+    });
 
-    if (!rateLimitSuccess) {
-      logger.warn('Contact form rate limit exceeded', {
+    if (!rateLimitResult.success) {
+      logger.warn('Contact form rate limit exceeded or unavailable', {
         identifier,
         email: sanitizedData.email,
+        unavailable: Boolean(rateLimitResult.unavailable),
       });
       return {
         success: false,
-        errorKey: 'toastRateLimit',
+        errorKey: rateLimitResult.unavailable ? 'toastSendError' : 'toastRateLimit',
       };
     }
 
@@ -141,30 +142,33 @@ export async function sendContactEmail(formData: FormData): Promise<ContactActio
     // 8. Enviar email al propietario (el email ya fue validado con DNS)
     const ownerEmailResult = await trackEmailSend('contact', () =>
       sendWithTimeout(
-        resend.emails.send({
-          from: emailConfig.from,
-          to: emailConfig.to,
-          subject: `✅ Nuevo Contacto: ${emailSubject}`,
-          react: ContactEmail({
-            name: sanitizedData.name,
-            email: sanitizedData.email,
-            reason: reasonLabel,
-            company: sanitizedData.company,
-            timeline: timelineLabel,
-            message: `✅ Email verificado (dominio: ${emailValidation.domain}, MX records: OK)\n\n${sanitizedData.message}`,
-          }),
-          // Tags y headers para facilitar filtrado en Gmail
-          tags: [
-            {
-              name: 'category',
-              value: 'contact-form',
+        resend.emails.send(
+          {
+            from: emailConfig.from,
+            to: emailConfig.to,
+            subject: `✅ Nuevo Contacto: ${emailSubject}`,
+            react: ContactEmail({
+              name: sanitizedData.name,
+              email: sanitizedData.email,
+              reason: reasonLabel,
+              company: sanitizedData.company,
+              timeline: timelineLabel,
+              message: `✅ Email verificado (dominio: ${emailValidation.domain}, MX records: OK)\n\n${sanitizedData.message}`,
+            }),
+            // Tags y headers para facilitar filtrado en Gmail
+            tags: [
+              {
+                name: 'category',
+                value: 'contact-form',
+              },
+            ],
+            headers: {
+              'X-Entity-Ref-ID': 'portfolio-contact-form',
+              'X-Priority': '1', // Alta prioridad
             },
-          ],
-          headers: {
-            'X-Entity-Ref-ID': 'portfolio-contact-form',
-            'X-Priority': '1', // Alta prioridad
           },
-        })
+          { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
+        )
       )
     );
 
@@ -183,14 +187,17 @@ export async function sendContactEmail(formData: FormData): Promise<ContactActio
     // Esto requiere que RESEND_FROM_EMAIL sea de un dominio verificado en Resend
     const confirmEmailResult = await trackEmailSend('contact_confirm', () =>
       sendWithTimeout(
-        resend.emails.send({
-          from: emailConfig.from,
-          to: sanitizedData.email,
-          subject: '✅ Mensaje recibido - Javier Zader',
-          react: ContactConfirm({
-            name: sanitizedData.name,
-          }),
-        })
+        resend.emails.send(
+          {
+            from: emailConfig.from,
+            to: sanitizedData.email,
+            subject: '✅ Mensaje recibido - Javier Zader',
+            react: ContactConfirm({
+              name: sanitizedData.name,
+            }),
+          },
+          { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
+        )
       )
     );
 

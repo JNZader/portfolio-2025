@@ -169,20 +169,29 @@ export function UptimeStatus() {
     inFlightRef.current = true;
     const controller = new AbortController();
     abortRef.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
     try {
       setLoading(true);
       setError(null);
 
-      const response = await fetch('/api/admin/uptime', { signal: controller.signal });
-      const result = await response.json();
+      const response = await fetch('/api/admin/uptime', { signal });
+      const result = await response.json().catch(() => null);
 
-      if (!response.ok && !result.configured) {
-        throw new Error(result.error ?? 'Error al obtener datos');
+      if (!response.ok && !result?.configured) {
+        throw new Error(result?.error ?? `Error ${response.status}: al obtener datos`);
+      }
+
+      if (!result) {
+        throw new Error('Respuesta inválida del servidor');
       }
 
       setData(result);
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (controller.signal.aborted) return;
+      if (err instanceof DOMException && err.name === 'TimeoutError') {
+        setError('La consulta de uptime tardó demasiado en responder');
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Error desconocido');
     } finally {
       inFlightRef.current = false;

@@ -4,6 +4,7 @@ import { nanoid } from 'nanoid';
 import { headers } from 'next/headers';
 import { getSiteUrl } from '@/lib/config/site-url';
 import { prisma } from '@/lib/db/prisma';
+import { RESEND_TIMEOUT_MS } from '@/lib/email/constants';
 import { emailConfig, resend } from '@/lib/email/resend';
 import NewsletterConfirm from '@/lib/email/templates/NewsletterConfirm';
 import { logger } from '@/lib/monitoring/logger';
@@ -46,25 +47,35 @@ async function sendConfirmationEmail(email: string, confirmUrl: string): Promise
     return true;
   }
 
-  const result = await trackEmailSend('newsletter_confirm', () =>
-    resend.emails.send({
-      from: emailConfig.from,
-      to: email,
-      subject: 'Confirma tu suscripción',
-      react: NewsletterConfirm({ confirmUrl }),
-    })
-  );
+  try {
+    const result = await trackEmailSend('newsletter_confirm', () =>
+      resend.emails.send(
+        {
+          from: emailConfig.from,
+          to: email,
+          subject: 'Confirma tu suscripción',
+          react: NewsletterConfirm({ confirmUrl }),
+        },
+        { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
+      )
+    );
 
-  if (result.error) {
-    logger.error('Failed to send newsletter confirmation email', result.error as Error, { email });
+    if (result.error) {
+      logger.error('Failed to send newsletter confirmation email', result.error as Error, {
+        email,
+      });
+      return false;
+    }
+
+    logger.info('Newsletter confirmation email sent successfully', {
+      email,
+      emailId: result.data?.id,
+    });
+    return true;
+  } catch (error) {
+    logger.error('Failed to send newsletter confirmation email', error as Error, { email });
     return false;
   }
-
-  logger.info('Newsletter confirmation email sent successfully', {
-    email,
-    emailId: result.data?.id,
-  });
-  return true;
 }
 
 async function handleExistingSubscriber(
@@ -224,6 +235,18 @@ export async function subscribeToNewsletter(formData: FormData): Promise<Newslet
     const emailSent = await sendConfirmationEmail(email, buildConfirmUrl(rawConfirmToken));
     if (emailSent) {
       return { success: true, messageKey: GENERIC_SUBSCRIBE_MESSAGE_KEY };
+    }
+
+    // Avoid leaving an unconfirmed PENDING row behind when the initial email fails.
+    try {
+      await prisma.subscriber.deleteMany({
+        where: { email, status: 'PENDING' },
+      });
+    } catch (cleanupError) {
+      logger.warn('Failed to clean up pending subscriber after confirmation email failure', {
+        email,
+        error: cleanupError instanceof Error ? cleanupError.message : 'unknown error',
+      });
     }
     return { success: false, errorKey: 'toastSendError' };
   } catch (error) {

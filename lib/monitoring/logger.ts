@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/nextjs';
-import { redactSensitiveData } from './redact';
+import { redactSensitiveData, redactString } from './redact';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
@@ -17,6 +17,7 @@ interface LogContext {
 class Logger {
   private log(level: LogLevel, message: string, context?: LogContext) {
     const timestamp = new Date().toISOString();
+    const safeMessage = redactString(message);
 
     const enrichedContext = redactSensitiveData<LogContext>({
       ...context,
@@ -28,14 +29,14 @@ class Logger {
     if (process.env.NODE_ENV === 'development') {
       const prefix = context?.requestId ? `[${context.requestId.slice(0, 8)}]` : '';
       console[level](
-        `[${timestamp}] ${prefix} ${level.toUpperCase()}: ${message}`,
+        `[${timestamp}] ${prefix} ${level.toUpperCase()}: ${safeMessage}`,
         enrichedContext
       );
     } else if (process.env.NODE_ENV === 'production' && level !== 'debug') {
       console[level](
         JSON.stringify({
           level,
-          message,
+          message: safeMessage,
           ...enrichedContext,
         })
       );
@@ -43,12 +44,12 @@ class Logger {
 
     // Send to Sentry
     if (level === 'error') {
-      Sentry.captureMessage(message, {
+      Sentry.captureMessage(safeMessage, {
         level: 'error',
         extra: enrichedContext,
       });
     } else if (level === 'warn') {
-      Sentry.captureMessage(message, {
+      Sentry.captureMessage(safeMessage, {
         level: 'warning',
         extra: enrichedContext,
       });

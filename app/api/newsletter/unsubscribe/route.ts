@@ -184,13 +184,18 @@ export async function POST(request: NextRequest) {
     const now = new Date();
 
     const { unsubscribed } = await prisma.$transaction(async (tx) => {
+      const isSuppressed = subscriber.status === 'BOUNCED' || subscriber.status === 'COMPLAINED';
       const { count } = await tx.subscriber.updateMany({
-        where: { id: subscriber.id, status: { not: 'UNSUBSCRIBED' } },
+        where: isSuppressed
+          ? { id: subscriber.id, status: { in: ['BOUNCED', 'COMPLAINED'] } }
+          : { id: subscriber.id, status: { in: ['PENDING', 'ACTIVE'] } },
         data: {
-          status: 'UNSUBSCRIBED',
-          unsubscribedAt: now,
+          ...(isSuppressed ? {} : { status: 'UNSUBSCRIBED', unsubscribedAt: now }),
           consentGiven: false,
+          allowMarketing: false,
           consentDate: now,
+          confirmToken: null,
+          confirmTokenExp: null,
         },
       });
 

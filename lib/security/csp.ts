@@ -16,6 +16,10 @@
  *
  * COOP and COEP are intentionally absent. Cross-origin isolation would break
  * Giscus and Vercel Analytics. WASM therefore runs single-threaded.
+ *
+ * Tradeoff: `'unsafe-inline'` stays enabled on `script-src` and `style-src` so
+ * Next.js 16 static/ISR routes can hydrate inline framework/script tags without
+ * switching every route to per-request dynamic rendering with middleware nonces.
  */
 
 interface PolicyEnv {

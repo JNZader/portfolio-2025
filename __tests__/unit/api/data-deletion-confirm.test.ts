@@ -118,7 +118,7 @@ describe('POST /api/data-deletion/confirm', () => {
     expect(html).toContain('&lt;script&gt;');
   });
 
-  it('deletes data and redirects on a valid token', async () => {
+  it('deletes data and redirects with 303 See Other on a valid token', async () => {
     claimToken.mockResolvedValue(
       JSON.stringify({ email: 'victim@example.com' })
     );
@@ -126,8 +126,26 @@ describe('POST /api/data-deletion/confirm', () => {
     const response = await POST(postRequestWithToken('valid-token'));
 
     expect(deleteUserData).toHaveBeenCalledWith('victim@example.com');
-    expect(response.status).toBe(307);
+    expect(response.status).toBe(303);
     expect(response.headers.get('location')).toContain('/data-request?deleted=true');
+  });
+
+  it('handles pre-deserialized Upstash object payloads safely without throwing SyntaxError', async () => {
+    claimToken.mockResolvedValue({ email: 'victim@example.com', reason: 'GDPR' });
+
+    const response = await POST(postRequestWithToken('valid-token'));
+
+    expect(deleteUserData).toHaveBeenCalledWith('victim@example.com');
+    expect(response.status).toBe(303);
+  });
+
+  it('returns 400 without 500 when claimed token payload is malformed', async () => {
+    claimToken.mockResolvedValue('{not-json');
+
+    const response = await POST(postRequestWithToken('valid-token'));
+
+    expect(response.status).toBe(400);
+    expect(deleteUserData).not.toHaveBeenCalled();
   });
 
   it('returns 400 when the token is missing from the form body', async () => {

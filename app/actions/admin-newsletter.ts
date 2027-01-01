@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { getSiteUrl } from '@/lib/config/site-url';
 import { prisma } from '@/lib/db/prisma';
+import { RESEND_TIMEOUT_MS } from '@/lib/email/constants';
 import { emailConfig, resend } from '@/lib/email/resend';
 import NewsletterTemplate from '@/lib/email/templates/NewsletterTemplate';
 import { logger } from '@/lib/monitoring/logger';
@@ -32,10 +33,17 @@ export type BroadcastResult = {
   error?: string;
 };
 
+class AdminAuthError extends Error {
+  constructor() {
+    super('Unauthorized');
+    this.name = 'AdminAuthError';
+  }
+}
+
 async function requireAdmin() {
   const session = await auth();
   if (!session?.user?.isAdmin) {
-    throw new Error('Unauthorized');
+    throw new AdminAuthError();
   }
   return session.user;
 }
@@ -75,16 +83,19 @@ export async function sendTestNewsletter(formData: FormData): Promise<BroadcastR
 
     const { subject, content } = validation.data;
 
-    const { error } = await resend.emails.send({
-      from: emailConfig.from,
-      to: adminEmail,
-      subject: `[TEST] ${subject}`,
-      react: NewsletterTemplate({
-        subject,
-        content,
-        unsubscribeUrl: `${getSiteUrl()}/api/newsletter/unsubscribe?token=test-token`,
-      }),
-    });
+    const { error } = await resend.emails.send(
+      {
+        from: emailConfig.from,
+        to: adminEmail,
+        subject: `[TEST] ${subject}`,
+        react: NewsletterTemplate({
+          subject,
+          content,
+          unsubscribeUrl: `${getSiteUrl()}/api/newsletter/unsubscribe?token=test-token`,
+        }),
+      },
+      { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
+    );
 
     if (error) {
       logger.error('Failed to send test email', error);
@@ -94,12 +105,15 @@ export async function sendTestNewsletter(formData: FormData): Promise<BroadcastR
     return { success: true, message: `Test email sent to ${adminEmail}` };
   } catch (error) {
     logger.error('Error in sendTestNewsletter', error as Error);
-    return { success: false, error: 'Unauthorized or unexpected error' };
+    if (error instanceof AdminAuthError) {
+      return { success: false, error: 'Unauthorized' };
+    }
+    return { success: false, error: 'Unexpected error sending test email' };
   }
 }
 
 const PAGE_SIZE = 100;
-const BATCH_SIZE = 3;
+const BATCH_SIZE = 5;
 
 interface BroadcastSubscriber {
   id: string;
@@ -125,7 +139,10 @@ async function sendBroadcastChunk(
             unsubscribeUrl: `${params.siteUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`,
           }),
         },
-        { idempotencyKey: `broadcast-${params.campaignKey}-${sub.id}` }
+        {
+          idempotencyKey: `broadcast-${params.campaignKey}-${sub.id}`,
+          signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+        }
       );
     })
   );
@@ -143,7 +160,7 @@ async function sendBroadcastChunk(
     failedEmails.push(recipient.email);
     const err =
       result.status === 'fulfilled' ? (result.value.error as Error) : (result.reason as Error);
-    logger.error(`Failed to send newsletter to ${recipient.email}`, err);
+    logger.error('Failed to send newsletter to subscriber', err, { email: recipient.email });
   }
 
   return { sentCount, failedEmails };
@@ -214,11 +231,14 @@ export async function sendNewsletterBroadcast(formData: FormData): Promise<Broad
 
     while (true) {
       const page = await prisma.subscriber.findMany({
-        where: { status: 'ACTIVE', allowMarketing: true },
+        where: {
+          status: 'ACTIVE',
+          allowMarketing: true,
+          ...(cursorId ? { id: { gt: cursorId } } : {}),
+        },
         select: { id: true, email: true, unsubToken: true },
         orderBy: { id: 'asc' },
         take: PAGE_SIZE,
-        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
       });
 
       if (page.length === 0) break;
@@ -248,6 +268,9 @@ export async function sendNewsletterBroadcast(formData: FormData): Promise<Broad
     return formatBroadcastOutcome(totalCount, sentCount, failedEmails);
   } catch (error) {
     logger.error('Error in sendNewsletterBroadcast', error as Error);
-    return { success: false, error: 'Unauthorized or unexpected error' };
+    if (error instanceof AdminAuthError) {
+      return { success: false, error: 'Unauthorized' };
+    }
+    return { success: false, error: 'Unexpected error sending newsletter broadcast' };
   }
 }

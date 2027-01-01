@@ -3,6 +3,8 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/monitoring/logger';
 import { purgeExpiredUnsubscribedSubscribers } from '@/lib/services/gdpr';
 
+export const maxDuration = 60;
+
 function isAuthorizedCron(request: NextRequest, expectedSecret: string): boolean {
   const authHeader = request.headers.get('authorization');
   if (!authHeader?.startsWith('Bearer ')) {

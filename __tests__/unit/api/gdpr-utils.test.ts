@@ -12,7 +12,14 @@ vi.mock('@/lib/rate-limit/redis', () => ({
 vi.mock('@/lib/db/prisma', () => ({ prisma: {} }));
 vi.mock('@/lib/monitoring/logger', () => ({ logger: { warn: vi.fn() } }));
 
-import { claimToken, getClientIp, restoreToken, storeToken } from '@/lib/api/gdpr-utils';
+import {
+  claimToken,
+  getClientIp,
+  RedisUnavailableError,
+  restoreToken,
+  storeToken,
+} from '@/lib/api/gdpr-utils';
+import { hashToken } from '@/lib/security/tokens';
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -38,24 +45,37 @@ describe('getClientIp (GDPR audit trail)', () => {
 });
 
 describe('GDPR token persistence', () => {
-  it('persists tokens before email delivery can proceed', async () => {
+  it('persists hashed keys before email delivery can proceed', async () => {
     redis.set.mockResolvedValue('OK');
     await storeToken('data-export', 'token', 'person@example.com');
-    expect(redis.set).toHaveBeenCalledWith('data-export:token', 'person@example.com', { ex: 900 });
+    expect(redis.set).toHaveBeenCalledWith(
+      `data-export:${hashToken('token')}`,
+      'person@example.com',
+      { ex: 900 }
+    );
   });
 
-  it('claims tokens atomically with GETDEL', async () => {
+  it('claims tokens atomically with GETDEL using hashed keys', async () => {
     redis.getdel.mockResolvedValue('person@example.com');
     await expect(claimToken('token', 'data-export')).resolves.toBe('person@example.com');
-    expect(redis.getdel).toHaveBeenCalledWith('data-export:token');
+    expect(redis.getdel).toHaveBeenCalledWith(`data-export:${hashToken('token')}`);
   });
 
   it('restores a token only when no replacement exists', async () => {
     redis.set.mockResolvedValue('OK');
     await restoreToken('data-export', 'token', 'person@example.com');
-    expect(redis.set).toHaveBeenCalledWith('data-export:token', 'person@example.com', {
-      ex: 300,
-      nx: true,
-    });
+    expect(redis.set).toHaveBeenCalledWith(
+      `data-export:${hashToken('token')}`,
+      'person@example.com',
+      {
+        ex: 300,
+        nx: true,
+      }
+    );
+  });
+
+  it('wraps Redis errors in RedisUnavailableError', async () => {
+    redis.getdel.mockRejectedValueOnce(new Error('Upstash timeout'));
+    await expect(claimToken('token', 'data-export')).rejects.toBeInstanceOf(RedisUnavailableError);
   });
 });

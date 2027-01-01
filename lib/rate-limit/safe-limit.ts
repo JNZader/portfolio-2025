@@ -19,6 +19,10 @@ export interface SafeRateLimitResult {
   unavailable?: boolean;
 }
 
+export function isRedisUnavailableError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'RedisUnavailableError';
+}
+
 /**
  * Executes a rate-limiter check safely without letting Upstash transport or
  * quota errors crash the calling route/proxy with an unhandled 500.
@@ -31,10 +35,11 @@ export async function safeRateLimit(
   const fallbackReset = Date.now() + 30_000;
   try {
     const result = await limiter.limit(identifier);
-    if (result.reason === 'timeout') {
-      logger.error(`Rate limit timed out (${options.context})`, undefined, {
+    if (result.reason === 'timeout' || result.reason === 'unconfigured') {
+      logger.error(`Rate limit ${result.reason} (${options.context})`, undefined, {
         context: options.context,
         mode: options.mode,
+        reason: result.reason,
       });
       if (options.mode === 'fail-closed' && process.env.NODE_ENV === 'production') {
         return { success: false, remaining: 0, reset: fallbackReset, unavailable: true };

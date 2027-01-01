@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/db/prisma';
-import type { ConsentType } from '@/lib/generated/prisma/client';
 import { logger } from '@/lib/monitoring/logger';
 import { trackDatabaseQuery } from '@/lib/monitoring/performance';
 
@@ -82,7 +81,8 @@ export async function exportUserData(email: string) {
     })),
     export_metadata: {
       export_date: new Date().toISOString(),
-      data_retention_policy: '24 months from last activity',
+      data_retention_policy:
+        'Active until unsubscribe, then purged 30 days after unsubscription (unconfirmed pending records purged 30 days after token expiry)',
       right_exercised: 'GDPR Article 15 - Right of Access',
     },
   };
@@ -103,35 +103,32 @@ export async function deleteUserData(email: string): Promise<DeleteUserDataResul
     email,
   });
 
-  const subscriber = await trackDatabaseQuery('subscriber.findUnique', () =>
-    prisma.subscriber.findUnique({
-      where: { email },
-      select: { id: true },
-    })
-  );
-
-  if (!subscriber) {
-    logger.warn('GDPR data deletion failed - user not found', {
-      email,
-    });
-    return {
-      success: false,
-      status: 'not_found',
-      message: 'No se encontraron datos para este email',
-    };
-  }
-
   try {
-    await trackDatabaseQuery('gdpr.deleteTransaction', () =>
-      prisma.$transaction([
-        prisma.consentLog.deleteMany({
+    const deleted = await trackDatabaseQuery('gdpr.deleteTransaction', () =>
+      prisma.$transaction(async (tx) => {
+        const result = await tx.subscriber.deleteMany({
           where: { email },
-        }),
-        prisma.subscriber.delete({
+        });
+        if (result.count === 0) {
+          return false;
+        }
+        await tx.consentLog.deleteMany({
           where: { email },
-        }),
-      ])
+        });
+        return true;
+      })
     );
+
+    if (!deleted) {
+      logger.warn('GDPR data deletion failed - user not found', {
+        email,
+      });
+      return {
+        success: false,
+        status: 'not_found',
+        message: 'No se encontraron datos para este email',
+      };
+    }
 
     logger.info('GDPR data deletion completed successfully', {
       email,
@@ -155,107 +152,72 @@ export async function deleteUserData(email: string): Promise<DeleteUserDataResul
 }
 
 /**
- * Purga suscriptores dados de baja hace más de `retentionDays` días (política 30 días).
+ * Purga suscriptores dados de baja o pendientes expirados hace más de `retentionDays` días.
  */
 export async function purgeExpiredUnsubscribedSubscribers(retentionDays = 30): Promise<{
   purgedCount: number;
   cutoffIso: string;
 }> {
   const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
+  const expiryPredicate = {
+    OR: [
+      { status: 'UNSUBSCRIBED' as const, unsubscribedAt: { lt: cutoff } },
+      { status: 'PENDING' as const, confirmTokenExp: { lt: cutoff } },
+    ],
+  };
   let purgedCount = 0;
 
   while (true) {
-    const batch = await trackDatabaseQuery('subscriber.findManyExpired', () =>
-      prisma.subscriber.findMany({
-        where: {
-          status: 'UNSUBSCRIBED',
-          unsubscribedAt: { lt: cutoff },
-        },
-        select: { id: true, email: true },
-        take: 100,
-        orderBy: { unsubscribedAt: 'asc' },
+    const batchResult = await trackDatabaseQuery('gdpr.purgeRetentionBatch', () =>
+      prisma.$transaction(async (tx) => {
+        const expired = await tx.subscriber.findMany({
+          where: expiryPredicate,
+          select: { id: true, email: true },
+          take: 100,
+          orderBy: { subscribedAt: 'asc' },
+        });
+
+        if (expired.length === 0) {
+          return { candidateCount: 0, deletedCount: 0 };
+        }
+
+        const ids = expired.map((s) => s.id);
+        const emails = expired.map((s) => s.email);
+
+        // Re-apply the expiry predicate inside deleteMany so a concurrent resubscribe
+        // is never erased mid-purge.
+        const deleted = await tx.subscriber.deleteMany({
+          where: {
+            AND: [{ id: { in: ids } }, expiryPredicate],
+          },
+        });
+
+        if (deleted.count > 0) {
+          const remaining = await tx.subscriber.findMany({
+            where: { email: { in: emails } },
+            select: { email: true },
+          });
+          const remainingEmails = new Set(remaining.map((s) => s.email));
+          const deletedEmails = emails.filter((e) => !remainingEmails.has(e));
+          if (deletedEmails.length > 0) {
+            await tx.consentLog.deleteMany({ where: { email: { in: deletedEmails } } });
+          }
+        }
+
+        return { candidateCount: expired.length, deletedCount: deleted.count };
       })
     );
 
-    if (batch.length === 0) {
+    if (batchResult.candidateCount === 0) {
       break;
     }
 
-    const ids = batch.map((s) => s.id);
-    const emails = batch.map((s) => s.email);
-
-    await trackDatabaseQuery('gdpr.purgeRetentionBatch', () =>
-      prisma.$transaction([
-        prisma.consentLog.deleteMany({ where: { email: { in: emails } } }),
-        prisma.subscriber.deleteMany({ where: { id: { in: ids } } }),
-      ])
-    );
-
-    purgedCount += batch.length;
-    if (batch.length < 100) {
+    purgedCount += batchResult.deletedCount;
+    if (batchResult.candidateCount < 100) {
       break;
     }
   }
 
   logger.info('GDPR retention purge finished', { purgedCount, cutoffIso: cutoff.toISOString() });
   return { purgedCount, cutoffIso: cutoff.toISOString() };
-}
-
-/**
- * Registrar consentimiento
- */
-export async function logConsent(data: {
-  email: string;
-  consentType: ConsentType;
-  consentGiven: boolean;
-  ipAddress?: string;
-  userAgent?: string;
-  version?: string;
-}) {
-  logger.info('Consent logged', {
-    email: data.email,
-    consentType: data.consentType,
-    consentGiven: data.consentGiven,
-    version: data.version ?? '1.0',
-  });
-
-  await trackDatabaseQuery('consentLog.create', () =>
-    prisma.consentLog.create({
-      data: {
-        email: data.email,
-        consentType: data.consentType,
-        consentGiven: data.consentGiven,
-        ipAddress: data.ipAddress,
-        userAgent: data.userAgent,
-        version: data.version ?? '1.0',
-      },
-    })
-  );
-}
-
-/**
- * Actualizar preferencias de privacidad
- */
-export async function updatePrivacySettings(
-  email: string,
-  settings: {
-    allowAnalytics?: boolean;
-    allowMarketing?: boolean;
-  }
-) {
-  logger.info('Privacy settings updated', {
-    email,
-    allowAnalytics: settings.allowAnalytics,
-    allowMarketing: settings.allowMarketing,
-  });
-
-  await trackDatabaseQuery('subscriber.update', () =>
-    prisma.subscriber.update({
-      where: { email },
-      data: {
-        allowAnalytics: settings.allowAnalytics,
-        allowMarketing: settings.allowMarketing,
-      },
-    })
-  );
 }

@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/monitoring/logger';
 import { buildResumePdf, PDF_LABELS, type PdfLocale } from '@/lib/pdf/resume-pdf';
 import { getClientIdentifier, resumeRateLimiter } from '@/lib/rate-limit/redis';
+import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import type { ResumeData, ResumeDataRaw } from '@/lib/types/resume';
 import { fetchResumeData } from '@/sanity/lib/queries';
 
@@ -27,7 +28,10 @@ export async function GET(request: NextRequest) {
   const labels = PDF_LABELS[locale];
   try {
     const clientId = getClientIdentifier(request);
-    const { success } = await resumeRateLimiter.limit(clientId);
+    const { success } = await safeRateLimit(resumeRateLimiter, clientId, {
+      mode: 'fail-open',
+      context: 'api/resume',
+    });
 
     if (!success) {
       logger.warn('Resume rate limit exceeded', { ip: clientId });

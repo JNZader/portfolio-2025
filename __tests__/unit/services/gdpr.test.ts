@@ -41,7 +41,20 @@ import {
 describe('GDPR service', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    transaction.mockImplementation(async (ops: unknown[]) => Promise.all(ops));
+    transaction.mockImplementation(async (arg: unknown) => {
+      if (typeof arg === 'function') {
+        return arg({
+          subscriber: {
+            findMany: (...args: unknown[]) => subscriberFindMany(...args),
+            deleteMany: (...args: unknown[]) => subscriberDeleteMany(...args),
+          },
+          consentLog: {
+            deleteMany: (...args: unknown[]) => consentLogDeleteMany(...args),
+          },
+        });
+      }
+      return Promise.all(arg as Promise<unknown>[]);
+    });
     consentLogDeleteMany.mockResolvedValue({ count: 1 });
     subscriberDelete.mockResolvedValue({});
     subscriberDeleteMany.mockResolvedValue({ count: 0 });
@@ -96,37 +109,43 @@ describe('GDPR service', () => {
   });
 
   it('deleteUserData returns discriminated status not_found, deleted, or error', async () => {
-    subscriberFindUnique.mockResolvedValueOnce(null);
+    subscriberDeleteMany.mockResolvedValueOnce({ count: 0 });
     const notFound = await deleteUserData('ghost@example.com');
     expect(notFound).toMatchObject({ success: false, status: 'not_found' });
+    expect(consentLogDeleteMany).not.toHaveBeenCalled();
 
-    subscriberFindUnique.mockResolvedValueOnce({ id: 'sub-1' });
+    subscriberDeleteMany.mockResolvedValueOnce({ count: 1 });
     const deleted = await deleteUserData('user@example.com');
     expect(deleted).toMatchObject({ success: true, status: 'deleted' });
-    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(transaction).toHaveBeenCalledTimes(2);
 
-    subscriberFindUnique.mockResolvedValueOnce({ id: 'sub-2' });
     transaction.mockRejectedValueOnce(new Error('pg timeout'));
     const failed = await deleteUserData('err@example.com');
     expect(failed).toMatchObject({ success: false, status: 'error' });
   });
 
-  it('purgeExpiredUnsubscribedSubscribers deletes UNSUBSCRIBED records past 30 days in batches', async () => {
+  it('purgeExpiredUnsubscribedSubscribers deletes expired UNSUBSCRIBED/PENDING records past 30 days in batches', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-01T00:00:00.000Z'));
 
-    subscriberFindMany.mockResolvedValueOnce([
-      { id: 'sub-old-1', email: 'old1@example.com' },
-      { id: 'sub-old-2', email: 'old2@example.com' },
-    ]);
+    subscriberFindMany
+      .mockResolvedValueOnce([
+        { id: 'sub-old-1', email: 'old1@example.com' },
+        { id: 'sub-old-2', email: 'old2@example.com' },
+      ])
+      .mockResolvedValueOnce([]);
+    subscriberDeleteMany.mockResolvedValueOnce({ count: 2 });
 
     const res = await purgeExpiredUnsubscribedSubscribers(30);
 
+    const expectedCutoff = new Date('2026-06-01T00:00:00.000Z');
     expect(subscriberFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          status: 'UNSUBSCRIBED',
-          unsubscribedAt: { lt: new Date('2026-06-01T00:00:00.000Z') },
+          OR: [
+            { status: 'UNSUBSCRIBED', unsubscribedAt: { lt: expectedCutoff } },
+            { status: 'PENDING', confirmTokenExp: { lt: expectedCutoff } },
+          ],
         },
         take: 100,
       })
@@ -134,9 +153,13 @@ describe('GDPR service', () => {
     expect(consentLogDeleteMany).toHaveBeenCalledWith({
       where: { email: { in: ['old1@example.com', 'old2@example.com'] } },
     });
-    expect(subscriberDeleteMany).toHaveBeenCalledWith({
-      where: { id: { in: ['sub-old-1', 'sub-old-2'] } },
-    });
+    expect(subscriberDeleteMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: expect.arrayContaining([expect.objectContaining({ id: { in: ['sub-old-1', 'sub-old-2'] } })]),
+        }),
+      })
+    );
     expect(res.purgedCount).toBe(2);
   });
 });

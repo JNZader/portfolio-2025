@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import {
   COMPACT_HTML_BODY_STYLE,
   extractFormToken,
@@ -9,16 +10,33 @@ import {
 } from '@/lib/api/confirmation-page';
 import { claimToken, MESSAGES, restoreToken } from '@/lib/api/gdpr-utils';
 import { getSiteUrl } from '@/lib/config/site-url';
+import { RESEND_TIMEOUT_MS } from '@/lib/email/constants';
 import { resend } from '@/lib/email/resend';
 import { logger } from '@/lib/monitoring/logger';
 import { confirmRateLimiter, getClientIdentifier } from '@/lib/rate-limit/redis';
-import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
+import { isRedisUnavailableError, safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import { deleteUserData } from '@/lib/services/gdpr';
 import { escapeHtml } from '@/lib/utils/string';
 
-interface DeletionTokenData {
-  email: string;
-  reason?: string;
+const deletionTokenPayloadSchema = z.object({
+  email: z.string().email(),
+  reason: z.string().optional(),
+});
+
+type DeletionTokenData = z.infer<typeof deletionTokenPayloadSchema>;
+
+function parseDeletionTokenPayload(
+  raw: unknown
+): { payload: DeletionTokenData; serialized: string } | null {
+  try {
+    const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    const validated = deletionTokenPayloadSchema.safeParse(parsed);
+    if (!validated.success) return null;
+    const serialized = typeof raw === 'string' ? raw : JSON.stringify(validated.data);
+    return { payload: validated.data, serialized };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -116,35 +134,43 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: MESSAGES.tokenMissing }, { status: 400 });
     }
 
-    const data = await claimToken<string>(token, 'data-deletion');
-    if (!data) {
+    const rawData = await claimToken<string | DeletionTokenData>(token, 'data-deletion');
+    if (!rawData) {
       return NextResponse.json({ message: MESSAGES.tokenExpired }, { status: 400 });
     }
 
-    const { email, reason } = JSON.parse(data) as DeletionTokenData;
+    const parsedPayload = parseDeletionTokenPayload(rawData);
+    if (!parsedPayload) {
+      logger.warn('Malformed data deletion token payload', { path: '/api/data-deletion/confirm' });
+      return NextResponse.json({ message: MESSAGES.tokenExpired }, { status: 400 });
+    }
+
+    const { email, reason } = parsedPayload.payload;
+    const serializedData = parsedPayload.serialized;
 
     let result: Awaited<ReturnType<typeof deleteUserData>>;
     try {
       result = await deleteUserData(email);
     } catch (error) {
-      await restoreToken('data-deletion', token, data);
+      await restoreToken('data-deletion', token, serializedData);
       throw error;
     }
 
     if (!result.success) {
       if (result.status === 'error') {
-        await restoreToken('data-deletion', token, data);
+        await restoreToken('data-deletion', token, serializedData);
         return NextResponse.json({ message: result.message }, { status: 500 });
       }
       return NextResponse.json({ message: result.message }, { status: 404 });
     }
 
     try {
-      await resend.emails.send({
-        from: process.env.RESEND_FROM_EMAIL ?? 'noreply@javierzader.com',
-        to: email,
-        subject: 'Datos eliminados correctamente',
-        html: `<!DOCTYPE html>
+      await resend.emails.send(
+        {
+          from: process.env.RESEND_FROM_EMAIL ?? 'noreply@javierzader.com',
+          to: email,
+          subject: 'Datos eliminados correctamente',
+          html: `<!DOCTYPE html>
           <html lang="es">
           <head><meta charset="UTF-8"></head>
           <body style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -157,7 +183,9 @@ export async function POST(request: NextRequest) {
             </p>
           </body>
           </html>`,
-      });
+        },
+        { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
+      );
     } catch (emailError) {
       logger.error('Failed to send deletion confirmation email', emailError as Error, {
         path: '/api/data-deletion/confirm',
@@ -165,12 +193,22 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    return NextResponse.redirect(`${getSiteUrl()}/data-request?deleted=true`);
+    return NextResponse.redirect(`${getSiteUrl()}/data-request?deleted=true`, { status: 303 });
   } catch (error) {
     logger.error('Data deletion confirm failed', error as Error, {
       path: '/api/data-deletion/confirm',
       method: 'POST',
     });
+    if (isRedisUnavailableError(error)) {
+      return NextResponse.json(
+        {
+          message:
+            MESSAGES.serviceUnavailable ??
+            'Servicio temporalmente no disponible. Intenta de nuevo en unos segundos.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } }
+      );
+    }
     return NextResponse.json(
       { message: 'Error al eliminar datos. Intenta de nuevo más tarde.' },
       { status: 500 }
