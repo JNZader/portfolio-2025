@@ -10,7 +10,7 @@ import {
 import { claimToken, MESSAGES, restoreToken } from '@/lib/api/gdpr-utils';
 import { logger } from '@/lib/monitoring/logger';
 import { confirmRateLimiter, getClientIdentifier } from '@/lib/rate-limit/redis';
-import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
+import { isRedisUnavailableError, safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import { exportUserData } from '@/lib/services/gdpr';
 
 /**
@@ -133,6 +133,16 @@ export async function POST(request: NextRequest) {
       path: '/api/data-export/confirm',
       method: 'POST',
     });
+    if (isRedisUnavailableError(error)) {
+      return NextResponse.json(
+        {
+          message:
+            MESSAGES.serviceUnavailable ??
+            'Servicio temporalmente no disponible. Intenta de nuevo en unos segundos.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } }
+      );
+    }
     return NextResponse.json(
       { message: 'Error al exportar datos. Intenta de nuevo más tarde.' },
       { status: 500 }

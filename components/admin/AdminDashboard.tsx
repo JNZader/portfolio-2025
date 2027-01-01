@@ -110,20 +110,30 @@ export function AdminDashboard({ user }: Readonly<AdminDashboardProps>) {
     inFlightRef.current = true;
     const controller = new AbortController();
     abortRef.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch('/api/admin/health', { signal: controller.signal });
+      const response = await fetch('/api/admin/health', { signal });
 
       if (!response.ok) {
-        throw new Error(`Error ${response.status}: ${response.statusText}`);
+        const errorBody = await response.json().catch(() => null);
+        const detail =
+          errorBody && typeof errorBody.error === 'string'
+            ? errorBody.error
+            : `${response.status} ${response.statusText}`.trim();
+        throw new Error(`Error ${response.status}: ${detail}`);
       }
 
       const data = await response.json();
       setHealth(data);
       setLastRefresh(new Date());
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (controller.signal.aborted) return;
+      if (err instanceof DOMException && err.name === 'TimeoutError') {
+        setError('La consulta de salud tardó demasiado en responder');
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Error al obtener datos de salud');
     } finally {
       inFlightRef.current = false;

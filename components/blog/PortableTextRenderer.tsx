@@ -86,7 +86,10 @@ const components: PortableTextComponents = {
     link: ({ children, value }) => {
       const rawHref = value?.href;
       let safeHref = '#';
-      if (rawHref && (rawHref.startsWith('/') || rawHref.startsWith('#'))) {
+      if (
+        rawHref &&
+        ((rawHref.startsWith('/') && !rawHref.startsWith('//')) || rawHref.startsWith('#'))
+      ) {
         safeHref = rawHref;
       } else if (rawHref) {
         try {

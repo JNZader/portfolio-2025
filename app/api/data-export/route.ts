@@ -7,8 +7,10 @@ import {
   verifyGdprRequest,
 } from '@/lib/api/gdpr-utils';
 import { getSiteUrl } from '@/lib/config/site-url';
+import { RESEND_TIMEOUT_MS } from '@/lib/email/constants';
 import { resend } from '@/lib/email/resend';
 import { logger } from '@/lib/monitoring/logger';
+import { isRedisUnavailableError } from '@/lib/rate-limit/safe-limit';
 import { dataExportSchema } from '@/lib/validations/gdpr';
 
 const rateLimiters = createGdprRateLimiters('data-export', 3, '1 h');
@@ -36,11 +38,13 @@ export async function POST(request: NextRequest) {
     // Send verification email
     const confirmUrl = `${getSiteUrl()}/api/data-export/confirm?token=${token}`;
 
-    const sendResult = await resend.emails.send({
-      from: process.env.RESEND_FROM_EMAIL ?? 'noreply@javierzader.com',
-      to: email,
-      subject: 'Confirma tu solicitud de exportación de datos',
-      html: `
+    try {
+      const sendResult = await resend.emails.send(
+        {
+          from: process.env.RESEND_FROM_EMAIL ?? 'noreply@javierzader.com',
+          to: email,
+          subject: 'Confirma tu solicitud de exportación de datos',
+          html: `
         <!DOCTYPE html>
         <html lang="es">
         <head>
@@ -66,19 +70,19 @@ export async function POST(request: NextRequest) {
         </body>
         </html>
       `,
-    });
+        },
+        { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
+      );
 
-    // The Resend SDK resolves with { data, error } instead of throwing on a
-    // failed send, so we must inspect `error` explicitly or the failure is
-    // silent. Anti-enumeration: this send only runs when the email WAS found
-    // (verifyGdprRequest short-circuits the not-found path above with the SAME
-    // generic { success: true, message: emailNotFound } response). Returning a
-    // distinct status/shape here would leak "email exists AND send failed",
-    // creating an oracle to probe existence. So we log server-side for
-    // observability but return the identical generic response either way, and
-    // never leak the raw Resend error to the client.
-    if (sendResult.error) {
-      logger.error('Failed to send export verification email', sendResult.error as Error, {
+      // Anti-enumeration: never return a distinct error status after user existence is resolved.
+      if (sendResult.error) {
+        logger.error('Failed to send export verification email', sendResult.error as Error, {
+          path: '/api/data-export',
+          email,
+        });
+      }
+    } catch (emailError) {
+      logger.error('Failed to send export verification email', emailError as Error, {
         path: '/api/data-export',
         email,
       });
@@ -92,6 +96,16 @@ export async function POST(request: NextRequest) {
       path: '/api/data-export',
       method: 'POST',
     });
+    if (isRedisUnavailableError(error)) {
+      return NextResponse.json(
+        {
+          message:
+            MESSAGES.serviceUnavailable ??
+            'Servicio temporalmente no disponible. Intenta de nuevo en unos segundos.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } }
+      );
+    }
     return NextResponse.json({ message: MESSAGES.serverError }, { status: 500 });
   }
 }

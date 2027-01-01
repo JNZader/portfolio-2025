@@ -7,8 +7,10 @@ import {
   verifyGdprRequest,
 } from '@/lib/api/gdpr-utils';
 import { getSiteUrl } from '@/lib/config/site-url';
+import { RESEND_TIMEOUT_MS } from '@/lib/email/constants';
 import { resend } from '@/lib/email/resend';
 import { logger } from '@/lib/monitoring/logger';
+import { isRedisUnavailableError } from '@/lib/rate-limit/safe-limit';
 import { escapeHtml } from '@/lib/utils/string';
 import { dataDeletionSchema } from '@/lib/validations/gdpr';
 
@@ -38,11 +40,13 @@ export async function POST(request: NextRequest) {
     // Send verification email
     const confirmUrl = `${getSiteUrl()}/api/data-deletion/confirm?token=${token}`;
 
-    const sendResult = await resend.emails.send({
-      from: process.env.RESEND_FROM_EMAIL ?? 'noreply@javierzader.com',
-      to: email,
-      subject: '⚠️ Confirma la eliminación de tus datos',
-      html: `
+    try {
+      const sendResult = await resend.emails.send(
+        {
+          from: process.env.RESEND_FROM_EMAIL ?? 'noreply@javierzader.com',
+          to: email,
+          subject: '⚠️ Confirma la eliminación de tus datos',
+          html: `
         <!DOCTYPE html>
         <html lang="es">
         <head>
@@ -78,19 +82,19 @@ export async function POST(request: NextRequest) {
         </body>
         </html>
       `,
-    });
+        },
+        { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
+      );
 
-    // The Resend SDK resolves with { data, error } instead of throwing on a
-    // failed send, so we must inspect `error` explicitly or the failure is
-    // silent. Anti-enumeration: this send only runs when the email WAS found
-    // (verifyGdprRequest short-circuits the not-found path above with the SAME
-    // generic { success: true, message: emailNotFound } response). Returning a
-    // distinct status/shape here would leak "email exists AND send failed",
-    // creating an oracle to probe existence. So we log server-side for
-    // observability but return the identical generic response either way, and
-    // never leak the raw Resend error to the client.
-    if (sendResult.error) {
-      logger.error('Failed to send deletion verification email', sendResult.error as Error, {
+      // Anti-enumeration: never expose delivery failures once existence is resolved.
+      if (sendResult.error) {
+        logger.error('Failed to send deletion verification email', sendResult.error as Error, {
+          path: '/api/data-deletion',
+          email,
+        });
+      }
+    } catch (emailError) {
+      logger.error('Failed to send deletion verification email', emailError as Error, {
         path: '/api/data-deletion',
         email,
       });
@@ -104,6 +108,16 @@ export async function POST(request: NextRequest) {
       path: '/api/data-deletion',
       method: 'POST',
     });
+    if (isRedisUnavailableError(error)) {
+      return NextResponse.json(
+        {
+          message:
+            MESSAGES.serviceUnavailable ??
+            'Servicio temporalmente no disponible. Intenta de nuevo en unos segundos.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } }
+      );
+    }
     return NextResponse.json({ message: MESSAGES.serverError }, { status: 500 });
   }
 }

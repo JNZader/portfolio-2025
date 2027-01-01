@@ -31,11 +31,30 @@ export function createUpstashRedisClient(): Redis | null {
   return new Redis({
     url: process.env.UPSTASH_REDIS_REST_URL as string,
     token: process.env.UPSTASH_REDIS_REST_TOKEN as string,
+    automaticDeserialization: false,
     retry: {
       retries: 2,
       backoff: (attempt) => Math.min(1000, 50 * 2 ** attempt + visualRandomInt(50)),
     },
     signal: () => AbortSignal.timeout(2_500),
+  });
+}
+
+/**
+ * Lightweight Redis client for middleware (`proxy.ts`) with a tighter timeout
+ * budget so transient Upstash outages cannot stall page requests.
+ */
+export function createProxyRedisClient(): Redis | null {
+  if (!isRedisConfigured) return null;
+  return new Redis({
+    url: process.env.UPSTASH_REDIS_REST_URL as string,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN as string,
+    automaticDeserialization: false,
+    retry: {
+      retries: 1,
+      backoff: (attempt) => Math.min(500, 50 * 2 ** attempt + visualRandomInt(50)),
+    },
+    signal: () => AbortSignal.timeout(1_500),
   });
 }
 
@@ -55,6 +74,7 @@ const noopRateLimiter = {
     limit: 1000,
     remaining: 999,
     reset: Date.now() + 60000,
+    reason: 'unconfigured' as const,
   }),
 };
 

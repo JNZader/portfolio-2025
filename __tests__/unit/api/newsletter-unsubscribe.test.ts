@@ -178,12 +178,15 @@ describe('POST /api/newsletter/unsubscribe', () => {
 
     expect(updateMany).toHaveBeenCalledTimes(1);
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: 'sub-1', status: { not: 'UNSUBSCRIBED' } },
+      where: { id: 'sub-1', status: { in: ['PENDING', 'ACTIVE'] } },
       data: {
         status: 'UNSUBSCRIBED',
         unsubscribedAt: expect.any(Date),
         consentGiven: false,
+        allowMarketing: false,
         consentDate: expect.any(Date),
+        confirmToken: null,
+        confirmTokenExp: null,
       },
     });
     expect(consentLogCreate).toHaveBeenCalledWith({
@@ -216,6 +219,25 @@ describe('POST /api/newsletter/unsubscribe', () => {
     expect(response.status).toBe(404);
     expect(updateMany).not.toHaveBeenCalled();
     expect(consentLogCreate).not.toHaveBeenCalled();
+  });
+
+  it('preserves BOUNCED/COMPLAINED suppression status instead of switching to UNSUBSCRIBED', async () => {
+    findUnique.mockResolvedValue({ ...ACTIVE_SUBSCRIBER, status: 'BOUNCED' });
+    updateMany.mockResolvedValue({ count: 1 });
+
+    const response = await POST(postRequestWithToken('valid-token'));
+
+    expect(response.status).toBe(200);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'sub-1', status: { in: ['BOUNCED', 'COMPLAINED'] } },
+      data: {
+        consentGiven: false,
+        allowMarketing: false,
+        consentDate: expect.any(Date),
+        confirmToken: null,
+        confirmTokenExp: null,
+      },
+    });
   });
 
   it('does not mutate again when already unsubscribed', async () => {

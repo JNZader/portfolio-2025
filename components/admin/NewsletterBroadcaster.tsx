@@ -16,6 +16,7 @@ export function NewsletterBroadcaster() {
   const [isPreview, setIsPreview] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [failedEmails, setFailedEmails] = useState<string[]>([]);
   const broadcastTriggerRef = useRef<HTMLButtonElement>(null);
   const confirmActionRef = useRef<HTMLButtonElement>(null);
 
@@ -47,17 +48,21 @@ export function NewsletterBroadcaster() {
     }
 
     setIsLoading(true);
-    const formData = new FormData();
-    formData.append('subject', subject);
-    formData.append('content', content);
+    try {
+      const formData = new FormData();
+      formData.append('subject', subject);
+      formData.append('content', content);
 
-    const res = await sendTestNewsletter(formData);
-    setIsLoading(false);
-
-    if (res.success) {
-      toast.success(res.message ?? 'Test enviado correctamente');
-    } else {
-      toast.error(res.error ?? 'Error al enviar test');
+      const res = await sendTestNewsletter(formData);
+      if (res.success) {
+        toast.success(res.message ?? 'Test enviado correctamente');
+      } else {
+        toast.error(res.error ?? 'Error al enviar test');
+      }
+    } catch {
+      toast.error('Error al enviar test');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -73,20 +78,28 @@ export function NewsletterBroadcaster() {
 
   const doBroadcast = async () => {
     setConfirming(false);
+    setFailedEmails([]);
     setIsLoading(true);
-    const formData = new FormData();
-    formData.append('subject', subject);
-    formData.append('content', content);
+    try {
+      const formData = new FormData();
+      formData.append('subject', subject);
+      formData.append('content', content);
 
-    const res = await sendNewsletterBroadcast(formData);
-    setIsLoading(false);
-
-    if (res.success && !res.partial) {
-      toast.success(res.message ?? 'Broadcast enviado correctamente');
-      setSubject('');
-      setContent('');
-    } else {
-      toast.error(res.error ?? 'Error al enviar broadcast');
+      const res = await sendNewsletterBroadcast(formData);
+      if (res.success && !res.partial) {
+        toast.success(res.message ?? 'Broadcast enviado correctamente');
+        setSubject('');
+        setContent('');
+      } else {
+        if (res.failedEmails?.length) {
+          setFailedEmails(res.failedEmails);
+        }
+        toast.error(res.error ?? 'Error al enviar broadcast');
+      }
+    } catch {
+      toast.error('Error al enviar broadcast');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -218,9 +231,23 @@ Hola a todos,
           </li>
           <li>Las imágenes deben ser URLs públicas absolutas.</li>
           <li>El enlace de "Darse de baja" se agrega automáticamente al final.</li>
-          <li>Se envía en lotes de 10 para evitar bloqueos.</li>
+          <li>Se envía en lotes de 5 para evitar bloqueos.</li>
         </ul>
       </div>
+
+      {failedEmails.length > 0 && (
+        <div
+          role="alert"
+          className="bg-destructive/10 border border-destructive/30 rounded-lg p-4 text-sm text-destructive"
+        >
+          <p className="font-semibold mb-1">Destinatarios fallidos ({failedEmails.length}):</p>
+          <ul className="list-disc pl-5 space-y-0.5">
+            {failedEmails.map((email) => (
+              <li key={email}>{email}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

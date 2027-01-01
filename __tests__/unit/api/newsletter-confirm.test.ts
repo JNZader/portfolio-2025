@@ -108,6 +108,21 @@ describe('GET /api/newsletter/confirm', () => {
     expect(sendMock).not.toHaveBeenCalled();
   });
 
+  it('does not treat a 64-char SHA-256 hash string as a raw confirm token', async () => {
+    findFirst.mockResolvedValue(null);
+    const storedDigest = hashToken('secret-token');
+
+    await GET(getRequestWithToken(storedDigest));
+
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        confirmToken: {
+          in: [hashToken(storedDigest)],
+        },
+      },
+    });
+  });
+
   it('renders English strings when Accept-Language prefers English', async () => {
     findFirst.mockResolvedValue(PENDING_SUBSCRIBER);
 
@@ -246,7 +261,8 @@ describe('POST /api/newsletter/confirm', () => {
     });
     expect(sendMock).toHaveBeenCalledTimes(1);
     expect(sendMock).toHaveBeenCalledWith(
-      expect.objectContaining({ to: 'reader@example.com' })
+      expect.objectContaining({ to: 'reader@example.com' }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');

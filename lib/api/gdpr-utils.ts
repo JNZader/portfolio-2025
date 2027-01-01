@@ -9,7 +9,15 @@ import { logger } from '@/lib/monitoring/logger';
 import { createRateLimiter, getRedisClient } from '@/lib/rate-limit/redis';
 import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import { CSRF_ERROR_RESPONSE, verifyCsrf } from '@/lib/security/security-config';
+import { hashToken } from '@/lib/security/tokens';
 import { getClientIp } from '@/lib/utils/client-ip';
+
+export class RedisUnavailableError extends Error {
+  constructor(message = 'Redis service temporarily unavailable', cause?: unknown) {
+    super(message, cause === undefined ? undefined : { cause });
+    this.name = 'RedisUnavailableError';
+  }
+}
 
 // Response messages
 export const MESSAGES = {
@@ -179,12 +187,32 @@ export async function verifyGdprRequest(
   return { success: true, email, body };
 }
 
+function gdprTokenKey(prefix: string, token: string): string {
+  return `${prefix}:${hashToken(token)}`;
+}
+
+async function runRedisTokenOp<T>(
+  operation: (client: ReturnType<typeof getRedisClient>) => Promise<T>
+): Promise<T> {
+  let client: ReturnType<typeof getRedisClient>;
+  try {
+    client = getRedisClient();
+  } catch (error) {
+    throw new RedisUnavailableError('Redis client is not configured', error);
+  }
+  try {
+    return await operation(client);
+  } catch (error) {
+    throw new RedisUnavailableError('Redis token operation failed', error);
+  }
+}
+
 /**
  * Atomically claim a single-use token. GETDEL prevents two concurrent
  * confirmations from executing the protected operation with the same token.
  */
 export async function claimToken<T = string>(token: string, prefix: string): Promise<T | null> {
-  return getRedisClient().getdel<T>(`${prefix}:${token}`);
+  return runRedisTokenOp((client) => client.getdel<T>(gdprTokenKey(prefix, token)));
 }
 
 /**
@@ -197,7 +225,9 @@ export async function restoreToken(
   data: string,
   expirationSeconds = 300
 ): Promise<void> {
-  await getRedisClient().set(`${prefix}:${token}`, data, { ex: expirationSeconds, nx: true });
+  await runRedisTokenOp((client) =>
+    client.set(gdprTokenKey(prefix, token), data, { ex: expirationSeconds, nx: true })
+  );
 }
 
 /** Store a confirmation token. Redis is required for these security flows. */
@@ -207,5 +237,7 @@ export async function storeToken(
   data: string,
   expirationSeconds = 900
 ): Promise<void> {
-  await getRedisClient().set(`${prefix}:${token}`, data, { ex: expirationSeconds });
+  await runRedisTokenOp((client) =>
+    client.set(gdprTokenKey(prefix, token), data, { ex: expirationSeconds })
+  );
 }

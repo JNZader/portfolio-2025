@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const findUnique = vi.fn();
 const create = vi.fn().mockResolvedValue({});
 const update = vi.fn().mockResolvedValue({});
+const deleteMany = vi.fn().mockResolvedValue({ count: 0 });
 
 vi.mock('@/lib/db/prisma', () => ({
   prisma: {
@@ -14,6 +15,7 @@ vi.mock('@/lib/db/prisma', () => ({
       findUnique: (...args: unknown[]) => findUnique(...args),
       create: (...args: unknown[]) => create(...args),
       update: (...args: unknown[]) => update(...args),
+      deleteMany: (...args: unknown[]) => deleteMany(...args),
     },
   },
 }));
@@ -179,6 +181,7 @@ describe('subscribeToNewsletter — state & failure integrity', () => {
     findUnique.mockReset();
     create.mockClear();
     update.mockClear();
+    deleteMany.mockClear();
     sendMock.mockClear();
     sendMock.mockResolvedValue({ data: { id: 'email-id' }, error: null });
     limit.mockResolvedValue({ success: true });
@@ -190,6 +193,27 @@ describe('subscribeToNewsletter — state & failure integrity', () => {
 
     const createCall = create.mock.calls[0][0] as { data: { confirmToken: string } };
     expect(createCall.data.confirmToken).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it('removes orphan PENDING row when initial confirmation email throws', async () => {
+    findUnique.mockResolvedValue(null);
+    sendMock.mockRejectedValueOnce(new Error('network reset'));
+
+    const result = await subscribeToNewsletter(formDataWith('x@example.com'));
+
+    expect(result).toEqual({ success: false, errorKey: 'toastSendError' });
+    expect(deleteMany).toHaveBeenCalledWith({ where: { email: 'x@example.com', status: 'PENDING' } });
+  });
+
+  it('reverts UNSUBSCRIBED transition even when confirmation email rejects', async () => {
+    const unsubscribedAt = new Date('2026-01-01T00:00:00.000Z');
+    findUnique.mockResolvedValue({ email: 'x@example.com', status: 'UNSUBSCRIBED', unsubscribedAt });
+    sendMock.mockRejectedValueOnce(new Error('resend socket hangup'));
+
+    const result = await subscribeToNewsletter(formDataWith('x@example.com'));
+
+    expect(result).toEqual({ success: false, errorKey: 'toastSendError' });
+    expect(update).toHaveBeenCalledTimes(2);
   });
 
   it('returns generic success without calling create for BOUNCED or COMPLAINED', async () => {

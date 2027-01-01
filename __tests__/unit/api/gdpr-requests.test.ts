@@ -105,6 +105,34 @@ describe('GDPR POST endpoints & retention cron', () => {
     expect(sendMock).toHaveBeenCalledTimes(1);
   });
 
+  it('POST /api/data-export still returns generic 200 if resend throws (no existence oracle)', async () => {
+    subscriberFindUnique.mockResolvedValueOnce({ id: 'sub-1' });
+    sendMock.mockRejectedValueOnce(new Error('Resend timeout'));
+
+    const req = new NextRequest('http://localhost/api/data-export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'exists@example.com' }),
+    });
+
+    const res = await dataExportPost(req);
+    expect(res.status).toBe(200);
+  });
+
+  it('POST /api/data-export returns 503 when Redis is unavailable', async () => {
+    subscriberFindUnique.mockResolvedValueOnce({ id: 'sub-1' });
+    redisSet.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+
+    const req = new NextRequest('http://localhost/api/data-export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'exists@example.com' }),
+    });
+
+    const res = await dataExportPost(req);
+    expect(res.status).toBe(503);
+  });
+
   it('POST /api/data-deletion sends escaped deletion verification email', async () => {
     subscriberFindUnique.mockResolvedValueOnce({ id: 'sub-1' });
 

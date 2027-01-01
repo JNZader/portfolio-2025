@@ -122,6 +122,6 @@ export const authConfig: NextAuthConfig = {
   },
   session: {
     strategy: 'jwt',
-    maxAge: 24 * 60 * 60, // 24 horas
+    maxAge: 8 * 60 * 60, // 8 horas
   },
 };
