@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.38.7](https://github.com/JNZader/portfolio-2025/compare/v2.38.6...v2.38.7) (2027-01-01)
+
+
+### Bug Fixes
+
+* **gdpr:** enforce consent logs, hashed/hmac tokens, idempotent broadcasts and schema constraints ([#366](https://github.com/JNZader/portfolio-2025/issues/366)) ([542082e](https://github.com/JNZader/portfolio-2025/commit/542082e20409f935840a83e34a4ddb1392d7b221))
+* **quality:** remove remaining math random jitter, tighten csp and clear sonar smells ([#369](https://github.com/JNZader/portfolio-2025/issues/369)) ([668381f](https://github.com/JNZader/portfolio-2025/commit/668381f646f5aaab16b3e1d0ce0b47804d7e8a8d))
+* **security:** harden proxy resilience, csrf, auth, studio gate and pii redaction ([#364](https://github.com/JNZader/portfolio-2025/issues/364)) ([7375abe](https://github.com/JNZader/portfolio-2025/commit/7375abec82166cf70fde642f8627296800c5c2df))
+* **security:** harden upstash gdpr deserialization, fail-closed limiters, resend timeouts and pii redaction ([#370](https://github.com/JNZader/portfolio-2025/issues/370)) ([d2f6bf4](https://github.com/JNZader/portfolio-2025/commit/d2f6bf4429a071d605058abac83b450dd1c1af59))
+* **security:** remediate open dependabot alerts across transitive dependencies ([#359](https://github.com/JNZader/portfolio-2025/issues/359)) ([d539eb7](https://github.com/JNZader/portfolio-2025/commit/d539eb7f78fd69916d39e3268da02242ad4d1166))
+* **ui:** fix card line-clamp clipping, blog badge contrast, sticky sidebar, and prose measure ([#357](https://github.com/JNZader/portfolio-2025/issues/357)) ([e1f6d77](https://github.com/JNZader/portfolio-2025/commit/e1f6d77b99d930f384bc7081f68415c4bbdda500))
+* **ui:** polish mermaid label padding, text-wrap pretty, blockquotes, and project visual surfaces ([#358](https://github.com/JNZader/portfolio-2025/issues/358)) ([1c7cc23](https://github.com/JNZader/portfolio-2025/commit/1c7cc23cd5acfcb56f723f421515f29b35abf440))
+* **ui:** redesign footer into compact 3-column layout and clear floating controls ([#356](https://github.com/JNZader/portfolio-2025/issues/356)) ([8864779](https://github.com/JNZader/portfolio-2025/commit/8864779c54f1e5e79a9f4e15f3c551eb3d2f1a69))
+
+
+### Performance Improvements
+
+* **qa:** ground cloud links, cache bm25, lazy-load heavy ui and eliminate redos ([#367](https://github.com/JNZader/portfolio-2025/issues/367)) ([ccaf0c1](https://github.com/JNZader/portfolio-2025/commit/ccaf0c12e432371a4df8c3e6f8375da950150e87))
+* **qa:** memoize qa snapshot, harden proxy/blog caching, lazy qa trigger, ml eval and ci gates ([#371](https://github.com/JNZader/portfolio-2025/issues/371)) ([08f9720](https://github.com/JNZader/portfolio-2025/commit/08f97209874a8186d2053e3d1e02040c1d96a1d1))
+* **resilience:** bound client timeouts, db pool, isr revalidation and project payloads ([#365](https://github.com/JNZader/portfolio-2025/issues/365)) ([b3aeebc](https://github.com/JNZader/portfolio-2025/commit/b3aeebc588720acea9b199fab64517abcb6cf35a))
+
+
+### Code Refactoring
+
+* **newsletter:** extract pending subscriber cleanup helper to reduce complexity ([#372](https://github.com/JNZader/portfolio-2025/issues/372)) ([b29e286](https://github.com/JNZader/portfolio-2025/commit/b29e28656aabd12db62b3a1eff8e5d90e63e6c90))
+
 ## [2.38.6](https://github.com/JNZader/portfolio-2025/compare/v2.38.5...v2.38.6) (2027-01-01)
 
 ## [2.38.5](https://github.com/JNZader/portfolio-2025/compare/v2.38.4...v2.38.5) (2027-01-01)
