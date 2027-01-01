@@ -21,17 +21,19 @@
     "footer": "Skip to footer"
   },
   "Footer": {
-    "brand": "Backend Developer specialized in end-to-end systems with Java, Go and Rust — robust, scalable and maintainable solutions.",
+    "brand": "Backend systems in Java, Go and Rust — from industrial platforms running edge ML to AI developer tools.",
+    "navHeading": "Explore",
+    "navAria": "Footer links",
+    "cvLink": "Resume",
+    "newsletterLink": "Newsletter",
+    "connectHeading": "Connect",
+    "contactLink": "Contact",
     "githubAria": "Visit GitHub profile",
     "linkedinAria": "Visit LinkedIn profile",
-    "contactLink": "Get in touch →",
-    "navHeading": "Navigation",
-    "navAria": "Footer links",
-    "madeWith": "Made with",
-    "andMate": "and lots of mate 🧉",
+    "location": "Made in Argentina",
     "privacy": "Privacy",
     "gdpr": "GDPR Data",
-    "builtWith": "Built with Next.js"
+    "backToTop": "Top"
   },
   "LanguageSwitcher": {
     "label": "Change language",

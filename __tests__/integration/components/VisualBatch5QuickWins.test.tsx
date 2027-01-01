@@ -166,8 +166,12 @@ describe('batch 5 / N-04: token sweep leftovers migrated', () => {
     expect(source).toContain('text-success');
   });
 
-  it('Footer heart uses the destructive token', () => {
-    expect(readSource('components/layout/Footer.tsx')).toContain('text-destructive');
+  it('redesigned Footer uses semantic tokens without emoji literals', () => {
+    const source = readSource('components/layout/Footer.tsx');
+    expect(source).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+    expect(source).toContain('data-footer-column="navigation"');
+    expect(source).toContain('data-footer-column="connect"');
+    expect(source).toContain('border-border/70');
   });
 
   it('button warm/destructive variants use semantic tokens across stops and labels', () => {

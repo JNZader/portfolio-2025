@@ -7,19 +7,34 @@ import { useCallback, useEffect, useState } from 'react';
 export function BackToTop() {
   const t = useTranslations('Common');
   const [isVisible, setIsVisible] = useState(false);
+  const [footerVisible, setFooterVisible] = useState(false);
 
   useEffect(() => {
     const toggleVisibility = () => {
-      // Mostrar después de 400px de scroll
       setIsVisible(globalThis.scrollY > 400);
     };
 
+    toggleVisibility();
     globalThis.addEventListener('scroll', toggleVisibility, { passive: true });
     return () => globalThis.removeEventListener('scroll', toggleVisibility);
   }, []);
 
+  useEffect(() => {
+    const footer = document.getElementById('footer');
+    if (!footer || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setFooterVisible(Boolean(entry?.isIntersecting));
+      },
+      { threshold: 0.05 }
+    );
+
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+
   const scrollToTop = useCallback(() => {
-    // behavior:'smooth' explícito puentea el reset CSS de reduced-motion
     const reduced = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
     globalThis.scrollTo({
       top: 0,
@@ -27,16 +42,16 @@ export function BackToTop() {
     });
   }, []);
 
-  if (!isVisible) return null;
+  if (!isVisible || footerVisible) return null;
 
   return (
     <button
       type="button"
       onClick={scrollToTop}
       aria-label={t('backToTopAria')}
-      className="fixed bottom-6 left-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all duration-300 hover:scale-110 hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 active:scale-95"
+      className="fixed right-6 bottom-20 z-30 flex size-11 items-center justify-center rounded-full border border-border/70 bg-background/90 text-foreground shadow-md backdrop-blur-sm transition-all duration-200 hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:hidden"
     >
-      <ArrowUp className="h-5 w-5" />
+      <ArrowUp className="size-4" aria-hidden="true" />
     </button>
   );
 }

@@ -1,121 +1,144 @@
-import { Heart } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { FaGithub, FaLinkedin } from 'react-icons/fa';
 import Container from '@/components/ui/Container';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { Link } from '@/i18n/navigation';
 import { MAIN_NAVIGATION } from '@/lib/constants/navigation';
+import { FooterScrollTop } from './FooterScrollTop';
 import JzMark from './JzMark';
 
 export default async function Footer() {
   const currentYear = new Date().getFullYear();
   const t = await getTranslations('Footer');
   const tNav = await getTranslations('Nav');
+  const exploreItems = MAIN_NAVIGATION.filter((item) => item.href !== '/contacto');
 
   return (
-    <footer
-      id="footer"
-      className="relative border-t bg-background/95 backdrop-blur-sm overflow-hidden print:hidden"
-    >
-      {/* Decorative gradient background */}
-      <div className="absolute inset-0 -z-10 opacity-40 dark:opacity-20">
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-tertiary/5 rounded-full blur-3xl" />
-      </div>
-
+    <footer id="footer" className="border-t bg-background print:hidden">
       <Container>
-        {/* Main Footer Content */}
-        <div className="py-12 relative z-10">
-          <div data-footer-grid="primary" className="grid grid-cols-1 gap-8 md:grid-cols-2">
-            {/* Brand & Contact Column */}
-            <div data-footer-column="brand" className="min-w-0 space-y-4">
-              <Link href="/" className="inline-flex min-h-11 min-w-11 items-center">
-                <JzMark className="text-3xl" />
+        <div className="py-10">
+          <div
+            data-footer-grid="primary"
+            className="grid grid-cols-1 gap-8 md:grid-cols-[1.5fr_1fr_1fr]"
+          >
+            {/* Brand Column */}
+            <div data-footer-column="brand" className="min-w-0 space-y-3">
+              <Link href="/" className="group inline-flex min-h-11 items-center gap-1">
+                <JzMark className="text-2xl" />
+                <span className="text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground">
+                  dev
+                </span>
               </Link>
-              <p className="text-sm text-muted-foreground leading-relaxed">{t('brand')}</p>
-              <div className="flex gap-2">
-                <ExternalLink
-                  href="https://github.com/JNZader"
-                  trackLabel="GitHub"
-                  className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-                  aria-label={t('githubAria')}
-                >
-                  <FaGithub className="h-5 w-5" />
-                </ExternalLink>
-                <ExternalLink
-                  href="https://www.linkedin.com/in/jnzader/"
-                  trackLabel="LinkedIn"
-                  className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-                  aria-label={t('linkedinAria')}
-                >
-                  <FaLinkedin className="h-5 w-5" />
-                </ExternalLink>
-              </div>
-              <Link
-                href="/contacto"
-                className="inline-flex min-h-11 min-w-11 items-center text-sm text-primary underline decoration-primary/40 underline-offset-2 transition-colors hover:text-primary-700 hover:decoration-primary-700 dark:hover:text-primary-600"
-              >
-                {t('contactLink')}
-              </Link>
+              <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{t('brand')}</p>
             </div>
 
-            {/* Navigation Column */}
+            {/* Explore Column */}
             <nav
               data-footer-column="navigation"
-              className="min-w-0 space-y-4 md:justify-self-end"
+              className="min-w-0 space-y-2.5"
               aria-label={t('navAria')}
             >
-              <p className="font-semibold">{t('navHeading')}</p>
-              <ul className="space-y-2">
-                {MAIN_NAVIGATION.map((item) => (
+              <p className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                {t('navHeading')}
+              </p>
+              <ul className="space-y-1 sm:space-y-0.5">
+                {exploreItems.map((item) => (
                   <li key={item.key}>
                     <Link
                       href={item.href}
-                      className="inline-flex min-h-11 min-w-11 items-center text-sm text-muted-foreground underline decoration-muted-foreground/40 underline-offset-2 transition-colors hover:text-foreground hover:decoration-foreground"
+                      className="inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground sm:min-h-8"
                     >
                       {tNav(item.key)}
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <Link
+                    href="/cv"
+                    className="inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground sm:min-h-8"
+                  >
+                    {t('cvLink')}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/newsletter"
+                    className="inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground sm:min-h-8"
+                  >
+                    {t('newsletterLink')}
+                  </Link>
+                </li>
               </ul>
             </nav>
+
+            {/* Connect Column */}
+            <div data-footer-column="connect" className="min-w-0 space-y-2.5">
+              <p className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                {t('connectHeading')}
+              </p>
+              <ul className="space-y-1 sm:space-y-0.5">
+                <li>
+                  <Link
+                    href="/contacto"
+                    className="inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground sm:min-h-8"
+                  >
+                    {t('contactLink')}
+                  </Link>
+                </li>
+                <li>
+                  <ExternalLink
+                    href="https://github.com/JNZader"
+                    trackLabel="GitHub"
+                    className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:min-h-8"
+                    aria-label={t('githubAria')}
+                  >
+                    <FaGithub className="size-4 shrink-0" aria-hidden="true" />
+                    <span>GitHub</span>
+                  </ExternalLink>
+                </li>
+                <li>
+                  <ExternalLink
+                    href="https://www.linkedin.com/in/jnzader/"
+                    trackLabel="LinkedIn"
+                    className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:min-h-8"
+                    aria-label={t('linkedinAria')}
+                  >
+                    <FaLinkedin className="size-4 shrink-0" aria-hidden="true" />
+                    <span>LinkedIn</span>
+                  </ExternalLink>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="py-6 border-t">
+        {/* Bottom Bar — clears floating Q&A pill on mobile (pb-24) and desktop (sm:pr-40) */}
+        <div className="border-t border-border/70 py-5 pb-24 sm:pb-5 sm:pr-40">
           <div
             data-footer-bottom-bar
-            className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4"
+            className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div
-              data-footer-bottom-group="copyright"
-              className="flex items-center gap-1 text-sm text-muted-foreground"
-            >
-              <span>
-                © {currentYear} Javier Zader. {t('madeWith')}
-              </span>
-              <Heart className="h-4 w-4 text-destructive fill-current" />
-              <span>{t('andMate')}</span>
+            <div data-footer-bottom-group="copyright" className="text-xs text-muted-foreground">
+              © {currentYear} Javier Zader · {t('location')}
             </div>
 
             <div
               data-footer-bottom-group="legal"
-              className="flex flex-wrap items-center justify-start gap-x-4"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2"
             >
               <Link
                 href="/privacy"
-                className="inline-flex min-h-11 min-w-11 items-center text-sm text-muted-foreground underline decoration-muted-foreground/40 underline-offset-2 transition-colors hover:text-foreground hover:decoration-foreground"
+                className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline sm:min-h-8"
               >
                 {t('privacy')}
               </Link>
               <Link
                 href="/data-request"
-                className="inline-flex min-h-11 min-w-11 items-center text-sm text-muted-foreground underline decoration-muted-foreground/40 underline-offset-2 transition-colors hover:text-foreground hover:decoration-foreground"
+                className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline sm:min-h-8"
               >
                 {t('gdpr')}
               </Link>
-              <span className="text-xs text-muted-foreground">{t('builtWith')}</span>
+              <FooterScrollTop label={t('backToTop')} />
             </div>
           </div>
         </div>
