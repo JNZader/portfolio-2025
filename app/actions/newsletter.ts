@@ -150,6 +150,49 @@ async function handleExistingSubscriber(
   return null;
 }
 
+async function cleanupPendingSubscriber(email: string): Promise<void> {
+  try {
+    await prisma.subscriber.deleteMany({
+      where: { email, status: 'PENDING' },
+    });
+  } catch (cleanupError) {
+    logger.warn('Failed to clean up pending subscriber after confirmation email failure', {
+      email,
+      error: cleanupError instanceof Error ? cleanupError.message : 'unknown error',
+    });
+  }
+}
+
+async function createPendingSubscriber(params: {
+  email: string;
+  confirmTokenDigest: string;
+  confirmTokenExp: Date;
+  ipAddress: string | null;
+  userAgent: string | null;
+}): Promise<'created' | 'conflict'> {
+  try {
+    await trackDatabaseQuery('subscriber.create', () =>
+      prisma.subscriber.create({
+        data: {
+          email: params.email,
+          status: 'PENDING',
+          confirmToken: params.confirmTokenDigest,
+          confirmTokenExp: params.confirmTokenExp,
+          unsubToken: nanoid(32),
+          ipAddress: params.ipAddress,
+          userAgent: params.userAgent,
+        },
+      })
+    );
+    return 'created';
+  } catch (createError) {
+    if ((createError as { code?: string })?.code === 'P2002') {
+      return 'conflict';
+    }
+    throw createError;
+  }
+}
+
 /**
  * Suscribir a newsletter (Step 1: Enviar email de confirmación)
  */
@@ -207,28 +250,17 @@ export async function subscribeToNewsletter(formData: FormData): Promise<Newslet
     // 5. Create new subscriber (store SHA-256 digest of confirmToken at rest)
     logger.info('Creating new newsletter subscriber', { email });
     const { token: rawConfirmToken, expiry: confirmTokenExp } = generateConfirmToken();
-    const unsubToken = nanoid(32);
+    const created = await createPendingSubscriber({
+      email,
+      confirmTokenDigest: hashToken(rawConfirmToken),
+      confirmTokenExp,
+      ipAddress,
+      userAgent,
+    });
 
-    try {
-      await trackDatabaseQuery('subscriber.create', () =>
-        prisma.subscriber.create({
-          data: {
-            email,
-            status: 'PENDING',
-            confirmToken: hashToken(rawConfirmToken),
-            confirmTokenExp,
-            unsubToken,
-            ipAddress,
-            userAgent,
-          },
-        })
-      );
-    } catch (createError) {
-      if ((createError as { code?: string })?.code === 'P2002') {
-        logger.info('Concurrent newsletter subscription race resolved idempotently', { email });
-        return { success: true, messageKey: GENERIC_SUBSCRIBE_MESSAGE_KEY };
-      }
-      throw createError;
+    if (created === 'conflict') {
+      logger.info('Concurrent newsletter subscription race resolved idempotently', { email });
+      return { success: true, messageKey: GENERIC_SUBSCRIBE_MESSAGE_KEY };
     }
 
     // 6. Send confirmation email with raw token
@@ -238,16 +270,7 @@ export async function subscribeToNewsletter(formData: FormData): Promise<Newslet
     }
 
     // Avoid leaving an unconfirmed PENDING row behind when the initial email fails.
-    try {
-      await prisma.subscriber.deleteMany({
-        where: { email, status: 'PENDING' },
-      });
-    } catch (cleanupError) {
-      logger.warn('Failed to clean up pending subscriber after confirmation email failure', {
-        email,
-        error: cleanupError instanceof Error ? cleanupError.message : 'unknown error',
-      });
-    }
+    await cleanupPendingSubscriber(email);
     return { success: false, errorKey: 'toastSendError' };
   } catch (error) {
     logger.error('Unexpected error in newsletter subscription', error as Error, {
