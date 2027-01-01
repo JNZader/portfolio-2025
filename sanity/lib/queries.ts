@@ -44,19 +44,6 @@ export const projectSummariesQuery = groq`
   }
 `;
 
-export const featuredProjectsQuery = groq`
-  *[_type == "project" && featured == true] | order(publishedAt desc) [0...3] {
-    _id,
-    title,
-    slug,
-    excerpt,
-    mainImage,
-    technologies,
-    demoUrl,
-    githubUrl
-  }
-`;
-
 export const projectBySlugQuery = groq`
   *[_type == "project" && slug.current == $slug][0] {
     _id,

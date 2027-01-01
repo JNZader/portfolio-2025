@@ -16,7 +16,7 @@ interface ProjectsClientProps {
   projects: ProjectSummary[];
 }
 
-const PROJECT_SOURCES: readonly ProjectSource[] = ['all', 'sanity', 'github'];
+const PROJECT_SOURCES = new Set<ProjectSource>(['all', 'sanity', 'github']);
 
 /**
  * Composition root: state + URL sync + the always-visible filter layout
@@ -34,7 +34,7 @@ export default function ProjectsClient({ projects }: Readonly<ProjectsClientProp
   // state and the radiogroup stays keyboard-reachable (roving tabindex).
   const rawSource = searchParams.get('source') as ProjectSource | null;
   const initialSource: ProjectSource =
-    rawSource && PROJECT_SOURCES.includes(rawSource) ? rawSource : 'all';
+    rawSource && PROJECT_SOURCES.has(rawSource) ? rawSource : 'all';
 
   // Estado para búsqueda y filtros
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') ?? '');

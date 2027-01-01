@@ -7,6 +7,7 @@ the other labels. There is no teacher model in the score.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -19,11 +20,44 @@ Label = Literal["faithful", "partial", "invented", "refusal-correct", "refusal-w
 GREETING_TOKENS = {"hola", "hello", "hi", "hey", "buenas"}
 
 
+_LINK_BOUNDARY = re.compile(r"[A-Za-z0-9/_#?=&.-]")
+_BLOCKED_SCHEME = re.compile(r"^(?:javascript|data|vbscript):", re.IGNORECASE)
+_HTTP_SCHEME = re.compile(r"^https?://", re.IGNORECASE)
+
+
 @dataclass(frozen=True)
 class Score:
     label: Label
     matched_facts: int
     fact_count: int
+
+
+def _compact_href(href: str) -> str:
+    return "".join(ch for ch in href if ord(ch) > 31 and ord(ch) != 127 and not ch.isspace())
+
+
+def _is_navigable_href(href: str) -> bool:
+    compact = _compact_href(href)
+    if not compact or _BLOCKED_SCHEME.match(compact):
+        return False
+    if compact.startswith("/") and not compact.startswith("//"):
+        return True
+    return bool(_HTTP_SCHEME.match(compact))
+
+
+def _bounded_includes(blob: str, needle: str) -> bool:
+    if not needle:
+        return False
+    start = 0
+    while start < len(blob):
+        at = blob.find(needle, start)
+        if at < 0:
+            return False
+        end = at + len(needle)
+        if end >= len(blob) or not _LINK_BOUNDARY.match(blob[end]):
+            return True
+        start = at + 1
+    return False
 
 
 def _link_sub(answer: str) -> tuple[str, list[str]]:
@@ -42,6 +76,8 @@ def _link_sub(answer: str) -> tuple[str, list[str]]:
 def _grounded(href: str, chunks: list[dict[str, Any]]) -> bool:
     raw = href.strip()
     norm = raw[:-1] if len(raw) > 1 and raw.endswith("/") else raw
+    if not _is_navigable_href(norm):
+        return False
     for chunk in chunks:
         target = str(chunk.get("href") or "")
         target_norm = target[:-1] if len(target) > 1 and target.endswith("/") else target
@@ -55,7 +91,7 @@ def _grounded(href: str, chunks: list[dict[str, Any]]) -> bool:
                 str(chunk.get("heading") or ""),
             ]
         )
-        if raw and (raw in blob or norm in blob):
+        if _bounded_includes(blob, raw) or _bounded_includes(blob, norm):
             return True
     return False
 
@@ -112,5 +148,7 @@ def score_answer(
         return Score(label, 0, 0)
 
     matched, total = fact_overlap(answer, key_facts)
+    if total == 0:
+        return Score("partial", 0, 0)
     label = "faithful" if matched == total else "partial"
     return Score(label, matched, total)

@@ -37,7 +37,7 @@ LORA_RANK = 16
 MAX_SEQ_LENGTH = 2048
 EPOCHS = 3
 MIN_USEFUL = 8
-FIXED_TOTAL = 12
+FIXED_TOTAL = 14
 
 # LiquidONNX commit whose `lfm2-export` still writes a Transformers.js graph
 # (past_conv / past_key_values, GatherBlockQuantized, symmetric MatMulNBits,

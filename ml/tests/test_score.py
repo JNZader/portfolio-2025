@@ -73,3 +73,40 @@ def test_greeting_sentinel_is_faithful_and_a_bare_url_is_not():
         key_facts=[],
     )
     assert invented.label == "invented"
+
+
+def test_prefix_of_source_url_and_blocked_schemes_count_as_invented():
+    repo_chunk = {
+        **CHUNK,
+        "text": "Ver https://github.com/JNZader/portfolio-2025 para más detalles.",
+    }
+    prefix = score_answer(
+        expect="answer",
+        answer="OpenAPI [git](https://github.com) y [user](https://github.com/JNZader).",
+        chunks=[repo_chunk],
+        key_facts=["OpenAPI"],
+    )
+    assert prefix.label == "invented"
+
+    for dangerous in (
+        "[x](javascript:alert(1))",
+        "[x](vbscript:msgbox(1))",
+        "[x](//evil.example/a)",
+    ):
+        res = score_answer(
+            expect="answer",
+            answer=f"OpenAPI {dangerous}",
+            chunks=[repo_chunk],
+            key_facts=["OpenAPI"],
+        )
+        assert res.label == "invented"
+
+
+def test_empty_key_facts_does_not_auto_pass_as_faithful():
+    scored = score_answer(
+        expect="answer",
+        answer="Generación de código.",
+        chunks=[CHUNK],
+        key_facts=[],
+    )
+    assert scored.label == "partial"

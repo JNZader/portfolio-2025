@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from portfolio_ft.config import FIXED_TOTAL
 from portfolio_ft.textutil import chunk_digest, normalize
 
 FIXED_PATH = Path(__file__).with_name("fixed_questions.json")
@@ -18,8 +19,8 @@ AUTO_CAP = 24
 def load_fixed_questions(path: Path | None = None) -> list[dict[str, Any]]:
     source = path or FIXED_PATH
     payload = json.loads(source.read_text(encoding="utf-8"))
-    if not isinstance(payload, list) or len(payload) != 12:
-        raise ValueError(f"{source} must contain 12 questions")
+    if not isinstance(payload, list) or len(payload) != FIXED_TOTAL:
+        raise ValueError(f"{source} must contain {FIXED_TOTAL} questions")
     return payload
 
 

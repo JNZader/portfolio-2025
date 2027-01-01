@@ -68,7 +68,7 @@ export function PostCard({ post, priority = false }: Readonly<PostCardProps>) {
               fill
               className="object-cover transition-all duration-500 group-hover:scale-110 group-hover:brightness-110"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              priority={priority}
+              preload={priority}
               placeholder={blurUrl ? 'blur' : 'empty'}
               blurDataURL={blurUrl}
             />

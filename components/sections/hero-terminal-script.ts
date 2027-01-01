@@ -9,16 +9,15 @@ export type Step =
   | { kind: 'res'; text: string } // HTTP status line
   | { kind: 'json'; text: string }; // response body line
 
-// The real Spring Boot startup banner (exact ASCII; one backslash per `\\`).
-const BANNER: Step[] = [
-  '  .   ____          _            __ _ _',
-  " /\\ / ___'_ __ _ _(_)_ __  __ _ \\ \\ \\ \\",
-  "( ( )\\___ | '_ | '_| | '_ \\/ _` | \\ \\ \\ \\",
-  ' \\/  ___)| |_)| | | | | || (_| |  ) ) ) )',
-  "  '  |____| .__|_| |_|_| |_\\__, | / / / /",
-  ' =========|_|==============|___/=/_/_/_/',
-  ' :: Spring Boot ::                (v4.0.0)',
-].map((text) => ({ kind: 'banner' as const, text }));
+const BANNER: Step[] = String.raw`  .   ____          _            __ _ _
+ /\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _${'`'} | \ \ \ \
+ \/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v4.0.0)`
+  .split('\n')
+  .map((text) => ({ kind: 'banner' as const, text }));
 
 // Real ecommerce schema tables (examples/ecommerce-schema.sql).
 const ENTITIES = [
@@ -97,7 +96,7 @@ const CONTENT_ITEM: Step[] = [
 
 // Three real acts: generate -> boot -> live request. Every line was verified
 // end-to-end against the 14-table ecommerce schema.
-export const SCRIPT: Step[] = [
+const RAW_SCRIPT: Step[] = [
   // Act 1 — generate
   { kind: 'cmd', text: '$ apigen generate --from sql -i ecommerce.sql -l java-spring' },
   { kind: 'dim', text: 'Parsing ecommerce.sql … 14 tables, 0 errors' },
@@ -315,3 +314,10 @@ export const SCRIPT: Step[] = [
   { kind: 'json', text: '  "message": "Entity not found with ID: 9999"' },
   { kind: 'json', text: '}' },
 ];
+
+export type KeyedStep = Step & { key: string };
+
+export const SCRIPT: KeyedStep[] = RAW_SCRIPT.map((step, index) => ({
+  ...step,
+  key: `${step.kind}-${index}`,
+}));

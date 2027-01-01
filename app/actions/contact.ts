@@ -89,9 +89,8 @@ export async function sendContactEmail(formData: FormData): Promise<ContactActio
     const reasonLabel = CONTACT_REASONS[data.reason];
     const timelineLabel = data.timeline ? CONTACT_TIMELINES[data.timeline] : undefined;
     const safeCompany = sanitizedData.company?.replaceAll(/[\r\n]+/g, ' ').trim();
-    const emailSubject = `[${reasonLabel}]${
-      safeCompany ? ` · ${safeCompany}` : ''
-    }${timelineLabel ? ` · ${timelineLabel}` : ''}`.replaceAll(/[\r\n]+/g, ' ');
+    const subjectParts = [`[${reasonLabel}]`, safeCompany, timelineLabel].filter(Boolean);
+    const emailSubject = subjectParts.join(' · ').replaceAll(/[\r\n]+/g, ' ');
 
     // 6. Rate limiting — se ejecuta ANTES del lookup DNS/MX para que la
     // resolución (validateEmail, salida de red costosa) quede protegida por el
