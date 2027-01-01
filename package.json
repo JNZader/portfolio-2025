@@ -160,33 +160,30 @@
         "uuid": "^11.1.1"
       }
     },
-    "glob": "^11.0.0",
+    "glob": "^15.0.21",
     "c12": "^3.3.2",
-    "qs": "6.16.0",
+    "qs": "^6.16.3",
     "tmp": "^0.2.4",
-    "minimatch": "^10.0.0",
+    "minimatch": "^11.0.33",
     "serialize-javascript": "^7.0.4",
     "hono": "^4.12.5",
     "@hono/node-server": "^2.0.5",
-    "tar": "8.1.9",
+    "tar": "^8.2.4",
     "postcss": "^8.5.10",
     "@vercel/frameworks": {
-      "js-yaml": "3.15.2",
+      "js-yaml": "3.15.3",
       "smol-toml": "^1.6.1"
     },
-    "@lhci/utils": {
-      "js-yaml": "3.15.2"
-    },
     "prisma": {
-      "mysql2": "3.24.4"
+      "mysql2": "^3.27.0"
     },
     "@sanity/runtime-cli": {
       "adm-zip": "^0.6.0"
     },
-    "undici": "7.30.0",
+    "undici": "^7.30.5",
     "@module-federation/dts-plugin": {
       "adm-zip": "^0.6.0",
-      "undici": "7.30.0"
+      "undici": "^7.30.5"
     },
     "@prisma/config": {
       "deepmerge-ts": "8.0.2"
@@ -197,6 +194,10 @@
     },
     "cross-spawn": "^7.1.2",
     "dompurify": "^3.5.1",
+    "domutils": "^4.1.2",
+    "css-what": "^8.1.0",
+    "parse5": "^8.1.1",
+    "ws": "^8.23.4",
     "ajv": {
       "fast-uri": "^3.1.4"
     },
@@ -211,7 +212,7 @@
       "sharp": "^0.35.0"
     },
     "webpack-bundle-analyzer": {
-      "ws": "7.5.15"
+      "ws": "7.5.16"
     }
   }
 }
