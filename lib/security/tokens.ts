@@ -45,7 +45,7 @@ export function buildUnsubscribeToken(subscriberId: string, unsubSecret: string)
  */
 export function parseUnsubscribeToken(token: string): { subscriberId: string; mac: string } | null {
   const dotIndex = token.indexOf('.');
-  if (dotIndex <= 0 || dotIndex === token.length - 1 || token.indexOf('.', dotIndex + 1) !== -1) {
+  if (dotIndex <= 0 || dotIndex === token.length - 1 || token.includes('.', dotIndex + 1)) {
     return null;
   }
 

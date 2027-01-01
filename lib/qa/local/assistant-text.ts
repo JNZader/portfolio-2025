@@ -36,6 +36,35 @@ export function stripThinking(text: string): string {
     .trim();
 }
 
+function visiblePrefix(input: string, finalize: boolean): string {
+  let clean = '';
+  let cursor = 0;
+  const lower = input.toLowerCase();
+
+  while (cursor < input.length) {
+    const openIdx = lower.indexOf('<think>', cursor);
+    if (openIdx === -1) {
+      const tail = input.slice(cursor);
+      const partialIdx = finalize ? -1 : tail.lastIndexOf('<');
+      if (partialIdx !== -1 && '<think>'.startsWith(tail.slice(partialIdx).toLowerCase())) {
+        clean += tail.slice(0, partialIdx);
+      } else {
+        clean += tail;
+      }
+      break;
+    }
+
+    clean += input.slice(cursor, openIdx);
+    const closeIdx = lower.indexOf('</think>', openIdx + 7);
+    if (closeIdx === -1) {
+      break;
+    }
+    cursor = closeIdx + 8;
+  }
+
+  return clean;
+}
+
 /**
  * Stateful incremental filter that suppresses `<think>...</think>` blocks and
  * partial opening tag prefixes during streaming so reasoning text never flickers.
@@ -43,35 +72,6 @@ export function stripThinking(text: string): string {
 export function createThinkStreamFilter() {
   let raw = '';
   let emittedLength = 0;
-
-  function visiblePrefix(input: string, finalize: boolean): string {
-    let clean = '';
-    let cursor = 0;
-    const lower = input.toLowerCase();
-
-    while (cursor < input.length) {
-      const openIdx = lower.indexOf('<think>', cursor);
-      if (openIdx === -1) {
-        const tail = input.slice(cursor);
-        const partialIdx = finalize ? -1 : tail.lastIndexOf('<');
-        if (partialIdx !== -1 && '<think>'.startsWith(tail.slice(partialIdx).toLowerCase())) {
-          clean += tail.slice(0, partialIdx);
-        } else {
-          clean += tail;
-        }
-        break;
-      }
-
-      clean += input.slice(cursor, openIdx);
-      const closeIdx = lower.indexOf('</think>', openIdx + 7);
-      if (closeIdx === -1) {
-        break;
-      }
-      cursor = closeIdx + 8;
-    }
-
-    return clean;
-  }
 
   return {
     push(chunk: string): string {

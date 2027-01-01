@@ -4,7 +4,7 @@ const SENSITIVE_SNAKE = /(^|_)(authorization|cookie|email|ip|password|secret|tok
 const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
 const IPV6 = /\b(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{0,4}\b/gi;
-const BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
+const BEARER = /\bBearer\s+[a-z0-9._~+/=-]+/gi;
 const TOKEN_QUERY = /([?&](?:token|code)=)[^&\s]+/gi;
 
 function redactString(value: string): string {

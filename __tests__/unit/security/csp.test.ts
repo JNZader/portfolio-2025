@@ -36,6 +36,20 @@ describe('content security policy', () => {
     );
   });
 
+  it('restricts vercel.live feedback script to non-production or Vercel previews', () => {
+    const prodScript = directive(
+      buildContentSecurityPolicy({ NODE_ENV: 'production', VERCEL_ENV: 'production' }),
+      'script-src'
+    );
+    const previewScript = directive(
+      buildContentSecurityPolicy({ NODE_ENV: 'production', VERCEL_ENV: 'preview' }),
+      'script-src'
+    );
+
+    expect(prodScript).not.toContain('https://vercel.live');
+    expect(previewScript).toContain('https://vercel.live');
+  });
+
   it('does not add COOP or COEP headers', () => {
     const source = readFileSync('next.config.ts', 'utf8');
 

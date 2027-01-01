@@ -235,34 +235,21 @@ describe('retrieval battery on the real published snapshot', () => {
     expect(retrieved.length).toBeGreaterThan(0);
   });
 
-  it('matches singular corpus wording from a plural question', () => {
-    const retrieved = retrievePublishedChunks('¿qué proyectos hiciste?', snapshot.es, QA_LOCALE.ES);
-
-    expect(retrieved.length).toBeGreaterThan(0);
-  });
-
-  it('keeps vowel-final plurals on the same stem as their singular (pipelines/pipeline)', () => {
-    const retrieved = retrievePublishedChunks(
+  it.each([
+    ['singular corpus wording from a plural question', '¿qué proyectos hiciste?', 'es'],
+    [
+      'vowel-final plurals on the same stem as their singular (pipelines/pipeline)',
       '¿qué pipelines procesan datos?',
-      snapshot.es,
-      QA_LOCALE.ES
-    );
-
-    expect(retrieved.length).toBeGreaterThan(0);
-  });
-
-  it('matches English service/services on the same stem', () => {
+      'es',
+    ],
+    ['English service/services on the same stem', 'Which services does the platform include?', 'en'],
+    ['tecnología wording from a stack question via synonyms', '¿qué stack usaste?', 'es'],
+  ] as const)('matches %s', (_case, query, locale) => {
     const retrieved = retrievePublishedChunks(
-      'Which services does the platform include?',
-      snapshot.en,
-      QA_LOCALE.EN
+      query,
+      locale === 'en' ? snapshot.en : snapshot.es,
+      locale === 'en' ? QA_LOCALE.EN : QA_LOCALE.ES
     );
-
-    expect(retrieved.length).toBeGreaterThan(0);
-  });
-
-  it('matches tecnología wording from a stack question via synonyms', () => {
-    const retrieved = retrievePublishedChunks('¿qué stack usaste?', snapshot.es, QA_LOCALE.ES);
 
     expect(retrieved.length).toBeGreaterThan(0);
   });

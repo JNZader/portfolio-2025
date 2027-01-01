@@ -1,6 +1,7 @@
 import { Mail } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import type { ReactNode } from 'react';
 import { PageTransition } from '@/components/page-transition';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { DownloadCVButton } from '@/components/ui/DownloadCVButton';
@@ -10,6 +11,22 @@ import { Link } from '@/i18n/navigation';
 import { localeAlternates } from '@/lib/seo/alternates';
 import { generateResumePersonSchema } from '@/lib/seo/schema';
 import type { ResumeDataRaw } from '@/lib/types/resume';
+
+function renderEsPdfLink(chunks: ReactNode) {
+  return (
+    <a href="/api/resume" className="text-primary underline" download>
+      {chunks}
+    </a>
+  );
+}
+
+function renderEnPdfLink(chunks: ReactNode) {
+  return (
+    <a href="/api/resume?locale=en" className="text-primary underline" download>
+      {chunks}
+    </a>
+  );
+}
 
 /**
  * Obtiene la data del CV según el locale.
@@ -64,7 +81,6 @@ export default async function CvPage({
   const t = await getTranslations('Cv');
   const data = await getResumeData(locale);
   const schema = generateResumePersonSchema(data, locale);
-  const pdfHref = locale === 'en' ? '/api/resume?locale=en' : '/api/resume';
 
   return (
     <PageTransition>
@@ -92,11 +108,7 @@ export default async function CvPage({
 
           <p className="mt-4 text-sm text-muted-foreground print:hidden">
             {t.rich('webVersion', {
-              pdf: (chunks) => (
-                <a href={pdfHref} className="text-primary underline" download>
-                  {chunks}
-                </a>
-              ),
+              pdf: locale === 'en' ? renderEnPdfLink : renderEsPdfLink,
             })}
           </p>
         </header>

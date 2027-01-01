@@ -52,7 +52,7 @@ describe('MarkdownContent', () => {
 
       // List items render
       const listItems = container.querySelectorAll('li');
-      expect(listItems.length).toBe(2);
+      expect(listItems).toHaveLength(2);
       expect(listItems[0].textContent).toContain('primer item');
       expect(listItems[1].textContent).toContain('segundo item');
 

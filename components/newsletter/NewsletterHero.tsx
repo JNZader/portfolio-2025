@@ -15,6 +15,15 @@ interface NewsletterCardProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
+function resolveSubmitLabel(
+  status: string,
+  t: ReturnType<typeof useTranslations<'Newsletter'>>
+): string {
+  if (status === 'loading') return t('subscribing');
+  if (status === 'success') return t('subscribed');
+  return t('subscribe');
+}
+
 function NewsletterCard({ className, size = 'lg' }: Readonly<NewsletterCardProps>) {
   const t = useTranslations('Newsletter');
   const { status, subscribe } = useNewsletterSubscription();
@@ -96,11 +105,7 @@ function NewsletterCard({ className, size = 'lg' }: Readonly<NewsletterCardProps
         >
           {status === 'loading' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {status === 'success' && <CheckCircle className="mr-2 h-4 w-4" />}
-          {status === 'loading'
-            ? t('subscribing')
-            : status === 'success'
-              ? t('subscribed')
-              : t('subscribe')}
+          {resolveSubmitLabel(status, t)}
         </Button>
       </form>
 

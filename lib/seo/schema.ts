@@ -1,6 +1,6 @@
 import type { BlogPosting, BreadcrumbList, Person, WebSite, WithContext } from 'schema-dts';
 import { SITE_URL } from '@/lib/config/site-config';
-import { localizedUrl } from '@/lib/seo/locale-url';
+import { localizedPath, localizedUrl } from '@/lib/seo/locale-url';
 import type { ResumeDataRaw } from '@/lib/types/resume';
 
 const PERSON_DESCRIPTION_ES =
@@ -173,7 +173,7 @@ export function generateBreadcrumbSchema(
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: items.map((item, index) => {
-      const path = locale === 'en' ? (item.url === '/' ? '/en' : `/en${item.url}`) : item.url;
+      const path = localizedPath(item.url, locale);
       return {
         '@type': 'ListItem',
         position: index + 1,

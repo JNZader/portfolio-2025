@@ -82,6 +82,16 @@ function checkNewPage(ctx: PDFContext, requiredSpace = 20): void {
   }
 }
 
+function resolvePdfFontStyle(
+  weight: 'normal' | 'bold',
+  style: 'normal' | 'italic'
+): 'normal' | 'bold' | 'italic' | 'bolditalic' {
+  if (weight === 'bold') {
+    return style === 'italic' ? 'bolditalic' : 'bold';
+  }
+  return style === 'italic' ? 'italic' : 'normal';
+}
+
 function setText(
   ctx: PDFContext,
   size: number,
@@ -92,14 +102,7 @@ function setText(
   ctx.doc.setFontSize(size);
   ctx.doc.setTextColor(...color);
   // jsPDF font setter accepts: normal | bold | italic | bolditalic
-  const fontStyle =
-    weight === 'bold'
-      ? style === 'italic'
-        ? 'bolditalic'
-        : 'bold'
-      : style === 'italic'
-        ? 'italic'
-        : 'normal';
+  const fontStyle = resolvePdfFontStyle(weight, style);
   ctx.doc.setFont('helvetica', fontStyle);
 }
 

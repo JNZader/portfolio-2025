@@ -101,6 +101,92 @@ export async function sendTestNewsletter(formData: FormData): Promise<BroadcastR
 const PAGE_SIZE = 100;
 const BATCH_SIZE = 3;
 
+interface BroadcastSubscriber {
+  id: string;
+  email: string;
+  unsubToken: string;
+}
+
+async function sendBroadcastChunk(
+  chunk: readonly BroadcastSubscriber[],
+  params: { subject: string; content: string; campaignKey: string; siteUrl: string }
+): Promise<{ sentCount: number; failedEmails: string[] }> {
+  const results = await Promise.allSettled(
+    chunk.map((sub) => {
+      const unsubscribeToken = buildUnsubscribeToken(sub.id, sub.unsubToken);
+      return resend.emails.send(
+        {
+          from: emailConfig.from,
+          to: sub.email,
+          subject: params.subject,
+          react: NewsletterTemplate({
+            subject: params.subject,
+            content: params.content,
+            unsubscribeUrl: `${params.siteUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`,
+          }),
+        },
+        { idempotencyKey: `broadcast-${params.campaignKey}-${sub.id}` }
+      );
+    })
+  );
+
+  let sentCount = 0;
+  const failedEmails: string[] = [];
+
+  for (let j = 0; j < results.length; j++) {
+    const result = results[j];
+    const recipient = chunk[j];
+    if (result.status === 'fulfilled' && !result.value.error) {
+      sentCount += 1;
+      continue;
+    }
+    failedEmails.push(recipient.email);
+    const err =
+      result.status === 'fulfilled' ? (result.value.error as Error) : (result.reason as Error);
+    logger.error(`Failed to send newsletter to ${recipient.email}`, err);
+  }
+
+  return { sentCount, failedEmails };
+}
+
+function formatBroadcastOutcome(
+  totalCount: number,
+  sentCount: number,
+  failedEmails: string[]
+): BroadcastResult {
+  if (totalCount === 0) {
+    return { success: false, error: 'No active marketing subscribers found' };
+  }
+  if (sentCount === 0) {
+    return {
+      success: false,
+      count: 0,
+      total: totalCount,
+      failedCount: failedEmails.length,
+      failedEmails,
+      error: `No se pudo enviar el broadcast (0/${totalCount} enviados)`,
+    };
+  }
+  if (failedEmails.length > 0) {
+    return {
+      success: false,
+      partial: true,
+      count: sentCount,
+      total: totalCount,
+      failedCount: failedEmails.length,
+      failedEmails,
+      error: `Envío parcial: ${sentCount}/${totalCount} enviados, ${failedEmails.length} fallaron`,
+    };
+  }
+  return {
+    success: true,
+    count: sentCount,
+    total: totalCount,
+    failedCount: 0,
+    message: `Newsletter sent successfully to ${sentCount} subscribers`,
+  };
+}
+
 /**
  * Enviar broadcast paginado por cursor con idempotencyKey a suscriptores activos con allowMarketing
  */
@@ -135,58 +221,23 @@ export async function sendNewsletterBroadcast(formData: FormData): Promise<Broad
         ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
       });
 
-      if (page.length === 0) {
-        break;
-      }
+      if (page.length === 0) break;
 
       totalCount += page.length;
       cursorId = page.at(-1)?.id;
 
       for (let i = 0; i < page.length; i += BATCH_SIZE) {
-        const chunk = page.slice(i, i + BATCH_SIZE);
-
-        const results = await Promise.allSettled(
-          chunk.map((sub) => {
-            const unsubscribeToken = buildUnsubscribeToken(sub.id, sub.unsubToken);
-            return resend.emails.send(
-              {
-                from: emailConfig.from,
-                to: sub.email,
-                subject,
-                react: NewsletterTemplate({
-                  subject,
-                  content,
-                  unsubscribeUrl: `${siteUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`,
-                }),
-              },
-              { idempotencyKey: `broadcast-${campaignKey}-${sub.id}` }
-            );
-          })
-        );
-
-        for (let j = 0; j < results.length; j++) {
-          const result = results[j];
-          const recipient = chunk[j];
-          if (result.status === 'fulfilled' && !result.value.error) {
-            sentCount++;
-          } else {
-            failedEmails.push(recipient.email);
-            const err =
-              result.status === 'fulfilled'
-                ? (result.value.error as Error)
-                : (result.reason as Error);
-            logger.error(`Failed to send newsletter to ${recipient.email}`, err);
-          }
-        }
+        const chunkOutcome = await sendBroadcastChunk(page.slice(i, i + BATCH_SIZE), {
+          subject,
+          content,
+          campaignKey,
+          siteUrl,
+        });
+        sentCount += chunkOutcome.sentCount;
+        failedEmails.push(...chunkOutcome.failedEmails);
       }
 
-      if (page.length < PAGE_SIZE) {
-        break;
-      }
-    }
-
-    if (totalCount === 0) {
-      return { success: false, error: 'No active marketing subscribers found' };
+      if (page.length < PAGE_SIZE) break;
     }
 
     logger.info(`Newsletter broadcast completed. Sent: ${sentCount}/${totalCount}`, {
@@ -194,36 +245,7 @@ export async function sendNewsletterBroadcast(formData: FormData): Promise<Broad
       failedCount: failedEmails.length,
     });
 
-    if (sentCount === 0) {
-      return {
-        success: false,
-        count: 0,
-        total: totalCount,
-        failedCount: failedEmails.length,
-        failedEmails,
-        error: `No se pudo enviar el broadcast (0/${totalCount} enviados)`,
-      };
-    }
-
-    if (failedEmails.length > 0) {
-      return {
-        success: false,
-        partial: true,
-        count: sentCount,
-        total: totalCount,
-        failedCount: failedEmails.length,
-        failedEmails,
-        error: `Envío parcial: ${sentCount}/${totalCount} enviados, ${failedEmails.length} fallaron`,
-      };
-    }
-
-    return {
-      success: true,
-      count: sentCount,
-      total: totalCount,
-      failedCount: 0,
-      message: `Newsletter sent successfully to ${sentCount} subscribers`,
-    };
+    return formatBroadcastOutcome(totalCount, sentCount, failedEmails);
   } catch (error) {
     logger.error('Error in sendNewsletterBroadcast', error as Error);
     return { success: false, error: 'Unauthorized or unexpected error' };

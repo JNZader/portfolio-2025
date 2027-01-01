@@ -62,7 +62,7 @@ export interface SanityResumeData {
   personalInfo: ResumeDataRaw['personalInfo'];
   summary: string;
   experience: ResumeDataRaw['experience'];
-  projects?: ResumeDataRaw['projects'];
+  projects?: NonNullable<ResumeDataRaw['projects']>;
   education: ResumeDataRaw['education'];
   skills: Array<{ category: string; items: string[] }>;
   softSkills?: string[];

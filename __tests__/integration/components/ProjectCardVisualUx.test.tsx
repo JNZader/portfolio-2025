@@ -46,7 +46,7 @@ describe('project card visual UX', () => {
     const detail = screen.getByRole('link', { name: /ver detalles/i });
     expect(detail).toHaveAttribute('href', '/proyectos/api-platform');
     expect(detail.closest('h3')).toBeNull();
-    expect(container.querySelectorAll('h3 a').length).toBe(1);
+    expect(container.querySelectorAll('h3 a')).toHaveLength(1);
   });
 
   it('renders the translated private case study badge when flagged', () => {
