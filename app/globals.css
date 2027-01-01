@@ -193,6 +193,12 @@
     font-family: var(--font-mono);
   }
 
+  p,
+  li,
+  blockquote {
+    text-wrap: pretty;
+  }
+
   html {
     scroll-behavior: smooth;
   }
@@ -663,21 +669,29 @@
   }
 }
 
-/* Scroll cue: gentle bounce on the hero "Explorar" chevron. */
-@keyframes scrollCueBounce {
-  0%,
-  100% {
+/* Scroll cue: subtle vertical drift on the hero "Explorar" chevron. */
+@keyframes scrollCueDrift {
+  from {
     transform: translateY(0);
+    opacity: 0.75;
   }
-  50% {
-    transform: translateY(6px);
+  to {
+    transform: translateY(4px);
+    opacity: 1;
   }
 }
 
 @layer utilities {
   .animate-scroll-cue {
-    animation: scrollCueBounce 1.8s ease-in-out infinite;
+    animation: scrollCueDrift 2.2s var(--ease-out) infinite alternate;
   }
+}
+
+/* Give Mermaid edge label boxes breathing room so labels never touch borders */
+.mermaid-container .edgeLabel .labelBkg,
+[id^='mermaid'] .edgeLabel .labelBkg {
+  padding: 2px 8px;
+  border-radius: 4px;
 }
 
 /*

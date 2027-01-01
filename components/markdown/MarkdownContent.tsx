@@ -213,7 +213,7 @@ function createMarkdownComponents(
 
     // Blockquotes
     blockquote: ({ children }) => (
-      <blockquote className="border-l-4 border-primary/40 pl-4 py-2 my-6 bg-primary/5 rounded-r-lg">
+      <blockquote className="my-6 rounded-lg border border-border bg-card/60 px-4 py-3">
         <div className="flex items-start gap-2">
           <Info className="w-4 h-4 text-primary mt-1 flex-shrink-0" />
           <div className="flex-1 text-muted-foreground italic">{children}</div>

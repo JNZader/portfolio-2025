@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MarkdownContent } from '@/components/markdown/MarkdownContent';
@@ -185,6 +187,24 @@ describe('MarkdownContent', () => {
       expect(container.querySelector('img')?.getAttribute('src')).toBe(
         'https://raw.githubusercontent.com/foo/bar/dev/path/img.png'
       );
+    });
+  });
+
+  describe('visual polish contracts', () => {
+    it('renders blockquotes with a full semantic border rather than a one-sided accent bar', () => {
+      const { container } = render(<MarkdownContent content={'> Nota técnica de arquitectura'} />);
+      const blockquote = container.querySelector('blockquote');
+      expect(blockquote).not.toBeNull();
+      expect(blockquote).toHaveClass('border', 'border-border', 'bg-card/60');
+      expect(blockquote).not.toHaveClass('border-l-4');
+    });
+
+    it('enables text-wrap pretty, Mermaid edge label padding, and non-bouncing scroll cue in globals.css', () => {
+      const css = readFileSync(resolve(process.cwd(), 'app/globals.css'), 'utf8');
+      expect(css).toContain('text-wrap: pretty');
+      expect(css).toContain('.mermaid-container .edgeLabel .labelBkg');
+      expect(css).toContain('scrollCueDrift');
+      expect(css).not.toContain('scrollCueBounce');
     });
   });
 });

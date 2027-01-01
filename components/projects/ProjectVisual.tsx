@@ -16,15 +16,23 @@ function projectInitials(title: string): string {
     .join('');
 }
 
+const SURFACE_BY_VARIANT: Record<number, string> = {
+  0: 'bg-card bg-pattern-dots',
+  1: 'bg-muted/60 bg-pattern-grid',
+  2: 'bg-gradient-to-br from-primary/10 via-background to-background',
+  3: 'bg-card bg-pattern-grid',
+};
+
 export function ProjectVisual({ project }: Readonly<{ project: Project }>) {
   const variant = visualVariant(project);
+  const surfaceClass = SURFACE_BY_VARIANT[variant] ?? 'bg-card';
   const technologies = Array.from(
     new Set(project.tech.length > 0 ? project.tech.slice(0, 3) : [projectInitials(project.title)])
   );
 
   return (
     <div
-      className="relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br from-primary/15 via-background to-tertiary/15 p-5"
+      className={`relative flex h-full w-full items-center justify-center overflow-hidden p-5 ${surfaceClass}`}
       data-project-visual={variant}
       data-testid="project-visual-fallback"
       aria-hidden="true"
