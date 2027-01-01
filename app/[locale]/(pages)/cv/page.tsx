@@ -104,7 +104,9 @@ export default async function CvPage({
         {/* Resumen */}
         <section className="mb-10">
           <SectionTitle>{t('sectionSummary')}</SectionTitle>
-          <p className="leading-relaxed text-muted-foreground print:text-black">{data.summary}</p>
+          <p className="max-w-[68ch] leading-relaxed text-muted-foreground print:max-w-none print:text-black">
+            {data.summary}
+          </p>
         </section>
 
         {/* Experiencia */}
@@ -124,7 +126,7 @@ export default async function CvPage({
                     {job.company} · {job.location}
                   </p>
                   {job.highlights.length > 0 && (
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground print:text-black">
+                    <ul className="mt-2 max-w-[68ch] list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground print:max-w-none print:text-black">
                       {job.highlights.map((h) => (
                         <li key={h}>{h}</li>
                       ))}
@@ -144,11 +146,11 @@ export default async function CvPage({
               {data.projects.map((project) => (
                 <article key={project.name}>
                   <h3 className="text-display text-primary print:text-black">{project.name}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground print:text-black">
+                  <p className="mt-1 max-w-[68ch] text-sm leading-relaxed text-muted-foreground print:max-w-none print:text-black">
                     {project.description}
                   </p>
                   {project.highlights.length > 0 && (
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground print:text-black">
+                    <ul className="mt-2 max-w-[68ch] list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground print:max-w-none print:text-black">
                       {project.highlights.map((h) => (
                         <li key={h}>{h}</li>
                       ))}
@@ -178,7 +180,7 @@ export default async function CvPage({
                     {edu.location ? ` · ${edu.location}` : ''}
                   </p>
                   {edu.details && edu.details.length > 0 && (
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground print:text-black">
+                    <ul className="mt-2 max-w-[68ch] list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground print:max-w-none print:text-black">
                       {edu.details.map((d) => (
                         <li key={d}>{d}</li>
                       ))}
