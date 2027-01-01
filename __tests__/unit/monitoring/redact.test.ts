@@ -42,4 +42,23 @@ describe('redactSensitiveData', () => {
     expect(result.message).toBe('failed for [REDACTED_EMAIL]');
     expect(result.stack).not.toContain('person@example.com');
   });
+
+  it('redacts camelCase PII keys, IPv6 addresses, and hyphenated bearer tokens', () => {
+    const result = redactSensitiveData({
+      ipAddress: '2001:0db8:85a3:0000:0000:8a2e:0370:7334',
+      clientIP: '198.51.100.10',
+      userEmail: 'alice@example.com',
+      identifier: '198.51.100.10',
+      rawValue: 'http://bad.local',
+      note: 'auth Bearer tok-123_abc.xyz from 2001:0db8:85a3::7334',
+    });
+
+    expect(result.ipAddress).toBe('[REDACTED]');
+    expect(result.clientIP).toBe('[REDACTED]');
+    expect(result.userEmail).toBe('[REDACTED]');
+    expect(result.identifier).toBe('[REDACTED]');
+    expect(result.rawValue).toBe('[REDACTED]');
+    expect(result.note).not.toContain('tok-123_abc.xyz');
+    expect(result.note).not.toContain('2001:0db8');
+  });
 });

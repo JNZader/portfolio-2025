@@ -68,12 +68,12 @@ function buildHealthResponse(services: Record<string, string>, duration: number)
 }
 
 // Helper: Build error response
-function buildErrorResponse(error: unknown, duration: number) {
+function buildErrorResponse(duration: number) {
   return {
     status: 'unhealthy',
     timestamp: new Date().toISOString(),
     responseTime: `${Math.round(duration)}ms`,
-    error: error instanceof Error ? error.message : 'Unknown error',
+    error: 'Internal error checking system health',
   };
 }
 
@@ -84,19 +84,17 @@ function buildErrorResponse(error: unknown, duration: number) {
  */
 export async function GET() {
   const startTime = performance.now();
+  const session = await auth();
+
+  if (!session?.user) {
+    return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
+  }
+
+  if (!session.user.isAdmin) {
+    return NextResponse.json({ error: 'No autorizado' }, { status: 403 });
+  }
 
   try {
-    // Verificar autenticación
-    const session = await auth();
-
-    if (!session?.user) {
-      return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
-    }
-
-    if (!session.user.isAdmin) {
-      return NextResponse.json({ error: 'No autorizado' }, { status: 403 });
-    }
-
     // Check all services
     const services: Record<string, string> = {
       database: await checkDatabaseHealth(),
@@ -116,7 +114,7 @@ export async function GET() {
     logger.error('Health check: Unexpected error', error as Error);
     const duration = performance.now() - startTime;
 
-    return NextResponse.json(buildErrorResponse(error, duration), {
+    return NextResponse.json(buildErrorResponse(duration), {
       status: 503,
       headers: NO_CACHE_HEADERS,
     });

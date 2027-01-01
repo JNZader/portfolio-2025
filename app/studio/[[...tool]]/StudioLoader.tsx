@@ -1,0 +1,22 @@
+'use client';
+
+/**
+ * Client-side dynamic loader for Sanity Studio (~2MB saved from main bundle)
+ */
+import dynamic from 'next/dynamic';
+
+const StudioComponent = dynamic(() => import('./StudioComponent'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-screen items-center justify-center bg-[#101112]">
+      <div className="text-center">
+        <div className="mb-4 h-8 w-8 animate-spin rounded-full border-4 border-white/20 border-t-white mx-auto" />
+        <p className="text-white/60 text-sm">Cargando Sanity Studio...</p>
+      </div>
+    </div>
+  ),
+});
+
+export default function StudioLoader() {
+  return <StudioComponent />;
+}

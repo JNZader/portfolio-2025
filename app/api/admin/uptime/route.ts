@@ -44,18 +44,17 @@ const STATUS_MAP: Record<number, string> = {
  * Solo accesible por administradores autenticados
  */
 export async function GET() {
+  const session = await auth();
+
+  if (!session?.user) {
+    return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
+  }
+
+  if (!session.user.isAdmin) {
+    return NextResponse.json({ error: 'No autorizado' }, { status: 403 });
+  }
+
   try {
-    // Verificar autenticación
-    const session = await auth();
-
-    if (!session?.user) {
-      return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
-    }
-
-    if (!session.user.isAdmin) {
-      return NextResponse.json({ error: 'No autorizado' }, { status: 403 });
-    }
-
     const apiKey = process.env.UPTIME_ROBOT_API_KEY;
 
     if (!apiKey) {
@@ -142,7 +141,7 @@ export async function GET() {
 
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : 'Error al obtener datos de Uptime Robot',
+        error: 'Error al obtener datos de Uptime Robot',
         configured: true,
       },
       { status: 500 }

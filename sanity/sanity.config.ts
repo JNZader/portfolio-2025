@@ -51,7 +51,9 @@ export default defineConfig({
                         ),
                     ]),
         }),
-        visionTool({ defaultApiVersion: apiVersion }),
+        ...(process.env.NODE_ENV === 'production'
+            ? []
+            : [visionTool({ defaultApiVersion: apiVersion })]),
         codeInput(),
         markdownSchema(),
     ],

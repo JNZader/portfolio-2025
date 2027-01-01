@@ -6,6 +6,7 @@ import { Redis } from '@upstash/redis';
 import { routing } from '@/i18n/routing';
 import { logger } from '@/lib/monitoring/logger';
 import { RATE_LIMIT_BUCKETS, resolveRateLimitBucket } from '@/lib/rate-limit/policy';
+import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import { getClientIp } from '@/lib/utils/client-ip';
 
 // next-intl locale routing, composed into this middleware below.
@@ -17,11 +18,23 @@ const isRedisConfigured =
   process.env.UPSTASH_REDIS_REST_TOKEN &&
   !process.env.UPSTASH_REDIS_REST_URL.includes('dummy');
 
+if (!isRedisConfigured && process.env.NODE_ENV === 'production') {
+  logger.error('Upstash Redis is not configured in production proxy', undefined, {
+    service: 'proxy',
+    action: 'init',
+  });
+}
+
 // Create Redis client (only if configured)
 const redis = isRedisConfigured
   ? new Redis({
       url: process.env.UPSTASH_REDIS_REST_URL!,
       token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+      retry: {
+        retries: 2,
+        backoff: (attempt) => Math.min(1000, 50 * 2 ** attempt + Math.floor(Math.random() * 50)),
+      },
+      signal: () => AbortSignal.timeout(2_500),
     })
   : null;
 
@@ -120,8 +133,8 @@ export async function proxy(request: NextRequest) {
   // before matching internal routes that live under the `[locale]` segment.
   const pathForMatch = pathname.replace(/^\/en(?=\/|$)/, '') || '/';
 
-  // Verificar si es una ruta de admin (excepto login y unauthorized)
-  const isAdminRoute = pathForMatch.startsWith('/admin');
+  // Verificar si es una ruta de admin o Sanity Studio (excepto login y unauthorized)
+  const isAdminRoute = pathForMatch.startsWith('/admin') || pathForMatch.startsWith('/studio');
   const isAdminLogin = pathForMatch === '/admin/login';
   const isAdminUnauthorized = pathForMatch === '/admin/unauthorized';
 
@@ -174,8 +187,16 @@ export async function proxy(request: NextRequest) {
               ? pageReadRateLimiter
               : null;
 
-    if (rateLimiter) {
-      const { success, remaining, reset } = await rateLimiter.limit(clientIP);
+    // Solo aplicar page-read en GET públicos cuando traen query params dinámicos
+    // (p. ej. /blog?search=...); las rutas estáticas/ISR limpias evitan el RTT a Redis.
+    const shouldCheckRateLimit =
+      bucket !== 'page-read' || request.nextUrl.searchParams.size > 0;
+
+    if (rateLimiter && shouldCheckRateLimit) {
+      const { success, remaining, reset } = await safeRateLimit(rateLimiter, clientIP, {
+        mode: 'fail-open',
+        context: `proxy:${bucket}:${pathname}`,
+      });
 
       if (!success) {
         logger.warn('Rate limit exceeded', {
@@ -185,19 +206,25 @@ export async function proxy(request: NextRequest) {
           path: pathname,
         });
 
+        const retryAfter =
+          typeof reset === 'number' && Number.isFinite(reset)
+            ? Math.max(1, Math.ceil((reset - Date.now()) / 1000))
+            : 60;
+        const resetHeader = typeof reset === 'number' ? String(reset) : '';
+
         return new NextResponse(
           JSON.stringify({
             error: 'Too many requests',
             message: 'Rate limit exceeded. Please try again later.',
-            retryAfter: Math.ceil((reset - Date.now()) / 1000),
+            retryAfter,
           }),
           {
             status: 429,
             headers: {
               'Content-Type': 'application/json',
-              'Retry-After': String(Math.ceil((reset - Date.now()) / 1000)),
+              'Retry-After': String(retryAfter),
               'X-RateLimit-Remaining': String(remaining),
-              'X-RateLimit-Reset': String(reset),
+              ...(resetHeader ? { 'X-RateLimit-Reset': resetHeader } : {}),
             },
           }
         );
@@ -252,38 +279,57 @@ export async function proxy(request: NextRequest) {
   // Solo para metodos que modifican estado
   if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(request.method)) {
     const origin = request.headers.get('origin');
-    const host = request.headers.get('host');
+    const referer = request.headers.get('referer');
+    const isProd = process.env.NODE_ENV === 'production';
 
-    // Lista de origenes permitidos
     const allowedOrigins = [
-      'http://localhost:3000',
+      ...(isProd ? [] : ['http://localhost:3000', 'http://localhost:3001']),
       'https://javierzader.com',
       'https://www.javierzader.com',
       process.env.NEXT_PUBLIC_SITE_URL,
-    ].filter(Boolean);
+    ].filter((value): value is string => Boolean(value));
 
-    // Validar origin
-    if (origin && host) {
-      const originHost = new URL(origin).host;
-      const isAllowed = allowedOrigins.some((allowed) => {
-        if (!allowed) return false;
-        const allowedHost = new URL(allowed).host;
-        return originHost === allowedHost;
+    const matchesAllowedOrigin = (rawUrl: string): boolean => {
+      try {
+        const candidate = new URL(rawUrl);
+        return allowedOrigins.some((allowed) => {
+          try {
+            const target = new URL(allowed);
+            return candidate.protocol === target.protocol && candidate.host === target.host;
+          } catch {
+            return false;
+          }
+        });
+      } catch {
+        return false;
+      }
+    };
+
+    const rejectCsrf = () => {
+      logger.warn('CSRF attempt detected', {
+        service: 'proxy',
+        action: 'csrf-protection',
+        origin,
+        referer,
+        host: request.headers.get('host'),
+        path: pathname,
       });
 
-      if (!isAllowed) {
-        logger.warn('CSRF attempt detected', {
-          service: 'proxy',
-          action: 'csrf-protection',
-          origin,
-          host,
-          path: pathname,
-        });
+      return new NextResponse('Forbidden - Invalid Origin', {
+        status: 403,
+      });
+    };
 
-        return new NextResponse('Forbidden - Invalid Origin', {
-          status: 403,
-        });
+    if (origin) {
+      if (!matchesAllowedOrigin(origin)) {
+        return rejectCsrf();
       }
+    } else if (referer) {
+      if (!matchesAllowedOrigin(referer)) {
+        return rejectCsrf();
+      }
+    } else if (isProd) {
+      return rejectCsrf();
     }
   }
 

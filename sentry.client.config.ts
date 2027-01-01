@@ -1,6 +1,9 @@
 import * as Sentry from '@sentry/nextjs';
+import { hasAnalyticsConsent } from '@/lib/analytics/consent';
 import { redactSensitiveData } from '@/lib/monitoring/redact';
 import { logger } from '@/lib/monitoring/logger';
+
+const analyticsConsented = typeof window !== 'undefined' && hasAnalyticsConsent();
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -11,10 +14,10 @@ Sentry.init({
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
 
-  replaysOnErrorSampleRate: 1.0,
-  replaysSessionSampleRate: 0.1,
+  replaysOnErrorSampleRate: analyticsConsented ? 1.0 : 0,
+  replaysSessionSampleRate: analyticsConsented ? 0.1 : 0,
 
-  integrations: [Sentry.browserTracingIntegration()],
+  integrations: analyticsConsented ? [Sentry.browserTracingIntegration()] : [],
 
   // Environment
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? 'development',
@@ -43,9 +46,8 @@ Sentry.init({
   },
 });
 
-// Lazily load Session Replay so it doesn't inflate the initial client bundle;
-// it's fetched from the Sentry CDN only after the app has hydrated.
-if (typeof window !== 'undefined') {
+// Lazily load Session Replay only when analytics cookies are consented.
+if (analyticsConsented) {
   Sentry.lazyLoadIntegration('replayIntegration')
     .then((replayIntegration) => {
       Sentry.addIntegration(

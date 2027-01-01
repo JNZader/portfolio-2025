@@ -24,12 +24,20 @@ class Logger {
       environment: process.env.NODE_ENV,
     });
 
-    // Console log in development
+    // Console log: dev logs everything; production emits redacted structured JSON for info/warn/error
     if (process.env.NODE_ENV === 'development') {
       const prefix = context?.requestId ? `[${context.requestId.slice(0, 8)}]` : '';
       console[level](
         `[${timestamp}] ${prefix} ${level.toUpperCase()}: ${message}`,
         enrichedContext
+      );
+    } else if (process.env.NODE_ENV === 'production' && level !== 'debug') {
+      console[level](
+        JSON.stringify({
+          level,
+          message,
+          ...enrichedContext,
+        })
       );
     }
 

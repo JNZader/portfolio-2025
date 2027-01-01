@@ -11,8 +11,9 @@ import { RATE_LIMIT_BUCKETS } from '@/lib/rate-limit/policy';
  * Dominios permitidos para CORS
  */
 export const ALLOWED_ORIGINS = [
-  'http://localhost:3000',
-  'http://localhost:3001',
+  ...(process.env.NODE_ENV === 'production'
+    ? []
+    : ['http://localhost:3000', 'http://localhost:3001']),
   'https://javierzader.com',
   'https://www.javierzader.com',
   process.env.NEXT_PUBLIC_SITE_URL,
@@ -148,45 +149,63 @@ export const RATE_LIMITS = {
  * @param request - NextRequest object
  * @returns true si la request es válida, false si es sospechosa
  */
+function isAllowedUrlOrigin(rawUrl: string, allowedList: readonly string[]): boolean {
+  try {
+    const candidate = new URL(rawUrl);
+    return allowedList.some((allowed) => {
+      try {
+        const target = new URL(allowed);
+        return candidate.protocol === target.protocol && candidate.host === target.host;
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
+}
+
+export function getAllowedOrigins(): string[] {
+  return [
+    ...(process.env.NODE_ENV === 'production'
+      ? []
+      : ['http://localhost:3000', 'http://localhost:3001']),
+    'https://javierzader.com',
+    'https://www.javierzader.com',
+    process.env.NEXT_PUBLIC_SITE_URL,
+  ].filter((value): value is string => Boolean(value));
+}
+
 export function verifyCsrf(request: Request): boolean {
   const origin = request.headers.get('origin');
   const referer = request.headers.get('referer');
+  const allowedOrigins = getAllowedOrigins();
 
   // En desarrollo, validar pero permitir localhost
   // Esto mantiene la seguridad pero permite testing local
   if (process.env.NODE_ENV === 'development') {
-    // Si hay origin, validar que sea localhost
     if (origin) {
-      const isLocalhost = origin.includes('localhost') || origin.includes('127.0.0.1');
-      return isLocalhost || ALLOWED_ORIGINS.includes(origin);
+      try {
+        const parsed = new URL(origin);
+        if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+          return true;
+        }
+      } catch {
+        return false;
+      }
+      return isAllowedUrlOrigin(origin, allowedOrigins);
     }
-    // Sin origin en desarrollo = permitir (para herramientas de testing)
     return true;
   }
 
   // Verificar Origin header (más seguro)
   if (origin) {
-    const isValidOrigin = ALLOWED_ORIGINS.some(
-      (allowed) => origin === allowed || origin.endsWith(`.${new URL(allowed).hostname}`)
-    );
-    if (!isValidOrigin) {
-      return false;
-    }
-    return true;
+    return isAllowedUrlOrigin(origin, allowedOrigins);
   }
 
   // Fallback a Referer si no hay Origin (algunos browsers legacy)
   if (referer) {
-    try {
-      const refererUrl = new URL(referer);
-      const isValidReferer = ALLOWED_ORIGINS.some((allowed) => {
-        const allowedUrl = new URL(allowed);
-        return refererUrl.hostname === allowedUrl.hostname;
-      });
-      return isValidReferer;
-    } catch {
-      return false;
-    }
+    return isAllowedUrlOrigin(referer, allowedOrigins);
   }
 
   // Sin Origin ni Referer = rechazar en producción

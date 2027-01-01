@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
 import { logger } from '@/lib/monitoring/logger';
 import { createRateLimiter, getClientIdentifier } from '@/lib/rate-limit/redis';
+import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
 
 // Rate limiter: 30 requests per minute per IP (prevent health check abuse)
 const healthRateLimiter = createRateLimiter('health', 30, '1 m');
@@ -12,9 +13,12 @@ const healthRateLimiter = createRateLimiter('health', 30, '1 m');
  * Para información detallada, usar /api/admin/health (requiere autenticación)
  */
 export async function GET(request: NextRequest) {
-  // Rate limiting
+  // Rate limiting (fail-open: health probe debe seguir reportando DB 200/503 si Redis cae)
   const clientId = getClientIdentifier(request);
-  const { success } = await healthRateLimiter.limit(clientId);
+  const { success } = await safeRateLimit(healthRateLimiter, clientId, {
+    mode: 'fail-open',
+    context: 'api/health',
+  });
 
   if (!success) {
     return NextResponse.json(
