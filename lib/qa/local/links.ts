@@ -6,13 +6,21 @@ export interface GroundedSource {
   heading: string | null;
 }
 
-const MARKDOWN_LINK = /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
+const TRAILING_PUNCTUATION = new Set(['.', ',', ';', ':', '!', '?']);
 const BARE_BRACKET = /\[(\/[^\]\s]+)\]/g;
 const BARE_URL = /\bhttps?:\/\/[^\s<>)\]]+/g;
 const KEPT_LINK = /⟦L(\d+)⟧/g;
 
+function trimTrailingPunctuation(value: string): string {
+  let end = value.length;
+  while (end > 0 && TRAILING_PUNCTUATION.has(value.charAt(end - 1))) {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 function normalizeRef(value: string): string {
-  const trimmed = value.trim().replace(/[.,;:!?]+$/g, '');
+  const trimmed = trimTrailingPunctuation(value.trim());
   if (trimmed.length > 1 && trimmed.endsWith('/')) return trimmed.slice(0, -1);
   return trimmed;
 }
@@ -20,15 +28,10 @@ function normalizeRef(value: string): string {
 /** Schemes that must never survive, including ones a partial denylist would miss. */
 const BLOCKED_SCHEME = /^(?:javascript|data|vbscript):/i;
 
-/**
- * Only http(s) and same-site paths may become links. Anything else,
- * including vbscript:, javascript: and data:, is dropped even if a chunk
- * happens to contain that string.
- */
 function compactHref(href: string): string {
   let compact = '';
   for (const char of href) {
-    const code = char.charCodeAt(0);
+    const code = char.codePointAt(0) ?? 0;
     if (code <= 31 || code === 127 || /\s/u.test(char)) continue;
     compact += char;
   }
@@ -67,11 +70,84 @@ export function isGroundedHref(href: string, chunks: readonly GroundedSource[]):
 }
 
 function tidy(text: string): string {
-  return text
-    .replace(/[ \t]{2,}/g, ' ')
-    .replace(/[ \t]+$/gm, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  const lines = text.split('\n').map((line) => line.replace(/[ \t]{2,}/g, ' ').trimEnd());
+  const collapsed: string[] = [];
+  let emptyRun = 0;
+  for (const line of lines) {
+    if (line === '') {
+      emptyRun += 1;
+      if (emptyRun <= 1) collapsed.push(line);
+    } else {
+      emptyRun = 0;
+      collapsed.push(line);
+    }
+  }
+  return collapsed.join('\n').trim();
+}
+
+function parseMarkdownLinkAt(
+  text: string,
+  openBracket: number
+): { label: string; href: string; endIndex: number } | null {
+  const closeBracket = text.indexOf(']', openBracket + 1);
+  if (closeBracket <= openBracket + 1 || text.charAt(closeBracket + 1) !== '(') {
+    return null;
+  }
+
+  let index = closeBracket + 2;
+  let depth = 1;
+  while (index < text.length && depth > 0) {
+    const ch = text.charAt(index);
+    if (ch === ')') {
+      depth -= 1;
+      if (depth === 0) break;
+    } else if (ch === '(') {
+      depth += 1;
+    } else if (/\s/.test(ch)) {
+      return null;
+    }
+    index += 1;
+  }
+
+  if (depth !== 0) return null;
+  const label = text.slice(openBracket + 1, closeBracket);
+  const href = text.slice(closeBracket + 2, index);
+  if (!href) return null;
+  return { label, href, endIndex: index + 1 };
+}
+
+function replaceMarkdownLinksLinearly(
+  answer: string,
+  chunks: readonly GroundedSource[],
+  kept: string[]
+): string {
+  let out = '';
+  let cursor = 0;
+
+  while (cursor < answer.length) {
+    const open = answer.indexOf('[', cursor);
+    if (open < 0) {
+      out += answer.slice(cursor);
+      break;
+    }
+    out += answer.slice(cursor, open);
+    const parsed = parseMarkdownLinkAt(answer, open);
+    if (!parsed) {
+      out += '[';
+      cursor = open + 1;
+      continue;
+    }
+    if (isGroundedHref(parsed.href, chunks)) {
+      const token = `⟦L${kept.length}⟧`;
+      kept.push(answer.slice(open, parsed.endIndex));
+      out += token;
+    } else {
+      out += parsed.label;
+    }
+    cursor = parsed.endIndex;
+  }
+
+  return out;
 }
 
 /**
@@ -81,17 +157,12 @@ function tidy(text: string): string {
  */
 export function filterUngroundedLinks(answer: string, chunks: readonly GroundedSource[]): string {
   const kept: string[] = [];
-  const withoutMarkdown = answer.replace(MARKDOWN_LINK, (full, label: string, href: string) => {
-    if (!isGroundedHref(href, chunks)) return label;
-    const token = `⟦L${kept.length}⟧`;
-    kept.push(full);
-    return token;
-  });
+  const withoutMarkdown = replaceMarkdownLinksLinearly(answer, chunks, kept);
   const withoutBarePaths = withoutMarkdown.replace(BARE_BRACKET, (full, href: string) =>
     isGroundedHref(href, chunks) ? full : ''
   );
   const withoutUrls = withoutBarePaths.replace(BARE_URL, (url) => {
-    const cleaned = url.replace(/[.,;:!?]+$/g, '');
+    const cleaned = trimTrailingPunctuation(url);
     return isGroundedHref(cleaned, chunks) ? url : '';
   });
   const restored = withoutUrls.replace(

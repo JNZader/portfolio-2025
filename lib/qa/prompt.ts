@@ -57,5 +57,6 @@ export function publishedSystemPrompt(
 }
 
 export function publishedQuestion(query: string): string {
-  return `QUESTION:\n"""\n${query}\n"""`;
+  const safeQuery = query.replaceAll('"""', '\\"\\"\\"');
+  return `QUESTION:\n"""\n${safeQuery}\n"""`;
 }

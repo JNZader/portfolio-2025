@@ -5,20 +5,20 @@ export const QA_QUERY_MAX_LENGTH = 500;
 
 const qaMessagePartSchema = z
   .object({
-    type: z.string(),
-    text: z.string().optional(),
+    type: z.string().max(64),
+    text: z.string().max(2000).optional(),
   })
-  .passthrough();
+  .loose();
 
 const qaMessageSchema = z
   .object({
     role: z.enum(['user', 'assistant', 'system']),
-    parts: z.array(qaMessagePartSchema).optional(),
+    parts: z.array(qaMessagePartSchema).max(20).optional(),
   })
-  .passthrough();
+  .loose();
 
 export const qaChatSchema = z.object({
-  messages: z.array(qaMessageSchema).min(1),
+  messages: z.array(qaMessageSchema).min(1).max(20),
   locale: z.enum([QA_LOCALE.ES, QA_LOCALE.EN]),
   path: z.string().max(200).optional(),
 });

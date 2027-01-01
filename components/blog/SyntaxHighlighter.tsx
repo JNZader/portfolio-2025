@@ -1,9 +1,41 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { type CSSProperties, Suspense } from 'react';
+import { type ComponentType, type CSSProperties, useEffect, useState } from 'react';
+import type { SyntaxHighlighterProps as PrismSyntaxHighlighterProps } from 'react-syntax-highlighter';
 
-// Loading skeleton for code blocks
+type PrismLightComponent = ComponentType<PrismSyntaxHighlighterProps> & {
+  registerLanguage: (name: string, syntax: unknown) => void;
+};
+
+type SyntaxTheme = Record<string, CSSProperties>;
+
+const LANGUAGE_ALIASES: Record<string, string> = {
+  js: 'javascript',
+  ts: 'typescript',
+  sh: 'bash',
+  shell: 'bash',
+  md: 'markdown',
+  py: 'python',
+  yml: 'yaml',
+  rs: 'rust',
+};
+
+const LANGUAGE_LOADERS: Record<string, () => Promise<{ default: unknown }>> = {
+  javascript: () => import('react-syntax-highlighter/dist/esm/languages/prism/javascript'),
+  typescript: () => import('react-syntax-highlighter/dist/esm/languages/prism/typescript'),
+  jsx: () => import('react-syntax-highlighter/dist/esm/languages/prism/jsx'),
+  tsx: () => import('react-syntax-highlighter/dist/esm/languages/prism/tsx'),
+  css: () => import('react-syntax-highlighter/dist/esm/languages/prism/css'),
+  json: () => import('react-syntax-highlighter/dist/esm/languages/prism/json'),
+  bash: () => import('react-syntax-highlighter/dist/esm/languages/prism/bash'),
+  markdown: () => import('react-syntax-highlighter/dist/esm/languages/prism/markdown'),
+  python: () => import('react-syntax-highlighter/dist/esm/languages/prism/python'),
+  sql: () => import('react-syntax-highlighter/dist/esm/languages/prism/sql'),
+  yaml: () => import('react-syntax-highlighter/dist/esm/languages/prism/yaml'),
+  go: () => import('react-syntax-highlighter/dist/esm/languages/prism/go'),
+  rust: () => import('react-syntax-highlighter/dist/esm/languages/prism/rust'),
+};
+
 function CodeSkeleton() {
   return (
     <div className="animate-pulse bg-gray-900 rounded-lg p-4">
@@ -17,77 +49,16 @@ function CodeSkeleton() {
   );
 }
 
-// Lazy load the syntax highlighter - reduces initial bundle significantly
-// Uses PrismLight for smaller bundle (only loads needed languages)
-const LazyHighlighter = dynamic(
-  () =>
-    import('react-syntax-highlighter/dist/esm/prism-light').then(async (mod) => {
-      const SyntaxHighlighter = mod.default;
+function resolveCanonicalLanguage(language: string): string {
+  const lower = language.toLowerCase();
+  return LANGUAGE_ALIASES[lower] ?? lower;
+}
 
-      // Import only the languages we need
-      const [
-        javascript,
-        typescript,
-        jsx,
-        tsx,
-        css,
-        json,
-        bash,
-        markdown,
-        python,
-        sql,
-        yaml,
-        go,
-        rust,
-      ] = await Promise.all([
-        import('react-syntax-highlighter/dist/esm/languages/prism/javascript'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/typescript'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/jsx'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/tsx'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/css'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/json'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/bash'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/markdown'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/python'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/sql'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/yaml'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/go'),
-        import('react-syntax-highlighter/dist/esm/languages/prism/rust'),
-      ]);
-
-      // Register languages
-      SyntaxHighlighter.registerLanguage('javascript', javascript.default);
-      SyntaxHighlighter.registerLanguage('js', javascript.default);
-      SyntaxHighlighter.registerLanguage('typescript', typescript.default);
-      SyntaxHighlighter.registerLanguage('ts', typescript.default);
-      SyntaxHighlighter.registerLanguage('jsx', jsx.default);
-      SyntaxHighlighter.registerLanguage('tsx', tsx.default);
-      SyntaxHighlighter.registerLanguage('css', css.default);
-      SyntaxHighlighter.registerLanguage('json', json.default);
-      SyntaxHighlighter.registerLanguage('bash', bash.default);
-      SyntaxHighlighter.registerLanguage('shell', bash.default);
-      SyntaxHighlighter.registerLanguage('sh', bash.default);
-      SyntaxHighlighter.registerLanguage('markdown', markdown.default);
-      SyntaxHighlighter.registerLanguage('md', markdown.default);
-      SyntaxHighlighter.registerLanguage('python', python.default);
-      SyntaxHighlighter.registerLanguage('py', python.default);
-      SyntaxHighlighter.registerLanguage('sql', sql.default);
-      SyntaxHighlighter.registerLanguage('yaml', yaml.default);
-      SyntaxHighlighter.registerLanguage('yml', yaml.default);
-      SyntaxHighlighter.registerLanguage('go', go.default);
-      SyntaxHighlighter.registerLanguage('rust', rust.default);
-      SyntaxHighlighter.registerLanguage('rs', rust.default);
-
-      return SyntaxHighlighter;
-    }),
-  {
-    ssr: false,
-    loading: () => <CodeSkeleton />,
-  }
-);
-
-// Import style separately (this will be tree-shaken properly)
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+interface HighlighterBundle {
+  Component: PrismLightComponent;
+  theme: SyntaxTheme;
+  canonicalLanguage: string;
+}
 
 interface SyntaxHighlighterProps {
   code: string;
@@ -106,25 +77,66 @@ export function SyntaxHighlighter({
   customStyle,
   className,
 }: Readonly<SyntaxHighlighterProps>) {
+  const [bundle, setBundle] = useState<HighlighterBundle | null>(null);
+  const rawLang = language.toLowerCase();
+  const canonical = resolveCanonicalLanguage(rawLang);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loader = LANGUAGE_LOADERS[canonical];
+
+    Promise.all([
+      import('react-syntax-highlighter/dist/esm/prism-light'),
+      import('react-syntax-highlighter/dist/esm/styles/prism/vsc-dark-plus'),
+      loader ? loader() : Promise.resolve(null),
+    ])
+      .then(([prismMod, themeMod, langMod]) => {
+        if (cancelled) return;
+        const Component = prismMod.default as unknown as PrismLightComponent;
+        if (langMod) {
+          Component.registerLanguage(canonical, langMod.default);
+          if (rawLang !== canonical) {
+            Component.registerLanguage(rawLang, langMod.default);
+          }
+        }
+        setBundle({
+          Component,
+          theme: themeMod.default as SyntaxTheme,
+          canonicalLanguage: rawLang,
+        });
+      })
+      .catch(() => {
+        // Fallback leaves CodeSkeleton visible cleanly on chunk load failure
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canonical, rawLang]);
+
+  if (!bundle) {
+    return <CodeSkeleton />;
+  }
+
+  const Highlighter = bundle.Component;
+
   return (
-    <Suspense fallback={<CodeSkeleton />}>
-      <LazyHighlighter
-        language={language.toLowerCase()}
-        style={vscDarkPlus}
-        showLineNumbers={showLineNumbers}
-        wrapLines={wrapLines}
-        customStyle={{
-          margin: 0,
-          padding: '1rem',
-          background: 'transparent',
-          fontSize: '0.875rem',
-          ...customStyle,
-        }}
-        className={className}
-      >
-        {code}
-      </LazyHighlighter>
-    </Suspense>
+    <Highlighter
+      language={rawLang}
+      style={bundle.theme}
+      showLineNumbers={showLineNumbers}
+      wrapLines={wrapLines}
+      customStyle={{
+        margin: 0,
+        padding: '1rem',
+        background: 'transparent',
+        fontSize: '0.875rem',
+        ...customStyle,
+      }}
+      className={className}
+    >
+      {code}
+    </Highlighter>
   );
 }
 

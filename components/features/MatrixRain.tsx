@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { unlockAchievement } from '@/lib/achievements';
+import { visualRandom, visualRandomInt } from '@/lib/utils/visual-random';
 
 export function MatrixRain() {
   const [isActive, setIsActive] = useState(false);
@@ -79,14 +80,14 @@ export function MatrixRain() {
       ctx.font = `${fontSize}px monospace`;
 
       for (let i = 0; i < drops.length; i++) {
-        const char = matrixChars[Math.floor(Math.random() * matrixChars.length)];
+        const char = matrixChars[visualRandomInt(matrixChars.length)];
         const x = i * fontSize;
         const y = drops[i] * fontSize;
 
         ctx.fillText(char, x, y);
 
         // Reset drop randomly
-        if (y > canvas.height && Math.random() > 0.975) {
+        if (y > canvas.height && visualRandom() > 0.975) {
           drops[i] = 0;
         }
 

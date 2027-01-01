@@ -39,7 +39,7 @@ import { CSRF_ERROR_RESPONSE } from '@/lib/security/security-config';
 const ORIGIN_MARKER = 'ORIGIN_LIBRARY_ONLY_DECEMBER_2014_BASE_CONTROLLER';
 const VAULT_MARKER = 'JNZader-Vault';
 const API_KEY = 'GOOGLE_GENERATIVE_AI_API_KEY';
-const MODEL_ANSWER = 'Respuesta con [cita](/proyectos/apigen).';
+const MODEL_ANSWER = 'Respuesta con [cita](/cv).';
 
 function chatBody(text: string, locale = 'es', path?: string) {
   return {
@@ -362,6 +362,57 @@ describe('POST /api/qa', () => {
     expect(json).toEqual({ message: CSRF_ERROR_RESPONSE.message });
     expect(qaLimit).not.toHaveBeenCalled();
     expect(generateText).not.toHaveBeenCalled();
+  });
+
+  it('strips ungrounded links before streaming and enforces maxOutputTokens: 512', async () => {
+    generateText.mockResolvedValueOnce({
+      text: 'Ver [CV](/cv), [inventado](/proyectos/no-recuperado) y [phish](https://evil.example/x).',
+    });
+
+    const res = await POST(postRequest(chatBody('qué título tenés')));
+    const body = await res.text();
+    const payload = generateText.mock.calls[0]?.[0] as { maxOutputTokens?: number } | undefined;
+
+    expect(res.status).toBe(200);
+    expect(payload?.maxOutputTokens).toBe(512);
+    expect(body).toContain('[CV](/cv)');
+    expect(body).toContain('inventado');
+    expect(body).not.toContain('/proyectos/no-recuperado');
+    expect(body).not.toContain('evil.example');
+  });
+
+  it('rejects requests exceeding max 20 messages via Zod bounds', async () => {
+    const messages = Array.from({ length: 21 }, (_, idx) => ({
+      id: `u${idx}`,
+      role: 'user' as const,
+      parts: [{ type: 'text', text: 'qué título tenés' }],
+    }));
+
+    const res = await POST(postRequest({ messages, locale: 'es' }));
+    expect(res.status).toBe(400);
+    expect(generateText).not.toHaveBeenCalled();
+  });
+
+  it('stops falling back when request.signal is already aborted or aborts mid-attempt', async () => {
+    const controller = new AbortController();
+    generateText.mockImplementationOnce(async () => {
+      controller.abort();
+      throw new DOMException('Aborted', 'AbortError');
+    });
+
+    const req = new NextRequest('http://localhost/api/qa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(chatBody('qué título tenés')),
+      signal: controller.signal,
+    });
+
+    const res = await POST(req);
+    const body = await res.text();
+
+    expect(res.status).toBe(200);
+    expect(generateText).toHaveBeenCalledTimes(1);
+    expect(body).toContain(QA_UNAVAILABLE);
   });
 });
 

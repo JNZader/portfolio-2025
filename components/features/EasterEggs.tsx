@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { unlockAchievement } from '@/lib/achievements';
+import { visualRandom, visualRandomInt } from '@/lib/utils/visual-random';
 
 // Konami Code: ↑ ↑ ↓ ↓ ← → ← → B A
 const konamiCode = [
@@ -42,8 +43,8 @@ export function EasterEggs() {
       confettiElement.style.position = 'fixed';
       confettiElement.style.width = '10px';
       confettiElement.style.height = '10px';
-      confettiElement.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-      confettiElement.style.left = `${Math.random() * globalThis.innerWidth}px`;
+      confettiElement.style.backgroundColor = colors[visualRandomInt(colors.length)];
+      confettiElement.style.left = `${visualRandom() * globalThis.innerWidth}px`;
       confettiElement.style.top = '-10px';
       confettiElement.style.opacity = '1';
       confettiElement.style.zIndex = '9999';
@@ -52,8 +53,8 @@ export function EasterEggs() {
       document.body.appendChild(confettiElement);
 
       // Random horizontal movement for better spread
-      const randomX = (Math.random() - 0.5) * 300;
-      const randomRotation = Math.random() * 720;
+      const randomX = (visualRandom() - 0.5) * 300;
+      const randomRotation = visualRandom() * 720;
 
       const animation = confettiElement.animate(
         [
@@ -64,7 +65,7 @@ export function EasterEggs() {
           },
         ],
         {
-          duration: 2000 + Math.random() * 1000,
+          duration: 2000 + visualRandom() * 1000,
           easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
         }
       );

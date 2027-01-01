@@ -152,15 +152,16 @@ export function TechDropdown({
               {matches.map((tech) => {
                 const selected = selectedTechs.includes(tech);
                 return (
-                  // biome-ignore lint/a11y/useFocusableInteractive lint/a11y/useKeyWithClickEvents: options are navigated via aria-activedescendant; keyboard interaction lives on the combobox input by design (DOM focus never reaches the options)
-                  <div
+                  <button
                     key={tech}
+                    type="button"
                     id={optionId(tech)}
                     role="option"
+                    tabIndex={-1}
                     aria-selected={selected}
                     onClick={() => onToggleTech(tech)}
                     className={cn(
-                      'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm',
+                      'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-left text-sm',
                       selected ? 'bg-primary/10 text-primary' : 'text-foreground/80',
                       tech === active && 'bg-accent'
                     )}
@@ -173,7 +174,7 @@ export function TechDropdown({
                       />
                     )}
                     {tech}
-                  </div>
+                  </button>
                 );
               })}
             </div>

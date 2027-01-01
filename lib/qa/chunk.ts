@@ -119,7 +119,7 @@ function chunkProse(
     }
     if (read.text.length === 0) continue;
     const line = read.listItem ? `- ${read.text}` : read.text;
-    drafts[drafts.length - 1]?.lines.push(line);
+    drafts.at(-1)?.lines.push(line);
   }
 
   const href = localizedPath(`/proyectos/${project.slug}`, locale);
@@ -146,18 +146,30 @@ function chunkProse(
   return chunks;
 }
 
+function parseMarkdownHeading(line: string): string | null {
+  let hashes = 0;
+  while (hashes < 3 && line.charAt(hashes) === '#') {
+    hashes += 1;
+  }
+  if (hashes === 0) return null;
+  const separator = line.charAt(hashes);
+  if (separator !== ' ' && separator !== '\t') return null;
+  const title = line.slice(hashes + 1).trim();
+  return title.length > 0 ? title : null;
+}
+
 function chunkReadme(project: CorpusProject, readme: CorpusReadme, locale: QaLocale): QaChunk[] {
   const withoutFences = readme.text.replace(/```[\s\S]*?```/g, '');
   const drafts: DraftSection[] = [{ heading: null, lines: [] }];
 
   for (const line of withoutFences.split('\n')) {
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line.trim());
-    if (heading?.[2]) {
-      drafts.push({ heading: heading[2].trim(), lines: [] });
+    const trimmed = line.trim();
+    const heading = parseMarkdownHeading(trimmed);
+    if (heading) {
+      drafts.push({ heading, lines: [] });
       continue;
     }
-    const trimmed = line.trim();
-    if (trimmed.length > 0) drafts[drafts.length - 1]?.lines.push(trimmed);
+    if (trimmed.length > 0) drafts.at(-1)?.lines.push(trimmed);
   }
 
   const href = localizedPath(`/proyectos/${project.slug}`, locale);

@@ -1,10 +1,12 @@
 'use client';
 
-import Giscus from '@giscus/react';
 import { MessageSquare } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { SectionDivider } from '@/components/ui/SectionDivider';
 import { logger } from '@/lib/monitoring/logger';
+
+const Giscus = dynamic(() => import('@giscus/react'), { ssr: false });
 
 /**
  * COMPONENTE: Comments con Giscus

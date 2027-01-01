@@ -46,41 +46,55 @@ function clampProgress(progress: number): number {
   return Math.max(0, Math.min(100, Math.round(progress)));
 }
 
+function handleProbeReady(
+  state: LocalSession,
+  event: Extract<LocalEvent, { type: 'probe-ready' }>
+): LocalSession {
+  if (state.phase !== 'probing') return state;
+  return {
+    ...INITIAL_LOCAL_SESSION,
+    phase: event.cached ? 'loading' : 'confirm',
+    device: event.device,
+    dtype: event.dtype,
+    downloadLabel: event.downloadLabel,
+    cached: event.cached,
+  };
+}
+
+function handleConfirm(state: LocalSession): LocalSession {
+  if (state.phase !== 'confirm' || !state.device || !state.dtype) return state;
+  return { ...state, phase: 'loading', progress: 0 };
+}
+
+function handleLoadError(state: LocalSession): LocalSession {
+  const recoverable = state.phase === 'loading' || state.phase === 'probing';
+  return recoverable ? { ...INITIAL_LOCAL_SESSION, degraded: true } : state;
+}
+
 export function reduceLocalSession(state: LocalSession, event: LocalEvent): LocalSession {
   switch (event.type) {
     case 'toggle-on':
-      if (state.phase !== 'off') return state;
-      return { ...INITIAL_LOCAL_SESSION, phase: 'probing' };
+      return state.phase === 'off' ? { ...INITIAL_LOCAL_SESSION, phase: 'probing' } : state;
     case 'toggle-off':
       return { ...INITIAL_LOCAL_SESSION };
     case 'probe-unsupported':
-      if (state.phase !== 'probing') return state;
-      return { ...INITIAL_LOCAL_SESSION, unsupported: true };
+      return state.phase === 'probing' ? { ...INITIAL_LOCAL_SESSION, unsupported: true } : state;
     case 'probe-ready':
-      if (state.phase !== 'probing') return state;
-      return {
-        ...INITIAL_LOCAL_SESSION,
-        phase: event.cached ? 'loading' : 'confirm',
-        device: event.device,
-        dtype: event.dtype,
-        downloadLabel: event.downloadLabel,
-        cached: event.cached,
-      };
+      return handleProbeReady(state, event);
     case 'confirm':
-      if (state.phase !== 'confirm' || !state.device || !state.dtype) return state;
-      return { ...state, phase: 'loading', progress: 0 };
+      return handleConfirm(state);
     case 'progress':
-      if (state.phase !== 'loading') return state;
-      return { ...state, progress: Math.max(state.progress, clampProgress(event.progress)) };
+      return state.phase === 'loading'
+        ? { ...state, progress: Math.max(state.progress, clampProgress(event.progress)) }
+        : state;
     case 'ready':
-      if (state.phase !== 'loading') return state;
-      return { ...state, phase: 'ready', progress: 100, degraded: false };
+      return state.phase === 'loading'
+        ? { ...state, phase: 'ready', progress: 100, degraded: false }
+        : state;
     case 'load-error':
-      if (state.phase !== 'loading' && state.phase !== 'probing') return state;
-      return { ...INITIAL_LOCAL_SESSION, degraded: true };
+      return handleLoadError(state);
     case 'generation-error':
-      if (state.phase !== 'ready') return state;
-      return { ...INITIAL_LOCAL_SESSION, degraded: true };
+      return state.phase === 'ready' ? { ...INITIAL_LOCAL_SESSION, degraded: true } : state;
     default:
       return state;
   }
@@ -90,7 +104,6 @@ export function isLocalSwitchOn(state: LocalSession): boolean {
   return state.phase !== 'off';
 }
 
-/** Local generation only after a successful load, and not after a fallback. */
 export function shouldAnswerLocally(state: LocalSession): boolean {
   return state.phase === 'ready';
 }
