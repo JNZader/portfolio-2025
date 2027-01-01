@@ -3,7 +3,11 @@
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 import { EasterEggs } from '@/components/features/EasterEggs';
-import { PublishedQaForm } from '@/components/projects/PublishedQaForm';
+
+const PublishedQaForm = dynamic(
+  () => import('@/components/projects/PublishedQaForm').then((m) => m.PublishedQaForm),
+  { ssr: false }
+);
 
 const MatrixRain = dynamic(
   () => import('@/components/features/MatrixRain').then((m) => m.MatrixRain),
@@ -26,7 +30,9 @@ const AnalyticsDebugPanel =
 export function ClientComponents() {
   return (
     <>
-      <PublishedQaForm />
+      <Suspense fallback={null}>
+        <PublishedQaForm />
+      </Suspense>
 
       {/* Easter Eggs */}
       <EasterEggs />

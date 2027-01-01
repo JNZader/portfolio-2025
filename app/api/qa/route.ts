@@ -13,6 +13,7 @@ import {
   type QaLocale,
   retrievePublishedChunks,
 } from '@/lib/qa';
+import { filterUngroundedLinks } from '@/lib/qa/local/links';
 import {
   publishedPreferSlug,
   publishedQuestion,
@@ -50,25 +51,10 @@ const TOO_MANY_REQUESTS = {
   fallbackRetryAfterSeconds: 600,
 } as const;
 
-/**
- * Model fallback chain. gemini-3.5-flash is the default because it is the
- * newest generation that reliably serves this key; the older 2.5 flash stays
- * as a second chance against provider-side 503s ("high demand"). Override
- * with QA_MODELS (comma separated, first entry wins).
- */
 const DEFAULT_QA_MODELS = ['gemini-3.5-flash', 'gemini-2.5-flash'] as const;
-
-/**
- * Per-model budget. The worst case (two hung models) must stay under the
- * function's maxDuration so the unavailable sentinel can still be sent.
- */
 const MODEL_TIMEOUT_MS = 25_000;
+const QA_MAX_OUTPUT_TOKENS = 512;
 
-/**
- * Keep the serverless invocation alive for the whole chain (2 × 25s + slack).
- * Without this, hosts with shorter defaults kill the function mid-chain and
- * the client gets a bare connection error instead of the sentinel.
- */
 export const maxDuration = 60;
 
 function qaModels(): readonly string[] {
@@ -112,23 +98,24 @@ function unavailableAssistantResponse() {
   return cannedAssistantResponse(QA_UNAVAILABLE);
 }
 
-/**
- * Try each configured model until one produces a non-empty answer.
- *
- * Generation is buffered (generateText) rather than streamed: published-QA
- * answers are short, and buffering makes both provider errors and empty
- * responses fully detectable, so the chain can fall back cleanly instead of
- * leaving the client with a half-dead stream. SDK retries stay at 0 — the
- * chain itself is the retry strategy, one attempt per model.
- */
 async function answerFromFirstHealthyModel(
   locale: QaLocale,
   chunks: readonly QaChunk[],
   preferSlug: string | null,
-  query: string
+  query: string,
+  requestSignal?: AbortSignal
 ): Promise<string | null> {
   const models = qaModels();
   for (const model of models) {
+    if (requestSignal?.aborted) {
+      return null;
+    }
+
+    const timeoutSignal = AbortSignal.timeout(MODEL_TIMEOUT_MS);
+    const abortSignal = requestSignal
+      ? AbortSignal.any([requestSignal, timeoutSignal])
+      : timeoutSignal;
+
     try {
       const { text } = await generateText({
         model: google(model),
@@ -139,6 +126,7 @@ async function answerFromFirstHealthyModel(
             content: publishedQuestion(query),
           },
         ],
+        maxOutputTokens: QA_MAX_OUTPUT_TOKENS,
         providerOptions: {
           google: {
             thinkingConfig: {
@@ -148,11 +136,14 @@ async function answerFromFirstHealthyModel(
           },
         },
         maxRetries: 0,
-        abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
+        abortSignal,
       });
       if (text.trim().length > 0) return text;
       logger.warn(`QA model ${model} returned an empty answer, trying next in chain`, { model });
     } catch (error) {
+      if (requestSignal?.aborted) {
+        return null;
+      }
       logger.error(`QA model ${model} failed, trying next in chain`, error as Error, {
         model,
       });
@@ -258,11 +249,22 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const answer = await answerFromFirstHealthyModel(locale, chunks, preferSlug, query);
+  const answer = await answerFromFirstHealthyModel(
+    locale,
+    chunks,
+    preferSlug,
+    query,
+    request.signal
+  );
   if (answer === null) {
     logger.error('QA model chain exhausted; streaming the unavailable sentinel');
     return unavailableAssistantResponse();
   }
 
-  return answeredAssistantResponse(answer, chunks);
+  const groundedAnswer = filterUngroundedLinks(answer, chunks);
+  if (!groundedAnswer.trim()) {
+    return refusedAssistantResponse();
+  }
+
+  return answeredAssistantResponse(groundedAnswer, chunks);
 }

@@ -46,5 +46,9 @@ export function getSiteUrl(): string {
 
   const resolved = isMisconfigured ? DEFAULT_SITE_URL : (raw ?? SITE_URL);
 
-  return resolved.replace(/\/+$/, '');
+  let end = resolved.length;
+  while (end > 0 && resolved.charAt(end - 1) === '/') {
+    end -= 1;
+  }
+  return resolved.slice(0, end);
 }

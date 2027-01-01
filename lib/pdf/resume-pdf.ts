@@ -367,13 +367,6 @@ function renderLanguages(
   }
 }
 
-function renderProjects(ctx: PDFContext, projects: NonNullable<ResumeData['projects']>): void {
-  // Reserved for future structural changes; currently projects are rendered
-  // inline within renderExperienceWithProjects to mirror the LaTeX layout.
-  void ctx;
-  void projects;
-}
-
 /**
  * Build the CV PDF from resume data and locale-specific labels.
  * Returns the raw PDF bytes as an ArrayBuffer. jsPDF is imported dynamically
@@ -406,10 +399,6 @@ export async function buildResumePdf(data: ResumeData, labels: PdfLabels): Promi
 
   renderEducation(ctx, data.education, labels);
   renderLanguages(ctx, data.languages, labels);
-
-  // Reserved hook (currently a no-op so the helper does not get tree-shaken away
-  // before the structural change to flatten experience/projects ships)
-  renderProjects(ctx, data.projects ?? []);
 
   return doc.output('arraybuffer');
 }

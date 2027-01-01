@@ -23,7 +23,6 @@ export { STAGED_SMALL_MODEL };
 
 /** Active weights. The staged small model is recorded and not selected. */
 export function activeLocalModelId(): string {
-  void STAGED_SMALL_MODEL.revision;
   return LOCAL_MODEL_ID;
 }
 
