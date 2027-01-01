@@ -400,7 +400,7 @@ export function PublishedQaForm() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('close')}
-              className="text-foreground"
+              className="inline-flex size-11 items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="size-4" />
             </button>
@@ -585,13 +585,14 @@ export function PublishedQaForm() {
       ) : null}
       <Button
         type="button"
-        size="icon"
         aria-label={t('heading')}
         aria-expanded={open}
         aria-controls={open ? 'published-qa-panel' : undefined}
         onClick={() => setOpen((current) => !current)}
+        className="min-h-11 rounded-full px-4 shadow-lg"
       >
-        <MessageCircle className="size-5" />
+        <MessageCircle className="size-4" aria-hidden="true" />
+        <span>{t('heading')}</span>
       </Button>
     </div>
   );

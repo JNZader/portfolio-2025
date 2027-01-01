@@ -1,6 +1,8 @@
+import { fireEvent } from '@testing-library/react';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@/__tests__/test-utils';
+import { FeaturedProjectCard } from '@/components/projects/FeaturedProjectCard';
 import ProjectCard from '@/components/projects/ProjectCard';
 import type { Project } from '@/lib/github/types';
 
@@ -50,5 +52,47 @@ describe('project card visual UX', () => {
 
     expect(screen.getByText('Caso de Estudio Privado')).toBeInTheDocument();
     expect(screen.queryByText('Private Case Study')).not.toBeInTheDocument();
+  });
+
+  it('removes Card vertical padding and renders display headings across cards', () => {
+    const { container } = render(
+      <>
+        <ProjectCard project={{ ...PROJECT, image: '/images/logo.svg' }} />
+        <FeaturedProjectCard
+          project={{ ...PROJECT, image: '/images/logo.svg' }}
+          badgeCuratedLabel="Curado"
+          sourceGithubLabel="GitHub"
+          viewDetailsLabel="Ver detalles"
+        />
+      </>
+    );
+
+    const cards = container.querySelectorAll('[data-slot="card"]');
+    expect(cards).toHaveLength(2);
+    for (const card of cards) {
+      expect(card).toHaveClass('py-0', 'gap-0');
+    }
+
+    const headings = screen.getAllByRole('heading', { level: 3 });
+    for (const heading of headings) {
+      expect(heading).toHaveClass('text-display');
+    }
+
+    const images = container.querySelectorAll('img');
+    for (const img of images) {
+      expect(img).toHaveClass('object-contain', 'p-6');
+    }
+  });
+
+  it('falls back to ProjectVisual when a project image fails to load', () => {
+    const { container } = render(
+      <ProjectCard project={{ ...PROJECT, image: 'https://broken.example/cover.png' }} />
+    );
+
+    const img = container.querySelector('img');
+    expect(img).not.toBeNull();
+    if (img) fireEvent.error(img);
+
+    expect(screen.getByTestId('project-visual-fallback')).toBeInTheDocument();
   });
 });

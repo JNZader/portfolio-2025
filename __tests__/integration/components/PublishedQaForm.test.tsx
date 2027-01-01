@@ -124,9 +124,18 @@ describe('PublishedQaForm catalogues', () => {
   it('keeps the panel closed until the launcher is used', () => {
     renderLocale('es');
 
-    expect(screen.getByRole('button', { name: 'Preguntame' })).toBeVisible();
+    const launcher = screen.getByRole('button', { name: 'Preguntame' });
+    expect(launcher).toBeVisible();
+    expect(launcher).toHaveTextContent('Preguntame');
+    expect(launcher).toHaveClass('min-h-11', 'rounded-full');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('gives the panel close button a 44px touch target', async () => {
+    await openPanel('es');
+
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toHaveClass('size-11');
   });
 
   it('renders the labelled chat input from the Spanish catalogue', async () => {

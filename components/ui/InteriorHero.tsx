@@ -67,8 +67,8 @@ function ProjectsMotif() {
       <div className="absolute right-4 top-4 flex size-12 items-center justify-center rounded-xl border bg-card text-muted-foreground shadow-sm">
         <Server className="size-5" />
       </div>
-      <div className="absolute bottom-2 right-1/2 flex h-10 translate-x-1/2 items-center gap-2 rounded-lg border bg-card px-3 font-mono text-[10px] text-muted-foreground shadow-sm">
-        <span className="size-1.5 rounded-full bg-success" />
+      <div className="absolute bottom-2 right-1/2 flex h-auto min-h-9 translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-lg border bg-card px-3 py-1.5 font-mono text-xs text-muted-foreground shadow-sm">
+        <span className="size-1.5 shrink-0 rounded-full bg-success" />
         {t('projectsBadge')}
       </div>
     </div>
@@ -131,8 +131,8 @@ function NewsletterMotif() {
         <Send className="size-5" />
       </div>
       <Sparkles className="absolute bottom-8 left-8 size-5 text-primary/40" />
-      <div className="absolute bottom-4 right-1/2 flex h-9 translate-x-1/2 items-center gap-2 rounded-lg border bg-card px-3 text-[10px] text-muted-foreground shadow-sm">
-        <span className="size-1.5 rounded-full bg-success" />
+      <div className="absolute bottom-4 right-1/2 flex h-auto min-h-9 translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm">
+        <span className="size-1.5 shrink-0 rounded-full bg-success" />
         {t('newsletterBadge')}
       </div>
     </div>
@@ -150,8 +150,8 @@ function LegalMotif() {
       <div className="z-10 flex size-20 items-center justify-center rounded-full border border-primary/30 bg-background text-primary shadow-lg">
         <ShieldCheck className="size-9" />
       </div>
-      <div className="absolute bottom-4 right-1/2 flex h-9 translate-x-1/2 items-center gap-2 rounded-lg border bg-card px-3 text-[10px] text-muted-foreground shadow-sm">
-        <span className="size-1.5 rounded-full bg-success" />
+      <div className="absolute bottom-4 right-1/2 flex h-auto min-h-9 translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm">
+        <span className="size-1.5 shrink-0 rounded-full bg-success" />
         {t('legalBadge')}
       </div>
     </div>

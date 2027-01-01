@@ -57,13 +57,16 @@ export function PostHeader({ post }: Readonly<PostHeaderProps>) {
               {post.categories.map((category) => (
                 <Link key={category._id} href={`/blog?category=${category.slug.current}`}>
                   <Badge
-                    variant="default"
-                    className="shadow-lg"
-                    style={{
-                      backgroundColor: category.color ?? 'var(--color-primary)',
-                      color: 'white',
-                    }}
+                    variant="secondary"
+                    className="border border-border/60 bg-background/90 text-foreground shadow-sm backdrop-blur-sm"
                   >
+                    {category.color && (
+                      <span
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: category.color }}
+                        aria-hidden="true"
+                      />
+                    )}
                     {category.title}
                   </Badge>
                 </Link>

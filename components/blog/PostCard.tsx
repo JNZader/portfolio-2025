@@ -122,7 +122,7 @@ export function PostCard({ post, priority = false }: Readonly<PostCardProps>) {
         </div>
 
         {/* Title con highlight */}
-        <h2 className="mb-2 line-clamp-2 text-xl font-semibold">
+        <h2 className="text-display mb-2 line-clamp-2 text-xl">
           <Link
             href={`/blog/${post.slug.current}`}
             transitionTypes={['nav-forward']}

@@ -176,11 +176,14 @@ export default function ProjectsClient({ projects }: Readonly<ProjectsClientProp
 
       {/* Grid de proyectos */}
       {filteredProjects.length > 0 ? (
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {filteredProjects.map((project, index) => (
-            <ProjectCard key={project.id} project={project} priority={index < 3} />
-          ))}
-        </div>
+        <>
+          <h2 className="sr-only">{t('metaTitle')}</h2>
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {filteredProjects.map((project, index) => (
+              <ProjectCard key={project.id} project={project} priority={index < 3} />
+            ))}
+          </div>
+        </>
       ) : (
         // Empty state
         <div className="text-center py-12">

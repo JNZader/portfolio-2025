@@ -100,9 +100,11 @@ export default async function BlogPage({ params, searchParams }: Readonly<BlogPa
       <Section spacing="lg">
         <Container>
           <div className="space-y-8">
-            <RevealOnScroll>
-              <BlogFilters categories={categories} totalPosts={total} />
-            </RevealOnScroll>
+            {(total > 1 || normalizedSearch || categorySlug) && (
+              <RevealOnScroll>
+                <BlogFilters categories={categories} totalPosts={total} />
+              </RevealOnScroll>
+            )}
 
             {posts.length > 0 ? (
               <>
