@@ -68,9 +68,11 @@ export function FeaturedProjectCard({
           </Link>
         </h3>
 
-        <p className="mb-4 line-clamp-2 flex-1 text-sm leading-relaxed text-muted-foreground">
-          {project.description}
-        </p>
+        <div className="mb-4 flex-1">
+          <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+            {project.description}
+          </p>
+        </div>
 
         <div className="mb-4 flex flex-wrap gap-1.5">
           {project.tech.slice(0, 3).map((tech) => (

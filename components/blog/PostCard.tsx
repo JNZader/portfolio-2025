@@ -103,12 +103,16 @@ export function PostCard({ post, priority = false }: Readonly<PostCardProps>) {
               className="hover:underline"
             >
               <Badge
-                variant="outline"
-                style={{
-                  borderColor: primaryCategory.color ?? 'var(--color-border)',
-                  color: primaryCategory.color ?? 'var(--color-foreground)',
-                }}
+                variant="secondary"
+                className="border border-border/60 bg-secondary text-foreground"
               >
+                {primaryCategory.color && (
+                  <span
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: primaryCategory.color }}
+                    aria-hidden="true"
+                  />
+                )}
                 {primaryCategory.title}
               </Badge>
             </Link>

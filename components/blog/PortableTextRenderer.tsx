@@ -21,7 +21,7 @@ const components: PortableTextComponents = {
       const id = slugifyHeading(text);
 
       return (
-        <h2 id={id} className="mt-12 mb-4 scroll-mt-24 text-3xl font-bold text-foreground">
+        <h2 id={id} className="text-display mt-12 mb-4 scroll-mt-24 text-3xl text-foreground">
           <a href={`#${id}`} className="group flex items-center gap-2 hover:text-primary">
             {children}
             <span className="opacity-0 transition-opacity group-hover:opacity-100">#</span>
@@ -36,7 +36,7 @@ const components: PortableTextComponents = {
       const id = slugifyHeading(text);
 
       return (
-        <h3 id={id} className="mt-8 mb-3 scroll-mt-24 text-2xl font-semibold text-foreground">
+        <h3 id={id} className="text-display mt-8 mb-3 scroll-mt-24 text-2xl text-foreground">
           <a href={`#${id}`} className="group flex items-center gap-2 hover:text-primary">
             {children}
             <span className="opacity-0 transition-opacity group-hover:opacity-100">#</span>
@@ -46,15 +46,17 @@ const components: PortableTextComponents = {
     },
 
     h4: ({ children }) => (
-      <h4 className="mt-6 mb-2 text-xl font-semibold text-foreground">{children}</h4>
+      <h4 className="text-display mt-6 mb-2 text-xl text-foreground">{children}</h4>
     ),
 
     // Párrafos
-    normal: ({ children }) => <p className="mb-6 leading-relaxed text-foreground">{children}</p>,
+    normal: ({ children }) => (
+      <p className="mb-6 max-w-[68ch] leading-relaxed text-foreground">{children}</p>
+    ),
 
     // Blockquotes
     blockquote: ({ children }) => (
-      <blockquote className="my-6 border-l-4 border-primary bg-muted py-4 pl-6 pr-4 italic text-foreground">
+      <blockquote className="my-6 max-w-[68ch] rounded-lg border border-border bg-card/60 px-5 py-4 italic text-foreground">
         {children}
       </blockquote>
     ),
@@ -63,12 +65,14 @@ const components: PortableTextComponents = {
   list: {
     // Listas desordenadas
     bullet: ({ children }) => (
-      <ul className="mb-6 ml-6 list-disc space-y-2 marker:text-primary">{children}</ul>
+      <ul className="mb-6 ml-6 max-w-[68ch] list-disc space-y-2 marker:text-primary">{children}</ul>
     ),
 
     // Listas ordenadas
     number: ({ children }) => (
-      <ol className="mb-6 ml-6 list-decimal space-y-2 marker:text-primary">{children}</ol>
+      <ol className="mb-6 ml-6 max-w-[68ch] list-decimal space-y-2 marker:text-primary">
+        {children}
+      </ol>
     ),
   },
 

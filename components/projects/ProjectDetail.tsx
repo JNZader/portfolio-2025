@@ -96,7 +96,9 @@ export function ProjectDetail({
                 {project.title}
               </h1>
 
-              <p className="text-xl text-muted-foreground mb-6">{project.description}</p>
+              <p className="mb-6 max-w-[68ch] text-xl text-muted-foreground">
+                {project.description}
+              </p>
 
               {/* Stars (for GitHub projects) */}
               {project.source === 'github' && project.stars !== undefined && project.stars > 0 && (
@@ -161,13 +163,15 @@ export function ProjectDetail({
                   />
                 ) : (
                   <div className="prose prose-gray dark:prose-invert max-w-none">
-                    <p className="text-muted-foreground leading-relaxed">{project.description}</p>
+                    <p className="max-w-[68ch] text-muted-foreground leading-relaxed">
+                      {project.description}
+                    </p>
                   </div>
                 )}
               </div>
 
               {/* Sidebar */}
-              <div className="space-y-8">
+              <div className="space-y-8 lg:sticky lg:top-24 lg:self-start">
                 {/* Technologies */}
                 <div className="bg-card p-6 rounded-lg border border-border">
                   <h3 className="text-display text-lg mb-4">{t('technologies')}</h3>

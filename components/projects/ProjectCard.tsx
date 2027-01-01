@@ -21,7 +21,9 @@ interface ProjectCardProps {
 export default function ProjectCard({ project, priority = false }: Readonly<ProjectCardProps>) {
   const t = useTranslations('Projects');
   const [imageError, setImageError] = useState(false);
+  const [isPortraitImage, setIsPortraitImage] = useState(false);
   const isSvgImage = Boolean(project.image && /\.svg(?:\?|$)/i.test(project.image));
+  const fitContain = isSvgImage || isPortraitImage;
   const showImage = Boolean(project.image) && !imageError;
 
   return (
@@ -39,11 +41,23 @@ export default function ProjectCard({ project, priority = false }: Readonly<Proj
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 priority={priority}
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  if (img.naturalWidth > 0 && img.naturalHeight > img.naturalWidth * 1.4) {
+                    setIsPortraitImage(true);
+                  }
+                }}
                 onError={() => setImageError(true)}
-                className={isSvgImage ? 'object-contain p-6' : 'object-cover'}
+                className={
+                  isSvgImage
+                    ? 'object-contain p-6'
+                    : isPortraitImage
+                      ? 'object-contain p-3'
+                      : 'object-cover'
+                }
               />
             </ViewTransitionBoundary>
-            {!isSvgImage && (
+            {!fitContain && (
               <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
             )}
           </>
@@ -94,9 +108,11 @@ export default function ProjectCard({ project, priority = false }: Readonly<Proj
           </Badge>
         )}
 
-        <p className="mb-4 line-clamp-3 flex-1 text-sm leading-relaxed text-muted-foreground">
-          {project.description}
-        </p>
+        <div className="mb-4 flex-1">
+          <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+            {project.description}
+          </p>
+        </div>
 
         {project.source === 'github' && project.stars !== undefined && project.stars > 0 && (
           <div className="mb-4 flex items-center gap-1.5 text-sm text-muted-foreground">
