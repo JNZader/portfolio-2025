@@ -11,7 +11,7 @@ export const newsletterSchema = z.object({
     .toLowerCase()
     .min(1, 'errEmailRequired')
     .regex(REGEX_PATTERNS.email, 'errEmailInvalid')
-    .max(255, 'errEmailTooLong'),
+    .max(254, 'errEmailTooLong'),
 });
 
 export type NewsletterFormData = z.infer<typeof newsletterSchema>;

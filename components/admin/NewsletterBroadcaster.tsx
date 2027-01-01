@@ -20,9 +20,19 @@ export function NewsletterBroadcaster() {
   const confirmActionRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (confirming) {
-      confirmActionRef.current?.focus();
+    if (!confirming) {
+      return;
     }
+    confirmActionRef.current?.focus();
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setConfirming(false);
+        broadcastTriggerRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
   }, [confirming]);
 
   const cancelConfirm = () => {
@@ -71,7 +81,7 @@ export function NewsletterBroadcaster() {
     const res = await sendNewsletterBroadcast(formData);
     setIsLoading(false);
 
-    if (res.success) {
+    if (res.success && !res.partial) {
       toast.success(res.message ?? 'Broadcast enviado correctamente');
       setSubject('');
       setContent('');
@@ -142,16 +152,11 @@ Hola a todos,
           )}
 
           {confirming && (
-            <div
-              role="alertdialog"
+            <dialog
+              open
               aria-label="Confirmar envío del broadcast"
               aria-describedby="broadcast-confirm-warning"
-              className="rounded-md border border-destructive/30 bg-destructive/10 p-4"
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  cancelConfirm();
-                }
-              }}
+              className="static m-0 w-full rounded-md border border-destructive/30 bg-destructive/10 p-4 text-foreground"
             >
               <p id="broadcast-confirm-warning" className="font-medium text-destructive mb-3">
                 ⚠️ ¿Enviar esto a <strong>TODOS</strong> los suscriptores? Esta acción no se puede
@@ -170,7 +175,7 @@ Hola a todos,
                   Sí, enviar a todos
                 </Button>
               </div>
-            </div>
+            </dialog>
           )}
 
           <div className="pt-4 flex gap-4 border-t mt-6">

@@ -29,7 +29,7 @@ vi.mock('@/lib/api/gdpr-utils', () => ({
   restoreToken: (...args: unknown[]) => restoreToken(...args),
 }));
 
-const deleteUserData = vi.fn().mockResolvedValue({ success: true, message: 'ok' });
+const deleteUserData = vi.fn().mockResolvedValue({ success: true, status: 'deleted', message: 'ok' });
 vi.mock('@/lib/services/gdpr', () => ({
   deleteUserData: (...args: unknown[]) => deleteUserData(...args),
 }));
@@ -146,14 +146,32 @@ describe('POST /api/data-deletion/confirm', () => {
     expect(sendMock).not.toHaveBeenCalled();
   });
 
-  it('returns 404 when the user is not found', async () => {
-    claimToken.mockResolvedValue(
-      JSON.stringify({ email: 'ghost@example.com' })
-    );
-    deleteUserData.mockResolvedValueOnce({ success: false, message: 'not found' });
+  it('returns 404 without restoring token when the user is not found', async () => {
+    claimToken.mockResolvedValue(JSON.stringify({ email: 'ghost@example.com' }));
+    deleteUserData.mockResolvedValueOnce({
+      success: false,
+      status: 'not_found',
+      message: 'not found',
+    });
 
     const response = await POST(postRequestWithToken('valid-token'));
     expect(response.status).toBe(404);
+    expect(restoreToken).not.toHaveBeenCalled();
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 500 and restores token when deletion fails due to database error', async () => {
+    const tokenPayload = JSON.stringify({ email: 'victim@example.com' });
+    claimToken.mockResolvedValue(tokenPayload);
+    deleteUserData.mockResolvedValueOnce({
+      success: false,
+      status: 'error',
+      message: 'db failure',
+    });
+
+    const response = await POST(postRequestWithToken('valid-token'));
+    expect(response.status).toBe(500);
+    expect(restoreToken).toHaveBeenCalledWith('data-deletion', 'valid-token', tokenPayload);
     expect(sendMock).not.toHaveBeenCalled();
   });
 });

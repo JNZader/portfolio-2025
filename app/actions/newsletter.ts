@@ -9,19 +9,19 @@ import NewsletterConfirm from '@/lib/email/templates/NewsletterConfirm';
 import { logger } from '@/lib/monitoring/logger';
 import { trackDatabaseQuery, trackEmailSend } from '@/lib/monitoring/performance';
 import { getClientIdentifier, newsletterRateLimiter } from '@/lib/rate-limit/redis';
+import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
+import { hashToken } from '@/lib/security/tokens';
 import { newsletterSchema } from '@/lib/validations/newsletter';
 
-// Mensaje único para todo intento de suscripción (nuevo, activo, pendiente o
+// Mensaje único para cualquier intento de suscripción (nuevo, activo, pendiente o
 // desuscripto): evita que las respuestas revelen si un email está suscrito.
 const GENERIC_SUBSCRIBE_MESSAGE_KEY = 'toastSubscribe';
 
 export type NewsletterActionResponse =
   { success: true; messageKey: string } | { success: false; errorKey: string };
 
-// Type for subscriber from database query
 type SubscriberRecord = NonNullable<Awaited<ReturnType<typeof prisma.subscriber.findUnique>>>;
 
-// Helper: Generate confirmation token with 24h expiry
 function generateConfirmToken() {
   return {
     token: nanoid(32),
@@ -29,19 +29,21 @@ function generateConfirmToken() {
   };
 }
 
-// Helper: Build confirmation URL
 function buildConfirmUrl(token: string): string {
   return `${getSiteUrl()}/api/newsletter/confirm?token=${token}`;
 }
 
-// Helper: Send confirmation email (returns true if sent or skipped in dev)
 async function sendConfirmationEmail(email: string, confirmUrl: string): Promise<boolean> {
   if (!process.env.RESEND_API_KEY) {
+    if (process.env.NODE_ENV === 'production') {
+      logger.error('RESEND_API_KEY not configured in production', undefined, { email });
+      return false;
+    }
     logger.warn('Skipping email send - RESEND_API_KEY not configured', {
       email,
       environment: process.env.NODE_ENV,
     });
-    return true; // Consider "sent" in dev mode
+    return true;
   }
 
   const result = await trackEmailSend('newsletter_confirm', () =>
@@ -65,47 +67,50 @@ async function sendConfirmationEmail(email: string, confirmUrl: string): Promise
   return true;
 }
 
-// Helper: Handle existing subscriber based on status
 async function handleExistingSubscriber(
   existing: SubscriberRecord,
   email: string,
   ipAddress: string | null,
   userAgent: string | null
 ): Promise<NewsletterActionResponse | null> {
-  // Anti-enumeración: TODAS las ramas (activo/pendiente/desuscripto/nuevo)
-  // devuelven el mismo mensaje genérico — una respuesta distinta por estado
-  // le confirma a un atacante qué emails están suscritos.
-
-  // Already active — no-op, pero respuesta indistinguible del alta nueva
   if (existing.status === 'ACTIVE') {
     logger.info('Newsletter subscription attempt for active subscriber', { email });
     return { success: true, messageKey: GENERIC_SUBSCRIBE_MESSAGE_KEY };
   }
 
-  // Pending - resend confirmation
-  if (existing.status === 'PENDING') {
-    logger.info('Resending newsletter confirmation', { email });
-    const { token, expiry } = generateConfirmToken();
-
-    await prisma.subscriber.update({
-      where: { email },
-      data: { confirmToken: token, confirmTokenExp: expiry },
+  if (existing.status === 'BOUNCED' || existing.status === 'COMPLAINED') {
+    logger.warn('Newsletter subscription ignored for suppressed subscriber', {
+      email,
+      status: existing.status,
     });
-
-    await sendConfirmationEmail(email, buildConfirmUrl(token));
     return { success: true, messageKey: GENERIC_SUBSCRIBE_MESSAGE_KEY };
   }
 
-  // Unsubscribed - allow re-subscription
+  if (existing.status === 'PENDING') {
+    logger.info('Resending newsletter confirmation', { email });
+    const { token: rawToken, expiry } = generateConfirmToken();
+
+    await prisma.subscriber.update({
+      where: { email },
+      data: { confirmToken: hashToken(rawToken), confirmTokenExp: expiry },
+    });
+
+    const sent = await sendConfirmationEmail(email, buildConfirmUrl(rawToken));
+    if (!sent) {
+      return { success: false, errorKey: 'toastSendError' };
+    }
+    return { success: true, messageKey: GENERIC_SUBSCRIBE_MESSAGE_KEY };
+  }
+
   if (existing.status === 'UNSUBSCRIBED') {
     logger.info('Re-subscribing previously unsubscribed user', { email });
-    const { token, expiry } = generateConfirmToken();
+    const { token: rawToken, expiry } = generateConfirmToken();
 
     await prisma.subscriber.update({
       where: { email },
       data: {
         status: 'PENDING',
-        confirmToken: token,
+        confirmToken: hashToken(rawToken),
         confirmTokenExp: expiry,
         unsubscribedAt: null,
         ipAddress,
@@ -113,11 +118,25 @@ async function handleExistingSubscriber(
       },
     });
 
-    await sendConfirmationEmail(email, buildConfirmUrl(token));
+    const sent = await sendConfirmationEmail(email, buildConfirmUrl(rawToken));
+    if (!sent) {
+      // Revert state transition so an upstream email outage never leaves a
+      // previously UNSUBSCRIBED user dangling in PENDING.
+      await prisma.subscriber.update({
+        where: { email },
+        data: {
+          status: 'UNSUBSCRIBED',
+          unsubscribedAt: existing.unsubscribedAt,
+          confirmToken: null,
+          confirmTokenExp: null,
+        },
+      });
+      return { success: false, errorKey: 'toastSendError' };
+    }
     return { success: true, messageKey: GENERIC_SUBSCRIBE_MESSAGE_KEY };
   }
 
-  return null; // Unknown status, continue with normal flow
+  return null;
 }
 
 /**
@@ -138,40 +157,54 @@ export async function subscribeToNewsletter(formData: FormData): Promise<Newslet
 
     const { email } = validationResult.data;
 
-    // 2. Rate limiting
+    // 2. Rate limiting (fail-closed in production)
     const headersList = await headers();
     const request = new Request('http://localhost', { headers: headersList });
     const identifier = getClientIdentifier(request);
 
-    const { success: rateLimitSuccess } = await newsletterRateLimiter.limit(identifier);
-    if (rateLimitSuccess) {
-      // 3. Get IP and User-Agent for audit.
-      // 'unknown' is the rate-limit fallback bucket (see lib/utils/client-ip);
-      // persist NULL instead of that literal when no IP could be resolved.
-      const ipAddress = identifier === 'unknown' ? null : identifier;
-      const userAgent = headersList.get('user-agent') ?? null;
+    const rateLimitResult = await safeRateLimit(newsletterRateLimiter, identifier, {
+      mode: 'fail-closed',
+      context: 'actions/newsletter',
+    });
 
-      // 4. Check if subscriber exists
-      const existing = await trackDatabaseQuery('subscriber.findUnique', () =>
-        prisma.subscriber.findUnique({ where: { email } })
-      );
+    if (!rateLimitResult.success) {
+      logger.warn('Newsletter rate limit exceeded or unavailable', {
+        identifier,
+        email,
+        unavailable: Boolean(rateLimitResult.unavailable),
+      });
+      return {
+        success: false,
+        errorKey: rateLimitResult.unavailable ? 'toastUnexpected' : 'toastRateLimit',
+      };
+    }
 
-      if (existing) {
-        const result = await handleExistingSubscriber(existing, email, ipAddress, userAgent);
-        if (result) return result;
-      }
+    // 3. Get IP and User-Agent for audit.
+    const ipAddress = identifier === 'unknown' ? null : identifier;
+    const userAgent = headersList.get('user-agent') ?? null;
 
-      // 5. Create new subscriber
-      logger.info('Creating new newsletter subscriber', { email });
-      const { token: confirmToken, expiry: confirmTokenExp } = generateConfirmToken();
-      const unsubToken = nanoid(32);
+    // 4. Check if subscriber exists
+    const existing = await trackDatabaseQuery('subscriber.findUnique', () =>
+      prisma.subscriber.findUnique({ where: { email } })
+    );
 
+    if (existing) {
+      const result = await handleExistingSubscriber(existing, email, ipAddress, userAgent);
+      if (result) return result;
+    }
+
+    // 5. Create new subscriber (store SHA-256 digest of confirmToken at rest)
+    logger.info('Creating new newsletter subscriber', { email });
+    const { token: rawConfirmToken, expiry: confirmTokenExp } = generateConfirmToken();
+    const unsubToken = nanoid(32);
+
+    try {
       await trackDatabaseQuery('subscriber.create', () =>
         prisma.subscriber.create({
           data: {
             email,
             status: 'PENDING',
-            confirmToken,
+            confirmToken: hashToken(rawConfirmToken),
             confirmTokenExp,
             unsubToken,
             ipAddress,
@@ -179,16 +212,20 @@ export async function subscribeToNewsletter(formData: FormData): Promise<Newslet
           },
         })
       );
-
-      // 6. Send confirmation email
-      const emailSent = await sendConfirmationEmail(email, buildConfirmUrl(confirmToken));
-      if (emailSent) {
+    } catch (createError) {
+      if ((createError as { code?: string })?.code === 'P2002') {
+        logger.info('Concurrent newsletter subscription race resolved idempotently', { email });
         return { success: true, messageKey: GENERIC_SUBSCRIBE_MESSAGE_KEY };
       }
-      return { success: false, errorKey: 'toastSendError' };
+      throw createError;
     }
-    logger.warn('Newsletter rate limit exceeded', { identifier, email });
-    return { success: false, errorKey: 'toastRateLimit' };
+
+    // 6. Send confirmation email with raw token
+    const emailSent = await sendConfirmationEmail(email, buildConfirmUrl(rawConfirmToken));
+    if (emailSent) {
+      return { success: true, messageKey: GENERIC_SUBSCRIBE_MESSAGE_KEY };
+    }
+    return { success: false, errorKey: 'toastSendError' };
   } catch (error) {
     logger.error('Unexpected error in newsletter subscription', error as Error, {
       email: rawData?.email,

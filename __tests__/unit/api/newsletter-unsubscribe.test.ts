@@ -1,22 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Regression tests for the newsletter unsubscribe endpoint.
-//
-// Security invariant under test: GET must NEVER unsubscribe. It only renders
-// a confirmation page. Email clients and antivirus scanners follow every link
-// in a message — a bare GET from a prefetcher must not silently unsubscribe
-// the recipient. The actual unsubscribe only happens on POST after the user
-// clicks the button.
-
 const findUnique = vi.fn();
-const update = vi.fn();
+const updateMany = vi.fn();
+const consentLogCreate = vi.fn();
 
 vi.mock('@/lib/db/prisma', () => ({
   prisma: {
     subscriber: {
       findUnique: (...args: unknown[]) => findUnique(...args),
-      update: (...args: unknown[]) => update(...args),
+      updateMany: (...args: unknown[]) => updateMany(...args),
     },
+    consentLog: {
+      create: (...args: unknown[]) => consentLogCreate(...args),
+    },
+    $transaction: async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        subscriber: { updateMany: (...args: unknown[]) => updateMany(...args) },
+        consentLog: { create: (...args: unknown[]) => consentLogCreate(...args) },
+      }),
   },
 }));
 
@@ -32,12 +33,14 @@ vi.mock('@/lib/monitoring/logger', () => ({
 
 import { NextRequest } from 'next/server';
 import { GET, POST } from '@/app/api/newsletter/unsubscribe/route';
+import { buildUnsubscribeToken } from '@/lib/security/tokens';
 
 const ACTIVE_SUBSCRIBER = {
   id: 'sub-1',
   email: 'reader@example.com',
   status: 'ACTIVE',
   unsubToken: 'valid-token',
+  consentVersion: '1.0',
 };
 
 function getRequestWithToken(token?: string, headers: Record<string, string> = {}) {
@@ -57,7 +60,9 @@ function postRequestWithToken(token?: string) {
 
 beforeEach(() => {
   findUnique.mockReset();
-  update.mockReset();
+  updateMany.mockReset();
+  consentLogCreate.mockReset();
+  consentLogCreate.mockResolvedValue({});
   limit.mockResolvedValue({ success: true });
 });
 
@@ -75,8 +80,21 @@ describe('GET /api/newsletter/unsubscribe', () => {
     expect(body).toContain('name="token"');
     expect(body).toContain('value="valid-token"');
 
-    // The critical invariant: GET must not mutate state.
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(consentLogCreate).not.toHaveBeenCalled();
+  });
+
+  it('verifies HMAC-signed unsubscribe tokens and rejects forged signatures', async () => {
+    const signed = buildUnsubscribeToken(ACTIVE_SUBSCRIBER.id, ACTIVE_SUBSCRIBER.unsubToken);
+    findUnique.mockResolvedValue(ACTIVE_SUBSCRIBER);
+
+    const validRes = await GET(getRequestWithToken(signed));
+    expect(validRes.status).toBe(200);
+    expect(findUnique).toHaveBeenCalledWith({ where: { id: 'sub-1' } });
+
+    const forged = `${ACTIVE_SUBSCRIBER.id}.${'0'.repeat(64)}`;
+    const forgedRes = await GET(getRequestWithToken(forged));
+    expect(forgedRes.status).toBe(404);
   });
 
   it('renders English strings when Accept-Language prefers English', async () => {
@@ -88,17 +106,17 @@ describe('GET /api/newsletter/unsubscribe', () => {
     const body = await response.text();
 
     expect(body).toContain('Confirm unsubscribe');
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('leaves a valid token usable after GET (no mutation burn)', async () => {
     findUnique.mockResolvedValue(ACTIVE_SUBSCRIBER);
     await GET(getRequestWithToken('valid-token'));
 
-    update.mockResolvedValue({ ...ACTIVE_SUBSCRIBER, status: 'UNSUBSCRIBED' });
+    updateMany.mockResolvedValue({ count: 1 });
     const response = await POST(postRequestWithToken('valid-token'));
 
-    expect(update).toHaveBeenCalledTimes(1);
+    expect(updateMany).toHaveBeenCalledTimes(1);
     expect(response.status).toBe(200);
   });
 
@@ -110,7 +128,7 @@ describe('GET /api/newsletter/unsubscribe', () => {
 
     expect(body).not.toContain('"><script>');
     expect(body).toContain('&quot;&gt;&lt;script&gt;');
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('renders an HTML error page (400) when the token is missing', async () => {
@@ -118,7 +136,7 @@ describe('GET /api/newsletter/unsubscribe', () => {
 
     expect(response.status).toBe(400);
     expect(findUnique).not.toHaveBeenCalled();
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('renders an HTML error page (404) when the subscription does not exist', async () => {
@@ -127,7 +145,7 @@ describe('GET /api/newsletter/unsubscribe', () => {
     const response = await GET(getRequestWithToken('ghost-token'));
 
     expect(response.status).toBe(404);
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('renders an informational page when already unsubscribed', async () => {
@@ -136,7 +154,7 @@ describe('GET /api/newsletter/unsubscribe', () => {
     const response = await GET(getRequestWithToken('valid-token'));
 
     expect(response.status).toBe(200);
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('returns 429 when rate limited, without any lookup or mutation', async () => {
@@ -147,23 +165,35 @@ describe('GET /api/newsletter/unsubscribe', () => {
     expect(response.status).toBe(429);
     expect(response.headers.get('retry-after')).toBe('3600');
     expect(findUnique).not.toHaveBeenCalled();
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });
 
 describe('POST /api/newsletter/unsubscribe', () => {
-  it('unsubscribes exactly once on a valid token', async () => {
+  it('unsubscribes atomically inside $transaction, revokes consentGiven, and logs ConsentLog', async () => {
     findUnique.mockResolvedValue(ACTIVE_SUBSCRIBER);
-    update.mockResolvedValue({ ...ACTIVE_SUBSCRIBER, status: 'UNSUBSCRIBED' });
+    updateMany.mockResolvedValue({ count: 1 });
 
     const response = await POST(postRequestWithToken('valid-token'));
 
-    expect(update).toHaveBeenCalledTimes(1);
-    expect(update).toHaveBeenCalledWith({
-      where: { id: 'sub-1' },
+    expect(updateMany).toHaveBeenCalledTimes(1);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'sub-1', status: { not: 'UNSUBSCRIBED' } },
       data: {
         status: 'UNSUBSCRIBED',
         unsubscribedAt: expect.any(Date),
+        consentGiven: false,
+        consentDate: expect.any(Date),
+      },
+    });
+    expect(consentLogCreate).toHaveBeenCalledWith({
+      data: {
+        email: 'reader@example.com',
+        consentType: 'NEWSLETTER',
+        consentGiven: false,
+        ipAddress: '127.0.0.1',
+        userAgent: null,
+        version: '1.0',
       },
     });
     expect(response.status).toBe(200);
@@ -175,7 +205,7 @@ describe('POST /api/newsletter/unsubscribe', () => {
 
     expect(response.status).toBe(400);
     expect(findUnique).not.toHaveBeenCalled();
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('returns 404 and does not mutate when the subscription does not exist', async () => {
@@ -184,7 +214,8 @@ describe('POST /api/newsletter/unsubscribe', () => {
     const response = await POST(postRequestWithToken('ghost-token'));
 
     expect(response.status).toBe(404);
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(consentLogCreate).not.toHaveBeenCalled();
   });
 
   it('does not mutate again when already unsubscribed', async () => {
@@ -193,7 +224,22 @@ describe('POST /api/newsletter/unsubscribe', () => {
     const response = await POST(postRequestWithToken('valid-token'));
 
     expect(response.status).toBe(200);
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(consentLogCreate).not.toHaveBeenCalled();
+  });
+
+  it('handles concurrent double unsubscribe cleanly without duplicate ConsentLog', async () => {
+    findUnique.mockResolvedValue(ACTIVE_SUBSCRIBER);
+    updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+
+    const [first, second] = await Promise.all([
+      POST(postRequestWithToken('valid-token')),
+      POST(postRequestWithToken('valid-token')),
+    ]);
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(consentLogCreate).toHaveBeenCalledTimes(1);
   });
 
   it('returns 429 when rate limited, without mutating', async () => {
@@ -203,12 +249,12 @@ describe('POST /api/newsletter/unsubscribe', () => {
 
     expect(response.status).toBe(429);
     expect(findUnique).not.toHaveBeenCalled();
-    expect(update).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it('returns a 500 HTML page when the database update throws', async () => {
     findUnique.mockResolvedValue(ACTIVE_SUBSCRIBER);
-    update.mockRejectedValue(new Error('db down'));
+    updateMany.mockRejectedValue(new Error('db down'));
 
     const response = await POST(postRequestWithToken('valid-token'));
 

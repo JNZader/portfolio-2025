@@ -6,6 +6,8 @@ import Container from '@/components/ui/Container';
 import { Link } from '@/i18n/navigation';
 import { auth } from '@/lib/auth';
 
+export const maxDuration = 60;
+
 export default async function AdminNewsletterPage() {
   const session = await auth();
 

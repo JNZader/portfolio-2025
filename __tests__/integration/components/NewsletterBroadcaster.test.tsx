@@ -36,8 +36,8 @@ describe('NewsletterBroadcaster', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Enviar Broadcast/i }));
 
-    // Inline confirm panel appears; the action was NOT called yet.
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    // Native <dialog open> appears; the action was NOT called yet.
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(mockBroadcast).not.toHaveBeenCalled();
   });
 
@@ -49,6 +49,26 @@ describe('NewsletterBroadcaster', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sí, enviar a todos/i }));
 
     await waitFor(() => expect(mockBroadcast).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByLabelText('Asunto')).toHaveValue(''));
+  });
+
+  it('preserves subject and content draft when broadcast returns partial or total failure', async () => {
+    mockBroadcast.mockResolvedValue({
+      success: false,
+      partial: true,
+      error: 'Envío parcial: 1/2 enviados, 1 fallaron',
+    });
+    render(<NewsletterBroadcaster />);
+    fill();
+
+    fireEvent.click(screen.getByRole('button', { name: /Enviar Broadcast/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Sí, enviar a todos/i }));
+
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith('Envío parcial: 1/2 enviados, 1 fallaron')
+    );
+    expect(screen.getByLabelText('Asunto')).toHaveValue('Hola');
+    expect(screen.getByPlaceholderText(/Escribe tu contenido/i)).toHaveValue('Contenido de prueba');
   });
 
   it('cancelling hides the panel without sending', () => {
@@ -58,7 +78,7 @@ describe('NewsletterBroadcaster', () => {
     fireEvent.click(screen.getByRole('button', { name: /Enviar Broadcast/i }));
     fireEvent.click(screen.getByRole('button', { name: /Cancelar/i }));
 
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(mockBroadcast).not.toHaveBeenCalled();
   });
 
@@ -68,6 +88,6 @@ describe('NewsletterBroadcaster', () => {
     fireEvent.click(screen.getByRole('button', { name: /Enviar Broadcast/i }));
 
     expect(mockToastError).toHaveBeenCalledWith('Completa asunto y contenido');
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
