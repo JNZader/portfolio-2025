@@ -6,7 +6,7 @@ const SKELETON_POST_ITEMS = Array.from({ length: 6 }, (_, index) => `post-skelet
 
 export default function BlogLoading() {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading blog page">
+    <output aria-busy="true" aria-label="Loading blog page" className="block">
       <Section
         container={false}
         spacing={null}
@@ -118,6 +118,6 @@ export default function BlogLoading() {
           </div>
         </Container>
       </Section>
-    </div>
+    </output>
   );
 }

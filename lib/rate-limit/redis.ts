@@ -2,6 +2,7 @@ import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 import { logger } from '@/lib/monitoring/logger';
 import { getClientIp } from '@/lib/utils/client-ip';
+import { visualRandomInt } from '@/lib/utils/visual-random';
 
 export { safeRateLimit } from './safe-limit';
 
@@ -32,7 +33,7 @@ export function createUpstashRedisClient(): Redis | null {
     token: process.env.UPSTASH_REDIS_REST_TOKEN as string,
     retry: {
       retries: 2,
-      backoff: (attempt) => Math.min(1000, 50 * 2 ** attempt + Math.floor(Math.random() * 50)),
+      backoff: (attempt) => Math.min(1000, 50 * 2 ** attempt + visualRandomInt(50)),
     },
     signal: () => AbortSignal.timeout(2_500),
   });

@@ -214,6 +214,92 @@ function buildOrderedHistory(
   });
 }
 
+function resolveLocalNotice(
+  notice: 'fallback' | 'unsupported' | null,
+  t: ReturnType<typeof useTranslations<'PublishedQa'>>
+): string | null {
+  if (notice === 'unsupported') return t('localUnsupported');
+  if (notice === 'fallback') return t('localFallback');
+  return null;
+}
+
+interface QaTranscriptListProps {
+  logRef: React.RefObject<HTMLDivElement | null>;
+  order: readonly QaLogRef[];
+  pending: boolean;
+  showWriting: boolean;
+  localTurns: readonly LocalTurn[];
+  messages: ReadonlyArray<RemoteMessageProps['message']>;
+  onSuggest: (text: string) => void;
+  t: ReturnType<typeof useTranslations<'PublishedQa'>>;
+}
+
+function QaTranscriptList({
+  logRef,
+  order,
+  pending,
+  showWriting,
+  localTurns,
+  messages,
+  onSuggest,
+  t,
+}: Readonly<QaTranscriptListProps>) {
+  return (
+    <div
+      ref={logRef}
+      className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3"
+      role="log"
+      aria-live="polite"
+      aria-relevant="additions"
+    >
+      {order.length === 0 && !pending ? (
+        <div className="flex flex-col gap-2">
+          {SUGGESTION_KEYS.map((key) => (
+            <Button
+              key={key}
+              type="button"
+              variant="outline"
+              className="h-11 justify-start whitespace-normal text-left"
+              onClick={() => onSuggest(t(key))}
+            >
+              {t(key)}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      {order.map((item) => {
+        if (item.origin === 'local') {
+          const turn = localTurns.find((entry) => entry.id === item.id);
+          return turn ? (
+            <LocalTurnBubble
+              key={`local-${turn.id}`}
+              turn={turn}
+              refusedLabel={t('refused')}
+              helloLabel={t('hello')}
+              unavailableLabel={t('unavailable')}
+              sourcesLabel={t('sources')}
+            />
+          ) : null;
+        }
+        const message = messages.find((entry) => entry.id === item.id);
+        return message ? (
+          <RemoteMessage
+            key={`remote-${message.id}`}
+            message={message}
+            refusedLabel={t('refused')}
+            helloLabel={t('hello')}
+            unavailableLabel={t('unavailable')}
+            sourcesLabel={t('sources')}
+          />
+        ) : null;
+      })}
+      {showWriting ? (
+        <p className="text-sm leading-relaxed text-muted-foreground">{t('writing')}</p>
+      ) : null}
+    </div>
+  );
+}
+
 export function PublishedQaForm() {
   const t = useTranslations('PublishedQa');
   const locale = useLocale();
@@ -307,9 +393,7 @@ export function PublishedQaForm() {
   const loadingStatus = t(local.session.cached ? 'localCached' : 'localProgress', {
     percent: local.session.progress,
   });
-  let noticeText: string | null = null;
-  if (local.notice === 'unsupported') noticeText = t('localUnsupported');
-  else if (local.notice === 'fallback') noticeText = t('localFallback');
+  const noticeText = resolveLocalNotice(local.notice, t);
 
   return (
     <div className="fixed right-6 bottom-6 z-40 flex flex-col items-end gap-3 print:hidden">
@@ -334,60 +418,16 @@ export function PublishedQaForm() {
               <X className="size-4" />
             </button>
           </div>
-          <div
-            ref={logRef}
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3"
-            role="log"
-            aria-live="polite"
-            aria-relevant="additions"
-          >
-            {order.length === 0 && !pending ? (
-              <div className="flex flex-col gap-2">
-                {SUGGESTION_KEYS.map((key) => (
-                  <Button
-                    key={key}
-                    type="button"
-                    variant="outline"
-                    className="h-11 justify-start whitespace-normal text-left"
-                    onClick={() => void submitText(t(key))}
-                  >
-                    {t(key)}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
-            {order.map((item) => {
-              if (item.origin === 'local') {
-                const turn = local.turns.find((entry) => entry.id === item.id);
-                if (!turn) return null;
-                return (
-                  <LocalTurnBubble
-                    key={`local-${turn.id}`}
-                    turn={turn}
-                    refusedLabel={t('refused')}
-                    helloLabel={t('hello')}
-                    unavailableLabel={t('unavailable')}
-                    sourcesLabel={t('sources')}
-                  />
-                );
-              }
-              const message = messages.find((entry) => entry.id === item.id);
-              if (!message) return null;
-              return (
-                <RemoteMessage
-                  key={`remote-${message.id}`}
-                  message={message}
-                  refusedLabel={t('refused')}
-                  helloLabel={t('hello')}
-                  unavailableLabel={t('unavailable')}
-                  sourcesLabel={t('sources')}
-                />
-              );
-            })}
-            {showWriting ? (
-              <p className="text-sm leading-relaxed text-muted-foreground">{t('writing')}</p>
-            ) : null}
-          </div>
+          <QaTranscriptList
+            logRef={logRef}
+            order={order}
+            pending={pending}
+            showWriting={showWriting}
+            localTurns={local.turns}
+            messages={messages}
+            onSuggest={(suggested) => void submitText(suggested)}
+            t={t}
+          />
           <LocalModeControls
             session={local.session}
             switchOn={local.switchOn}

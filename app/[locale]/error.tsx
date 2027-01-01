@@ -2,12 +2,22 @@
 
 import { AlertTriangle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { ErrorFeedback } from '@/components/error/ErrorFeedback';
 import { Button } from '@/components/ui/button';
 import Container from '@/components/ui/Container';
 import { Link } from '@/i18n/navigation';
 import { trackError } from '@/lib/analytics/errors';
+
+function renderContactLink(chunks: ReactNode) {
+  return (
+    <Link href="/contacto" className="text-primary hover:underline">
+      {chunks}
+    </Link>
+  );
+}
+
+const HELP_LINK_TAGS = { link: renderContactLink };
 
 export default function ErrorPage({
   error,
@@ -75,15 +85,7 @@ export default function ErrorPage({
         )}
 
         {/* Help text */}
-        <p className="text-sm text-muted-foreground">
-          {t.rich('help', {
-            link: (chunks) => (
-              <Link href="/contacto" className="text-primary hover:underline">
-                {chunks}
-              </Link>
-            ),
-          })}
-        </p>
+        <p className="text-sm text-muted-foreground">{t.rich('help', HELP_LINK_TAGS)}</p>
       </div>
     </Container>
   );

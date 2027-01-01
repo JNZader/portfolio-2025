@@ -47,7 +47,7 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /** Renders a command line: the `$ ` prompt in success green, the rest in light neutral. */
-function CommandLine({ text, cursor }: { text: string; cursor?: boolean }) {
+function CommandLine({ text, cursor }: Readonly<{ text: string; cursor?: boolean }>) {
   const prompt = text.startsWith('$ ');
   return (
     <div className="whitespace-pre-wrap break-words text-gray-300">

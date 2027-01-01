@@ -114,7 +114,7 @@ export function FeaturedProjectsRail({ children, itemCount }: Readonly<FeaturedP
 
   const endDrag = (event: ReactPointerEvent<HTMLUListElement>) => {
     const dragState = dragStateRef.current;
-    if (!dragState || event.pointerId !== dragState.pointerId) return false;
+    if (dragState?.pointerId !== event.pointerId) return false;
 
     const rail = railRef.current;
     const wasDragging = dragState.isDragging;

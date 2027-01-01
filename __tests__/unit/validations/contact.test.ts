@@ -56,24 +56,16 @@ describe('contactSchema', () => {
     }
   });
 
-  it('should reject name with invalid characters', () => {
+  it.each([
+    ['name with invalid characters', { name: 'Juan123', message: 'Mensaje de prueba' }],
+    ['name too short', { name: 'J', message: 'Mensaje de prueba' }],
+    ['invalid reason value', { name: 'Juan', reason: 'spam', message: 'Mensaje de prueba largo' }],
+    ['message too short', { name: 'Juan', reason: 'job', message: 'Hola' }],
+  ])('should reject %s', (_label, overrides) => {
     const invalidData = {
-      name: 'Juan123',
       email: 'juan@example.com',
       reason: 'job',
-      message: 'Mensaje de prueba',
-    };
-
-    const result = contactSchema.safeParse(invalidData);
-    expect(result.success).toBe(false);
-  });
-
-  it('should reject name too short', () => {
-    const invalidData = {
-      name: 'J',
-      email: 'juan@example.com',
-      reason: 'job',
-      message: 'Mensaje de prueba',
+      ...overrides,
     };
 
     const result = contactSchema.safeParse(invalidData);
@@ -93,30 +85,6 @@ describe('contactSchema', () => {
     if (!result.success) {
       expect(result.error.issues[0].path).toContain('reason');
     }
-  });
-
-  it('should reject invalid reason value', () => {
-    const invalidData = {
-      name: 'Juan',
-      email: 'juan@example.com',
-      reason: 'spam',
-      message: 'Mensaje de prueba largo',
-    };
-
-    const result = contactSchema.safeParse(invalidData);
-    expect(result.success).toBe(false);
-  });
-
-  it('should reject message too short', () => {
-    const invalidData = {
-      name: 'Juan',
-      email: 'juan@example.com',
-      reason: 'job',
-      message: 'Hola', // min 10 characters
-    };
-
-    const result = contactSchema.safeParse(invalidData);
-    expect(result.success).toBe(false);
   });
 
   it('should reject message too long', () => {

@@ -218,7 +218,7 @@ describe('batch 3: emoji UI icons replaced with lucide', () => {
     expect(container.querySelector('svg.lucide-rocket')).not.toBeNull();
     expect(container.querySelector('svg.lucide-gift')).not.toBeNull();
     // Checklist items (5) use circle-check icons instead of ✅
-    expect(container.querySelectorAll('svg.lucide-circle-check').length).toBe(5);
+    expect(container.querySelectorAll('svg.lucide-circle-check')).toHaveLength(5);
   });
 
   it('ContactForm source has no emoji literals and uses lucide icons', () => {

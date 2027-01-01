@@ -1,6 +1,7 @@
 import { ArrowRight, Mail } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 import { FaGithub, FaLinkedin } from 'react-icons/fa';
 import { Button } from '@/components/ui/button';
 import Container from '@/components/ui/Container';
@@ -19,6 +20,12 @@ const HeroTerminal = dynamic(
   () => import('@/components/sections/HeroTerminal').then((mod) => ({ default: mod.HeroTerminal })),
   { ssr: true }
 );
+
+function renderMediumStrong(chunks: ReactNode) {
+  return <strong className="font-medium text-foreground">{chunks}</strong>;
+}
+
+const APIGEN_CAPTION_TAGS = { b: renderMediumStrong };
 
 interface HeroSectionProps {
   greeting?: string;
@@ -180,9 +187,7 @@ export async function HeroSection({
                 href="/proyectos/apigen"
                 className="underline decoration-primary/60 underline-offset-4 transition-colors hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                {t.rich('apigenCaption', {
-                  b: (chunks) => <strong className="font-medium text-foreground">{chunks}</strong>,
-                })}
+                {t.rich('apigenCaption', APIGEN_CAPTION_TAGS)}
               </Link>
             </p>
           </div>
