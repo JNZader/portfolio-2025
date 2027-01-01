@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.38.5](https://github.com/JNZader/portfolio-2025/compare/v2.38.4...v2.38.5) (2027-01-01)
+
+### Bug Fixes
+
+* **copy:** align newsletter register to engineering voice and polish heading typography ([#355](https://github.com/JNZader/portfolio-2025/issues/355)) ([26e708c](https://github.com/JNZader/portfolio-2025/commits/26e708ce614936ca35b3bba548606516649de4d5))
+* **ui:** align design tokens, display typography, touch targets, footer, forms, and sentry csp ([#354](https://github.com/JNZader/portfolio-2025/issues/354)) ([b59c9cc](https://github.com/JNZader/portfolio-2025/commits/b59c9cc10343d4bb1816e9e43c8e32e4253f8014))
+* **ui:** fix font tokens, reveal visibility, mermaid theming, and mobile cookie banner ([#352](https://github.com/JNZader/portfolio-2025/issues/352)) ([cb167fa](https://github.com/JNZader/portfolio-2025/commits/cb167faac47b98ddcaf050c3444fb1b65e209ffc))
+* **ui:** fix project cards padding, media fallbacks, qa launcher, and blog header ([#353](https://github.com/JNZader/portfolio-2025/issues/353)) ([b130073](https://github.com/JNZader/portfolio-2025/commits/b1300737324ed66b54d5ff810623f14063844589))
+
 ## [2.38.4](https://github.com/JNZader/portfolio-2025/compare/v2.38.3...v2.38.4) (2027-01-01)
 
 ## [2.38.3](https://github.com/JNZader/portfolio-2025/compare/v2.38.2...v2.38.3) (2026-12-19)
