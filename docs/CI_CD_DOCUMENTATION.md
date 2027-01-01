@@ -18,7 +18,7 @@ CI uses dummy service credentials only to build and exercise non-networked paths
 
 ## Release
 
-A push to `main` first runs the release quality gate (`verify`, unit tests, and production build). Only then may `commit-and-tag-version` update the version/changelog, push the tag, and publish a GitHub Release. Release commits do not recursively release.
+A push to `main` first runs the release quality gate (`verify`, unit tests, and production build). Only then does `release-please` open or update the release PR against `main`; merging that release PR tags `vX.Y.Z`, updates `CHANGELOG.md`, and publishes a GitHub Release.
 
 ## Local verification
 

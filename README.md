@@ -278,12 +278,9 @@ npm run lighthouse          # Lighthouse CI (requiere npm run build previo)
 # Tests de ML (CPU, sin GPU)
 uv sync --directory ml --extra test
 uv run --directory ml pytest
-
-# Versionado
-npm run release             # commit-and-tag-version (patch por defecto)
-npm run release:minor       # commit-and-tag-version --release-as minor
-npm run release:major       # commit-and-tag-version --release-as major
 ```
+
+> El versionado y `CHANGELOG.md` se gestionan automáticamente en `main` mediante `release-please` (workflow `release.yml`).
 
 ## Estructura del proyecto
 
@@ -342,7 +339,7 @@ portfolio-2025/
 | **ML (CPU)** | `uv` + `pytest` | 4 archivos en `ml/tests/` (18 funciones `test_*`) para armado de dataset, scoring, gate y conversión `q4f16`. |
 | **Calidad local** | Biome, Husky, `lint-staged`, Commitlint, `ci-local/` | Pre-commit con `lint-staged`, Conventional Commits en `commit-msg`, tests + `verify` en `pre-push` y réplica Docker en [`ci-local/README.md`](ci-local/README.md). |
 
-**Workflows de GitHub Actions (8):** `ci.yml` (Biome, TypeScript y build), `test.yml` (Vitest + Codecov), `e2e.yml` (Playwright multi-navegador + verificación de entorno), `lighthouse.yml` (presupuestos de `lighthouserc.js`), `security.yml` (Dependency Review, CodeQL JS y `npm audit --audit-level=critical` en PR y semanal), `release.yml` (quality gate + `commit-and-tag-version` + GitHub Release en `main`), `ml-tests.yml` (`pytest` en CPU para cambios en `ml/**`) y `retrain-chat-model.yml` (fine-tune LoRA en runner GPU self-hosted).
+**Workflows de GitHub Actions (8):** `ci.yml` (Biome, TypeScript y build), `test.yml` (Vitest + Codecov), `e2e.yml` (Playwright multi-navegador + verificación de entorno), `lighthouse.yml` (presupuestos de `lighthouserc.js`), `security.yml` (Dependency Review, CodeQL JS y `npm audit --audit-level=critical` en PR y semanal), `release.yml` (quality gate + `release-please` + GitHub Release en `main`), `ml-tests.yml` (`pytest` en CPU para cambios en `ml/**`) y `retrain-chat-model.yml` (fine-tune LoRA en runner GPU self-hosted).
 
 Documentación relacionada: [CI/CD Documentation](docs/CI_CD_DOCUMENTATION.md) · [CI/CD Quick Reference](docs/CI_CD_QUICK_REFERENCE.md) · [Lighthouse CI](docs/LIGHTHOUSE_CI.md) · [Scripts de Sanity](scripts/README.md) · [Guía de contribución](CONTRIBUTING.md)
 

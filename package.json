@@ -32,11 +32,7 @@
     "lighthouse": "lhci autorun",
     "lighthouse:collect": "lhci collect",
     "lighthouse:assert": "lhci assert",
-    "prepare": "husky",
-    "release": "commit-and-tag-version",
-    "release:minor": "commit-and-tag-version --release-as minor",
-    "release:major": "commit-and-tag-version --release-as major",
-    "release:patch": "commit-and-tag-version --release-as patch"
+    "prepare": "husky"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.148",
@@ -124,7 +120,6 @@
     "@vitest/ui": "^5.1.2",
     "axe-core": "^4.14.1",
     "babel-plugin-react-compiler": "1.0.0",
-    "commit-and-tag-version": "^13.6.2",
     "conventional-commits-filter": "^6.0.0",
     "critters": "^0.0.25",
     "cross-env": "^10.1.0",
@@ -200,9 +195,6 @@
     "ws": "^8.23.4",
     "ajv": {
       "fast-uri": "^3.1.4"
-    },
-    "commit-and-tag-version": {
-      "fast-xml-parser": "^5.10.1"
     },
     "lodash-es": "4.18.1",
     "lighthouse": {
