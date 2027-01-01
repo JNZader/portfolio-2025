@@ -10,15 +10,17 @@ import { apiVersion, dataset, isSanityConfigured, projectId, readToken } from '.
  * en vez de crashear en module-evaluation (V-01).
  */
 export const client = isSanityConfigured
-    ? createClient({
-          projectId,
-          dataset,
-          apiVersion,
-          useCdn: true, // `false` si quieres datos siempre frescos
-          perspective: 'published', // 'published' | 'previewDrafts'
-          token: readToken || undefined,
-      })
-    : null;
+  ? createClient({
+      projectId,
+      dataset,
+      apiVersion,
+      useCdn: true, // `false` si quieres datos siempre frescos
+      perspective: 'published', // 'published' | 'previewDrafts'
+      token: readToken || undefined,
+      timeout: 4_500,
+      maxRetries: 1,
+    })
+  : null;
 
 /**
  * Helper para queries con type-safety
@@ -26,23 +28,25 @@ export const client = isSanityConfigured
  * callers (páginas) lo capturan y sirven su fallback local.
  */
 export async function sanityFetch<QueryResponse>({
-                                                     query,
-                                                     params = {},
-                                                     tags,
-                                                 }: {
-    query: string;
-    params?: QueryParams;
-    tags?: string[];
+  query,
+  params = {},
+  tags,
+  revalidate = 60,
+}: {
+  query: string;
+  params?: QueryParams;
+  tags?: string[];
+  revalidate?: number;
 }): Promise<QueryResponse> {
-    if (!client) {
-        throw new Error(
-            'Sanity is not configured: set NEXT_PUBLIC_SANITY_PROJECT_ID and NEXT_PUBLIC_SANITY_DATASET'
-        );
-    }
-    return client.fetch<QueryResponse>(query, params, {
-        next: {
-            revalidate: 60, // Revalidar cada 60 segundos
-            tags,
-        },
-    });
+  if (!client) {
+    throw new Error(
+      'Sanity is not configured: set NEXT_PUBLIC_SANITY_PROJECT_ID and NEXT_PUBLIC_SANITY_DATASET'
+    );
+  }
+  return client.fetch<QueryResponse>(query, params, {
+    next: {
+      revalidate,
+      tags,
+    },
+  });
 }

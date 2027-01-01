@@ -3,6 +3,12 @@ import { logger } from '@/lib/monitoring/logger';
 import { extractFirstImageFromReadme } from './readme-utils';
 import type { GitHubRateLimit, GitHubRepo, Project } from './types';
 
+function githubTimedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const timeoutSignal = AbortSignal.timeout(4_000);
+  const signal = init?.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
+  return fetch(input, { ...init, signal });
+}
+
 // Singleton pattern para reutilizar instancia
 let octokitInstance: Octokit | null = null;
 
@@ -12,6 +18,16 @@ function getOctokit(): Octokit {
     userAgent: 'portfolio-next-app/1.0.0',
     timeZone: 'America/New_York',
     baseUrl: 'https://api.github.com',
+    request: {
+      fetch: githubTimedFetch,
+    },
+    retry: {
+      retries: 1,
+    },
+    throttle: {
+      onRateLimit: () => false,
+      onSecondaryRateLimit: () => false,
+    },
   });
   return octokitInstance;
 }
@@ -52,9 +68,10 @@ export async function getReposByTopic(topic: string, username?: string): Promise
 }
 
 /**
- * Obtener repos destacados (con topic "portfolio" o "featured")
+ * Obtener repos destacados o propagar error de red/cuota (para cache ISR/unstable_cache
+ * sin cachear un [] vacío durante errores transitorios).
  */
-export async function getFeaturedRepos(username?: string): Promise<GitHubRepo[]> {
+export async function fetchFeaturedReposOrThrow(username?: string): Promise<GitHubRepo[]> {
   const octokit = getOctokit();
   const user = username ?? process.env.NEXT_PUBLIC_GITHUB_USERNAME;
 
@@ -67,45 +84,52 @@ export async function getFeaturedRepos(username?: string): Promise<GitHubRepo[]>
     return [];
   }
 
+  const query = `user:${user}`;
+  logger.debug('GitHub Search Query', { service: 'github', query });
+
+  const { data } = await octokit.rest.search.repos({
+    q: query,
+    sort: 'updated',
+    order: 'desc',
+    // Use the API maximum so the topic filter below operates on the full
+    // result set; with ~15 repos in the user's account the previous value
+    // of 6 silently dropped projects (ghagga, repoforge) that did have the
+    // "portfolio" topic but lived outside the most-recently-updated window.
+    per_page: 100,
+  });
+
+  logger.info('GitHub repos fetched', {
+    service: 'github',
+    totalCount: data.total_count,
+    returned: data.items.length,
+  });
+
+  // Excluir repos privados: un portfolio público no debe listar repos que el
+  // visitante no puede abrir (enlaces rotos / 404 al clickear). El token del
+  // sitio puede tener acceso a privados, así que este guard es defensivo.
+  const publicRepos = data.items.filter((repo) => !repo.private);
+
+  // Filtrar localmente por topics (más confiable que Search API)
+  const filtered = publicRepos.filter(
+    (repo) => repo.topics?.includes('portfolio') || repo.topics?.includes('featured')
+  );
+
+  logger.debug('Filtered repos by topics', {
+    service: 'github',
+    filteredCount: filtered.length,
+  });
+
+  return filtered.length > 0
+    ? (filtered as GitHubRepo[])
+    : (publicRepos.slice(0, 3) as GitHubRepo[]);
+}
+
+/**
+ * Obtener repos destacados (con topic "portfolio" o "featured")
+ */
+export async function getFeaturedRepos(username?: string): Promise<GitHubRepo[]> {
   try {
-    const query = `user:${user}`;
-    logger.debug('GitHub Search Query', { service: 'github', query });
-
-    const { data } = await octokit.rest.search.repos({
-      q: query,
-      sort: 'updated',
-      order: 'desc',
-      // Use the API maximum so the topic filter below operates on the full
-      // result set; with ~15 repos in the user's account the previous value
-      // of 6 silently dropped projects (ghagga, repoforge) that did have the
-      // "portfolio" topic but lived outside the most-recently-updated window.
-      per_page: 100,
-    });
-
-    logger.info('GitHub repos fetched', {
-      service: 'github',
-      totalCount: data.total_count,
-      returned: data.items.length,
-    });
-
-    // Excluir repos privados: un portfolio público no debe listar repos que el
-    // visitante no puede abrir (enlaces rotos / 404 al clickear). El token del
-    // sitio puede tener acceso a privados, así que este guard es defensivo.
-    const publicRepos = data.items.filter((repo) => !repo.private);
-
-    // Filtrar localmente por topics (más confiable que Search API)
-    const filtered = publicRepos.filter(
-      (repo) => repo.topics?.includes('portfolio') || repo.topics?.includes('featured')
-    );
-
-    logger.debug('Filtered repos by topics', {
-      service: 'github',
-      filteredCount: filtered.length,
-    });
-
-    return filtered.length > 0
-      ? (filtered as GitHubRepo[])
-      : (publicRepos.slice(0, 3) as GitHubRepo[]);
+    return await fetchFeaturedReposOrThrow(username);
   } catch (error) {
     logger.error('Error fetching featured repos', error as Error, {
       service: 'github',

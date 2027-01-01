@@ -5,10 +5,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
-import type { Project } from '@/lib/github/types';
+import type { ProjectSummary } from '@/lib/github/types';
 
 interface FeaturedProjectCardProps {
-  project: Project;
+  project: ProjectSummary;
   badgeCuratedLabel: string;
   sourceGithubLabel: string;
   viewDetailsLabel: string;

@@ -14,16 +14,23 @@ import {
 export { type EmailValidationResult, quickValidateEmail } from './email-validator-shared';
 
 /**
- * Verifica si un dominio tiene registros MX (puede recibir emails)
+ * Verifica si un dominio tiene registros MX (puede recibir emails) con timeout de 3s.
  */
 async function checkMxRecords(domain: string): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const addresses = await resolveMx(domain);
+    const addresses = await Promise.race([
+      resolveMx(domain),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('DNS MX lookup timed out')), 3_000);
+      }),
+    ]);
     return addresses.length > 0;
   } catch {
-    // DNS resolution failed - domain doesn't exist or has no MX records
-    // This is expected for invalid domains, so we return false
+    // DNS resolution failed or timed out
     return false;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

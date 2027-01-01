@@ -17,7 +17,7 @@ import { ogLocaleFields } from '@/lib/seo/metadata';
 import { generateBreadcrumbSchema } from '@/lib/seo/schema';
 import { convertSanityProject } from '@/lib/utils/project';
 import { sanityFetch } from '@/sanity/lib/client';
-import { projectsQuery } from '@/sanity/lib/queries';
+import { projectSummariesQuery, projectsQuery } from '@/sanity/lib/queries';
 import type { Project as SanityProject } from '@/types/sanity';
 
 interface ProjectPageProps {
@@ -30,50 +30,40 @@ interface ProjectPageProps {
 // ISR: Revalidar cada 1 hora
 export const revalidate = 3600;
 
-const getAllProjects = cache(async (locale = 'es'): Promise<Project[]> => {
-  // Sanity y GitHub son fetches independientes — en paralelo, cada uno con su
-  // propio fallback (allSettled preserva el manejo de error por fuente).
-  const [sanityResult, githubResult] = await Promise.allSettled([
-    sanityFetch<SanityProject[]>({
+const getCuratedProjects = cache(async (locale = 'es'): Promise<Project[]> => {
+  try {
+    const remoteProjects = await sanityFetch<SanityProject[]>({
       query: projectsQuery,
       tags: ['project'],
-    }),
-    getCachedFeaturedProjects(),
-  ]);
-
-  let sanityProjects: Project[] = [];
-  if (sanityResult.status === 'fulfilled') {
-    sanityProjects = mergeLocalAndSanityProjects(sanityResult.value).map((p) =>
-      convertSanityProject(p, locale)
-    );
-  } else {
-    logger.error('Failed to fetch Sanity projects', sanityResult.reason as Error, {
+      revalidate: 3600,
+    });
+    return mergeLocalAndSanityProjects(remoteProjects).map((p) => convertSanityProject(p, locale));
+  } catch (error) {
+    logger.error('Failed to fetch Sanity projects', error as Error, {
       service: 'projects',
       path: '/proyectos/[id]',
     });
-    sanityProjects = mergeLocalAndSanityProjects([]).map((p) => convertSanityProject(p, locale));
+    return mergeLocalAndSanityProjects([]).map((p) => convertSanityProject(p, locale));
+  }
+});
+
+const getProjectById = cache(async (id: string, locale = 'es'): Promise<Project | undefined> => {
+  const curated = await getCuratedProjects(locale);
+  const curatedMatch = curated.find((p) => p.id === id);
+  if (curatedMatch) {
+    return curatedMatch;
   }
 
-  let githubProjects: Project[] = [];
-  if (githubResult.status === 'fulfilled') {
-    githubProjects = githubResult.value;
-  } else {
-    logger.error('Failed to fetch GitHub projects', githubResult.reason as Error, {
+  try {
+    const githubProjects = await getCachedFeaturedProjects();
+    return githubProjects.find((p) => p.id === id);
+  } catch (error) {
+    logger.error('Failed to fetch GitHub projects', error as Error, {
       service: 'projects',
       path: '/proyectos/[id]',
     });
+    return undefined;
   }
-
-  const curatedKeys = new Set(
-    sanityProjects.map((project) => project.title.trim().toLowerCase().replace(/\s+/g, '-'))
-  );
-
-  return [
-    ...sanityProjects,
-    ...githubProjects.filter(
-      (project) => !curatedKeys.has(project.title.trim().toLowerCase().replace(/\s+/g, '-'))
-    ),
-  ];
 });
 
 /**
@@ -92,8 +82,9 @@ export async function generateStaticParams() {
 
   try {
     const projects = await sanityFetch<SanityProject[]>({
-      query: projectsQuery,
+      query: projectSummariesQuery,
       tags: ['project'],
+      revalidate: 3600,
     });
 
     return mergeLocalAndSanityProjects(projects)
@@ -112,8 +103,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: ProjectPageProps): Promise<Metadata> {
   const { locale, id } = await params;
   const t = await getTranslations({ locale, namespace: 'ProjectDetail' });
-  const projects = await getAllProjects(locale);
-  const project = projects.find((p) => p.id === id);
+  const project = await getProjectById(id, locale);
 
   if (!project) {
     return {
@@ -148,8 +138,7 @@ export default async function ProjectPage({ params }: Readonly<ProjectPageProps>
   setRequestLocale(locale);
   const t = await getTranslations('ProjectDetail');
   const tMarkdown = await getTranslations('MarkdownContent');
-  const projects = await getAllProjects(locale);
-  const project = projects.find((p) => p.id === id);
+  const project = await getProjectById(id, locale);
 
   if (!project) {
     notFound();

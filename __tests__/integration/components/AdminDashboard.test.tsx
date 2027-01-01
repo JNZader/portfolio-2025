@@ -93,7 +93,10 @@ describe('AdminDashboard', () => {
     expect(screen.getByText('1d 1h 1m')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith('/api/admin/health');
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/admin/health',
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      );
     });
   });
 });

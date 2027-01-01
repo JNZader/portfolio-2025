@@ -3,7 +3,7 @@ import { PrismaClient } from '@/lib/generated/prisma/client';
 
 /**
  * Prisma Client Singleton
- * Evita múltiples instancias en desarrollo (hot reload)
+ * Evita múltiples instancias en desarrollo y reuso de pool en runtime serverless.
  *
  * Prisma v7 requiere un driver adapter explícito.
  */
@@ -21,7 +21,13 @@ function createPrismaClient() {
     );
   }
 
-  const adapter = new PrismaPg({ connectionString });
+  const adapter = new PrismaPg({
+    connectionString,
+    max: 5,
+    connectionTimeoutMillis: 3_000,
+    idleTimeoutMillis: 10_000,
+    options: '-c statement_timeout=5000 -c lock_timeout=3000',
+  });
 
   return new PrismaClient({
     adapter,
@@ -31,9 +37,7 @@ function createPrismaClient() {
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.prisma = prisma;
-}
+globalForPrisma.prisma = prisma;
 
 /**
  * Helper para cerrar conexión (útil en scripts)

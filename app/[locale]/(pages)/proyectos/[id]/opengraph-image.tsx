@@ -4,7 +4,7 @@ import { mergeLocalAndSanityProjects } from '@/lib/data/projects';
 import { logger } from '@/lib/monitoring/logger';
 import { convertSanityProject } from '@/lib/utils/project';
 import { sanityFetch } from '@/sanity/lib/client';
-import { projectsQuery } from '@/sanity/lib/queries';
+import { projectSummariesQuery } from '@/sanity/lib/queries';
 import type { Project as SanityProject } from '@/types/sanity';
 
 // Bare domain (no protocol) for display in the OG card footer.
@@ -41,8 +41,9 @@ export default async function Image({ params }: Props) {
   let tech: string[] = [];
   try {
     const sanityProjects = await sanityFetch<SanityProject[]>({
-      query: projectsQuery,
+      query: projectSummariesQuery,
       tags: ['project'],
+      revalidate: 3600,
     });
     const project = mergeLocalAndSanityProjects(sanityProjects)
       .map((p) => convertSanityProject(p))

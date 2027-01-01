@@ -7,13 +7,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/SearchInput';
-import type { Project } from '@/lib/github/types';
+import type { ProjectSummary } from '@/lib/github/types';
 import ProjectCard from './ProjectCard';
 import { type ProjectSource, SourceSegmentedControl } from './SourceSegmentedControl';
 import { TechFilterBar } from './TechFilterBar';
 
 interface ProjectsClientProps {
-  projects: Project[];
+  projects: ProjectSummary[];
 }
 
 const PROJECT_SOURCES: readonly ProjectSource[] = ['all', 'sanity', 'github'];

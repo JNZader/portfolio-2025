@@ -17,7 +17,7 @@ import {
 import Image from 'next/image';
 import { signOut } from 'next-auth/react';
 import { useLocale } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { UptimeStatus } from './UptimeStatus';
@@ -102,12 +102,18 @@ export function AdminDashboard({ user }: Readonly<AdminDashboardProps>) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const inFlightRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   const fetchHealth = useCallback(async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch('/api/admin/health');
+      const response = await fetch('/api/admin/health', { signal: controller.signal });
 
       if (!response.ok) {
         throw new Error(`Error ${response.status}: ${response.statusText}`);
@@ -117,8 +123,10 @@ export function AdminDashboard({ user }: Readonly<AdminDashboardProps>) {
       setHealth(data);
       setLastRefresh(new Date());
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Error al obtener datos de salud');
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   }, []);
@@ -128,7 +136,10 @@ export function AdminDashboard({ user }: Readonly<AdminDashboardProps>) {
 
     // Auto-refresh cada 30 segundos
     const interval = setInterval(fetchHealth, 30000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      abortRef.current?.abort();
+    };
   }, [fetchHealth]);
 
   return (

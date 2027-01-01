@@ -67,9 +67,10 @@ export async function GET() {
       );
     }
 
-    // Llamar a la API de Uptime Robot
+    // Llamar a la API de Uptime Robot con timeout acotado
     const response = await fetch('https://api.uptimerobot.com/v2/getMonitors', {
       method: 'POST',
+      signal: AbortSignal.timeout(5_000),
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
         'Cache-Control': 'no-cache',

@@ -45,7 +45,10 @@ describe('UptimeStatus (admin)', () => {
     render(<UptimeStatus />);
 
     // Calls the right endpoint on mount
-    expect(mockFetch).toHaveBeenCalledWith('/api/admin/uptime');
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/admin/uptime',
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
 
     // After the promise resolves, monitor data renders
     expect(await screen.findByText('Portfolio Prod')).toBeInTheDocument();

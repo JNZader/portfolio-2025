@@ -16,6 +16,25 @@ import {
 } from '@/lib/validations/contact';
 import { validateEmail } from '@/lib/validations/email-validator';
 
+const EMAIL_SEND_TIMEOUT_MS = 8_000;
+
+async function sendWithTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('Email provider timed out')),
+          EMAIL_SEND_TIMEOUT_MS
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /**
  * Response type para la acción
  */
@@ -122,30 +141,32 @@ export async function sendContactEmail(formData: FormData): Promise<ContactActio
 
     // 8. Enviar email al propietario (el email ya fue validado con DNS)
     const ownerEmailResult = await trackEmailSend('contact', () =>
-      resend.emails.send({
-        from: emailConfig.from,
-        to: emailConfig.to,
-        subject: `✅ Nuevo Contacto: ${emailSubject}`,
-        react: ContactEmail({
-          name: sanitizedData.name,
-          email: sanitizedData.email,
-          reason: reasonLabel,
-          company: sanitizedData.company,
-          timeline: timelineLabel,
-          message: `✅ Email verificado (dominio: ${emailValidation.domain}, MX records: OK)\n\n${sanitizedData.message}`,
-        }),
-        // Tags y headers para facilitar filtrado en Gmail
-        tags: [
-          {
-            name: 'category',
-            value: 'contact-form',
+      sendWithTimeout(
+        resend.emails.send({
+          from: emailConfig.from,
+          to: emailConfig.to,
+          subject: `✅ Nuevo Contacto: ${emailSubject}`,
+          react: ContactEmail({
+            name: sanitizedData.name,
+            email: sanitizedData.email,
+            reason: reasonLabel,
+            company: sanitizedData.company,
+            timeline: timelineLabel,
+            message: `✅ Email verificado (dominio: ${emailValidation.domain}, MX records: OK)\n\n${sanitizedData.message}`,
+          }),
+          // Tags y headers para facilitar filtrado en Gmail
+          tags: [
+            {
+              name: 'category',
+              value: 'contact-form',
+            },
+          ],
+          headers: {
+            'X-Entity-Ref-ID': 'portfolio-contact-form',
+            'X-Priority': '1', // Alta prioridad
           },
-        ],
-        headers: {
-          'X-Entity-Ref-ID': 'portfolio-contact-form',
-          'X-Priority': '1', // Alta prioridad
-        },
-      })
+        })
+      )
     );
 
     if (ownerEmailResult.error) {
@@ -162,14 +183,16 @@ export async function sendContactEmail(formData: FormData): Promise<ContactActio
     // 9. Enviar email de confirmación al remitente (solo si el dominio está verificado)
     // Esto requiere que RESEND_FROM_EMAIL sea de un dominio verificado en Resend
     const confirmEmailResult = await trackEmailSend('contact_confirm', () =>
-      resend.emails.send({
-        from: emailConfig.from,
-        to: sanitizedData.email,
-        subject: '✅ Mensaje recibido - Javier Zader',
-        react: ContactConfirm({
-          name: sanitizedData.name,
-        }),
-      })
+      sendWithTimeout(
+        resend.emails.send({
+          from: emailConfig.from,
+          to: sanitizedData.email,
+          subject: '✅ Mensaje recibido - Javier Zader',
+          react: ContactConfirm({
+            name: sanitizedData.name,
+          }),
+        })
+      )
     );
 
     if (confirmEmailResult.error) {

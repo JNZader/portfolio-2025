@@ -4,7 +4,7 @@ import { mergeLocalAndSanityProjects } from '@/lib/data/projects';
 import { logger } from '@/lib/monitoring/logger';
 import { convertSanityProject } from '@/lib/utils/project';
 import { sanityFetch } from '@/sanity/lib/client';
-import { postsQuery, projectsQuery } from '@/sanity/lib/queries';
+import { postsQuery, projectSummariesQuery } from '@/sanity/lib/queries';
 import type { Post, Project } from '@/types/sanity';
 
 // es (default) URL is prefix-less; en lives under /en. Each bilingual page is
@@ -98,8 +98,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const fetchProjectPages = async (): Promise<MetadataRoute.Sitemap> => {
     try {
       const projects = await sanityFetch<Project[]>({
-        query: projectsQuery,
+        query: projectSummariesQuery,
         tags: ['project'],
+        revalidate: 3600,
       });
       return mergeLocalAndSanityProjects(projects).map((project) => {
         const id = convertSanityProject(project).id;
