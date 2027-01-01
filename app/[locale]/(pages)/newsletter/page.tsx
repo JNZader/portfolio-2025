@@ -48,7 +48,7 @@ export default async function NewsletterPage({
 
               {/* Benefits */}
               <div className="mt-12">
-                <h2 className="text-2xl font-bold mb-6">{t('benefitsHeading')}</h2>
+                <h2 className="text-display text-2xl mb-6">{t('benefitsHeading')}</h2>
                 <div className="grid gap-6 sm:grid-cols-2">
                   <BenefitCard
                     icon={<FileText className="h-6 w-6" aria-hidden="true" />}
@@ -137,7 +137,7 @@ function BenefitCard({
         {icon}
       </div>
       <div>
-        <h3 className="font-semibold mb-1">{title}</h3>
+        <h3 className="text-display mb-1">{title}</h3>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
     </div>

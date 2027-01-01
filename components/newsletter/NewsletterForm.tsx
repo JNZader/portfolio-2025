@@ -81,7 +81,7 @@ export function NewsletterForm() {
         </Button>
       </fieldset>
 
-      <p className="text-xs text-center text-muted-foreground">{t('disclaimer')}</p>
+      <p className="mt-3 text-xs text-center text-muted-foreground">{t('disclaimer')}</p>
 
       {/* Mensaje de estado para tests - siempre renderizado */}
       <output

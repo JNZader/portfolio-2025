@@ -36,21 +36,21 @@ export default async function DataRequestPage({
           <div className="space-y-12">
             {/* Export data */}
             <div className="border rounded-lg p-6">
-              <h2 className="text-2xl font-semibold mb-2">{t('exportTitle')}</h2>
+              <h2 className="text-display text-2xl mb-2">{t('exportTitle')}</h2>
               <p className="text-foreground/70 mb-6">{t('exportDesc')}</p>
               <DataRequestForm />
             </div>
 
             {/* Delete data */}
             <div className="border border-destructive/30 rounded-lg p-6">
-              <h2 className="text-2xl font-semibold mb-2 text-destructive">{t('deleteTitle')}</h2>
+              <h2 className="text-display text-2xl mb-2 text-destructive">{t('deleteTitle')}</h2>
               <p className="text-foreground/70 mb-6">{t.rich('deleteDesc', { b: bold })}</p>
               <DataDeletionForm />
             </div>
 
             {/* Additional info */}
             <div className="bg-muted rounded-lg p-6">
-              <h3 className="font-semibold mb-3">{t('infoTitle')}</h3>
+              <h3 className="text-display mb-3">{t('infoTitle')}</h3>
               <ul className="space-y-2 text-sm text-foreground/70">
                 <li>• {t.rich('info1', { b: bold })}</li>
                 <li>• {t.rich('info2', { b: bold })}</li>
@@ -65,7 +65,7 @@ export default async function DataRequestPage({
 
             {/* Other rights */}
             <div>
-              <h3 className="font-semibold mb-3">{t('otherTitle')}</h3>
+              <h3 className="text-display mb-3">{t('otherTitle')}</h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="border rounded-lg p-4">
                   <h4 className="font-medium mb-2">{t('rectTitle')}</h4>
