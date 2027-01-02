@@ -19,7 +19,7 @@ interface CVButtonProps {
 // (`a:not([class*='btn'])`) NO subraye estos anchors. h-14/px-6/rounded-md
 // para matchear la altura y el radio de los demás CTA del hero (Button lg).
 const HALF_BASE =
-  'btn-cv flex h-14 items-center justify-center gap-2 whitespace-nowrap px-6 font-medium no-underline transition-colors duration-200';
+  'btn-cv flex h-14 items-center justify-center gap-2 whitespace-nowrap px-6 font-medium no-underline transition-colors duration-200 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 /**
  * Botón de CV con acción dividida (segmentado): "CV" dicho UNA sola vez + dos
@@ -52,7 +52,7 @@ export async function CVButton({
   return (
     <div
       className={cn(
-        'inline-flex items-stretch overflow-hidden rounded-lg',
+        'inline-flex items-stretch rounded-lg',
         fullWidth ? 'w-full' : 'w-full sm:w-auto',
         // Outline: el borde envuelve el control completo segmentado (sin fills fuertes).
         isOutline && 'border border-primary/30',
@@ -68,6 +68,7 @@ export async function CVButton({
         title={downloadLabel}
         className={cn(
           HALF_BASE,
+          'rounded-l-lg',
           fullWidth ? 'flex-1' : 'flex-1 sm:flex-none',
           isOutline
             ? 'text-primary hover:bg-primary/10'
@@ -85,7 +86,7 @@ export async function CVButton({
         title={viewLabel}
         className={cn(
           HALF_BASE,
-          'shrink-0 border-l px-4 text-primary',
+          'rounded-r-lg shrink-0 border-l px-4 text-primary',
           isOutline
             ? 'border-primary/25 hover:bg-primary/10'
             : 'border-primary/15 bg-primary/5 hover:bg-primary/15'

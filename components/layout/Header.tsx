@@ -22,6 +22,7 @@ export default async function Header() {
       <Container>
         <nav
           id="main-navigation"
+          tabIndex={-1}
           className="flex h-16 items-center justify-between gap-8"
           aria-label={tHeader('navAria')}
         >

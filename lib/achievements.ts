@@ -63,14 +63,15 @@ function showAchievementToast(achievementId: string) {
   toast.setAttribute('role', 'status');
   toast.setAttribute('aria-live', 'polite');
 
-  // Create inner container with styles
+  // Create inner container with styles using semantic theme tokens (>= 4.5:1 light & dark)
   const innerContainer = document.createElement('div');
   innerContainer.style.cssText = `
     position: fixed;
     bottom: 20px;
     right: 20px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+    border: 1px solid var(--color-border);
     padding: 16px 24px;
     border-radius: 12px;
     box-shadow: 0 10px 40px rgba(0,0,0,0.3);

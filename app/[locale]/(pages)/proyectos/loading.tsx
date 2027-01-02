@@ -7,7 +7,7 @@ const SKELETON_TECH_CHIPS = Array.from({ length: 8 }, (_, index) => `tech-chip-s
 
 export default function ProyectosLoading() {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading projects page">
+    <output aria-busy="true" aria-label="Cargando proyectos" className="block">
       {/* Hero — mirrors InteriorHero used by the real page */}
       <Section
         container={false}
@@ -134,6 +134,6 @@ export default function ProyectosLoading() {
           </div>
         </Container>
       </Section>
-    </div>
+    </output>
   );
 }

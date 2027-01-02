@@ -16,9 +16,14 @@ export function LanguageSwitcher({ className }: Readonly<{ className?: string }>
   const t = useTranslations('LanguageSwitcher');
 
   return (
-    <nav className={cn('flex items-center', className)} aria-label={t('label')}>
+    <fieldset
+      className={cn('flex items-center border-0 p-0 m-0', className)}
+      aria-label={t('label')}
+    >
+      <legend className="sr-only">{t('label')}</legend>
       {routing.locales.map((locale, i) => {
         const isActive = locale === active;
+        const switchLabel = locale === 'en' ? t('toEn') : t('toEs');
         return (
           <span key={locale} className="flex items-center">
             {i > 0 && (
@@ -26,23 +31,27 @@ export function LanguageSwitcher({ className }: Readonly<{ className?: string }>
                 /
               </span>
             )}
-            <Link
-              href={pathname}
-              locale={locale}
-              aria-current={isActive ? 'true' : undefined}
-              aria-disabled={isActive ? 'true' : undefined}
-              tabIndex={isActive ? -1 : undefined}
-              aria-label={locale === 'en' ? t('toEn') : t('toEs')}
-              className={cn(
-                'inline-flex size-11 items-center justify-center rounded-md text-xs font-semibold uppercase transition-colors',
-                isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {locale}
-            </Link>
+            {isActive ? (
+              <span
+                aria-current="true"
+                className="inline-flex size-11 items-center justify-center rounded-md text-xs font-semibold uppercase text-primary"
+              >
+                <span>{locale}</span>
+                <span className="sr-only"> — {switchLabel}</span>
+              </span>
+            ) : (
+              <Link
+                href={pathname}
+                locale={locale}
+                className="inline-flex size-11 items-center justify-center rounded-md text-xs font-semibold uppercase text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <span>{locale}</span>
+                <span className="sr-only"> — {switchLabel}</span>
+              </Link>
+            )}
           </span>
         );
       })}
-    </nav>
+    </fieldset>
   );
 }

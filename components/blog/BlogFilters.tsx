@@ -116,7 +116,7 @@ export function BlogFilters({ categories, totalPosts }: Readonly<BlogFiltersProp
             onClick={() => setShowFilters(!showFilters)}
             className="gap-2"
             aria-expanded={showFilters}
-            aria-controls={filtersPanelId}
+            aria-controls={showFilters ? filtersPanelId : undefined}
           >
             <Filter className="h-4 w-4" />
             {t('filters')}

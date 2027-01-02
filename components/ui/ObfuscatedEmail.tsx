@@ -97,8 +97,10 @@ export function ObfuscatedEmailButton({
       onClick={handleClick}
       onMouseEnter={() => setShowEmail(true)}
       onMouseLeave={() => setShowEmail(false)}
+      onFocus={() => setShowEmail(true)}
+      onBlur={() => setShowEmail(false)}
       className={`inline-flex items-center gap-2 hover:underline ${className}`}
-      aria-label={t('sendAria')}
+      aria-label={showEmail && email ? `${t('sendAria')}: ${email}` : t('sendAria')}
     >
       <EmailIcon className="h-4 w-4" />
       {showEmail ? email : t('send')}

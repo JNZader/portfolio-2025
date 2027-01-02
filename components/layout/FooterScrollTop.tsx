@@ -14,6 +14,7 @@ export function FooterScrollTop({ label }: Readonly<FooterScrollTopProps>) {
       top: 0,
       behavior: reduced ? 'auto' : 'smooth',
     });
+    document.getElementById('main-content')?.focus({ preventScroll: true });
   }, []);
 
   return (

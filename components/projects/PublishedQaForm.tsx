@@ -154,7 +154,7 @@ function LocalModeControls({
           checked={switchOn}
           disabled={switchDisabled}
           onChange={onToggle}
-          className="size-4 accent-primary"
+          className="size-6 cursor-pointer accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
       {session.phase === 'probing' ? (
@@ -179,7 +179,12 @@ function LocalModeControls({
       {session.phase === 'loading' ? (
         <div className="mt-2 flex flex-col gap-2">
           <output className="block text-sm text-muted-foreground">{labels.loadingStatus}</output>
-          <progress className="w-full" max={100} value={session.progress} />
+          <progress
+            className="w-full"
+            max={100}
+            value={session.progress}
+            aria-label={labels.loadingStatus}
+          />
           <Button type="button" variant="outline" onClick={onCancel}>
             {labels.cancelAction}
           </Button>
@@ -249,6 +254,7 @@ function QaTranscriptList({
       ref={logRef}
       className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3"
       role="log"
+      aria-label={t('transcriptAria')}
       aria-live="polite"
       aria-relevant="additions"
     >
@@ -308,6 +314,9 @@ export function PublishedQaForm({ initialOpen = false }: Readonly<{ initialOpen?
   const [input, setInput] = useState('');
   const requestRef = useRef({ locale, path: pathname });
   const logRef = useRef<HTMLDivElement>(null);
+  const queryInputRef = useRef<HTMLInputElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(open);
   const orderRef = useRef<QaLogRef[]>([]);
   const local = useLocalQa();
   requestRef.current = { locale, path: pathname };
@@ -352,6 +361,16 @@ export function PublishedQaForm({ initialOpen = false }: Readonly<{ initialOpen?
   const transcriptSize =
     messages.reduce((total, message) => total + messageText(message.parts).length, 0) +
     local.turns.reduce((total, turn) => total + turn.text.length, 0);
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      queryInputRef.current?.focus();
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      launcherRef.current?.focus();
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -415,7 +434,7 @@ export function PublishedQaForm({ initialOpen = false }: Readonly<{ initialOpen?
               aria-label={t('close')}
               className="inline-flex size-11 items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <X className="size-4" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
           <QaTranscriptList
@@ -454,6 +473,7 @@ export function PublishedQaForm({ initialOpen = false }: Readonly<{ initialOpen?
               </label>
               <div className="flex gap-2">
                 <Input
+                  ref={queryInputRef}
                   id="published-qa-query"
                   name="query"
                   type="text"
@@ -475,11 +495,16 @@ export function PublishedQaForm({ initialOpen = false }: Readonly<{ initialOpen?
                 ) : null}
               </div>
             </div>
-            {error ? <p className="mt-2 text-sm text-error">{t('error')}</p> : null}
+            {error ? (
+              <p role="alert" className="mt-2 text-sm text-error">
+                {t('error')}
+              </p>
+            ) : null}
           </form>
         </div>
       ) : null}
       <Button
+        ref={launcherRef}
         type="button"
         aria-label={t('heading')}
         aria-expanded={open}

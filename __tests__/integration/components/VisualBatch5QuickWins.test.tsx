@@ -84,7 +84,7 @@ describe('proyectos filters redesign: skeleton mirrors the always-visible filter
     expect(src).toContain('data-region="filter"');
     expect(src).toContain('data-region="search"');
     expect(src).toContain('data-region="control"');
-    expect(src.match(/role="status"/g)).toHaveLength(1);
+    expect(src.match(/<output\b/g)).toHaveLength(1);
     expect(src).toContain('aria-busy="true"');
   });
 });

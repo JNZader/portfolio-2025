@@ -188,9 +188,9 @@ export default function ProjectsClient({ projects }: Readonly<ProjectsClientProp
         // Empty state
         <div className="text-center py-12">
           <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-            <Search className="h-8 w-8 text-muted-foreground" />
+            <Search className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
           </div>
-          <h3 className="text-lg font-semibold mb-2">{t('emptyTitle')}</h3>
+          <h2 className="text-lg font-semibold mb-2">{t('emptyTitle')}</h2>
           <p className="text-muted-foreground mb-4">{t('emptyHint')}</p>
           {hasActiveFilters && (
             <Button variant="outline" onClick={clearFilters}>

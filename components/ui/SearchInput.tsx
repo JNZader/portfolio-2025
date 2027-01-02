@@ -39,6 +39,7 @@ export function SearchInput({
 }: Readonly<SearchInputProps>) {
   const [debouncedValue] = useDebounce(value, debounceMs);
   const lastEmittedRef = useRef(value);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Solo emitir cuando el valor debounceado difiere del último emitido;
   // evita disparar el callback en el montaje con el valor inicial de la URL.
@@ -56,6 +57,7 @@ export function SearchInput({
         aria-hidden="true"
       />
       <Input
+        ref={inputRef}
         type="search"
         id={id}
         name="search"
@@ -68,7 +70,10 @@ export function SearchInput({
       {value && (
         <button
           type="button"
-          onClick={() => onChange('')}
+          onClick={() => {
+            onChange('');
+            inputRef.current?.focus();
+          }}
           className="absolute right-0.5 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           aria-label={clearAriaLabel}
         >
