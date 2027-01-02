@@ -26,23 +26,26 @@ interface ToggleSwitchProps {
 }
 
 function ToggleSwitch({ id, checked, onChange, disabled }: Readonly<ToggleSwitchProps>) {
-  // Hit area de 44x44 (size-11) alrededor del track visual de 40x24.
+  // Hit area de 44x44 (size-11) alrededor del track visual de 40x24 sobre <input type="checkbox" role="switch"> nativo.
   return (
-    <button
-      id={id}
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={() => !disabled && onChange(!checked)}
-      className={cn(
-        'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-        disabled && 'cursor-not-allowed opacity-60'
-      )}
-    >
-      <span
+    <span className="relative inline-flex size-11 shrink-0 items-center justify-center">
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        aria-checked={checked}
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => !disabled && onChange(e.target.checked)}
         className={cn(
-          'relative inline-flex h-6 w-10 items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out',
+          'peer absolute inset-0 size-11 cursor-pointer appearance-none rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+          disabled && 'cursor-not-allowed opacity-60'
+        )}
+      />
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none relative inline-flex h-6 w-10 items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2',
           checked ? 'bg-primary' : 'bg-muted-foreground/30'
         )}
       >
@@ -53,7 +56,7 @@ function ToggleSwitch({ id, checked, onChange, disabled }: Readonly<ToggleSwitch
           )}
         />
       </span>
-    </button>
+    </span>
   );
 }
 
@@ -166,10 +169,10 @@ export function CookieConsent() {
             <div className="mb-3 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="hidden h-10 w-10 items-center justify-center rounded-xl bg-primary/10 sm:flex">
-                  <Cookie className="h-5 w-5 text-primary" />
+                  <Cookie className="h-5 w-5 text-primary" aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground">{t('title')}</h3>
+                  <p className="font-semibold text-foreground">{t('title')}</p>
                   <p className="text-xs text-muted-foreground">{t('subtitle')}</p>
                 </div>
               </div>
@@ -179,7 +182,7 @@ export function CookieConsent() {
                 className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 aria-label={t('closeAria')}
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 

@@ -33,7 +33,7 @@ export default function BlogError({
             <AlertTriangle className="h-12 w-12 text-error" aria-hidden="true" />
           </div>
 
-          <h2 className="mb-2 text-2xl font-bold">{t('errorTitle')}</h2>
+          <h1 className="mb-2 text-2xl font-bold">{t('errorTitle')}</h1>
           <p className="mb-6 max-w-md text-muted-foreground">{t('errorBody')}</p>
 
           <div className="flex gap-4">

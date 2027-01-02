@@ -50,7 +50,7 @@ export default function ErrorPage({
 
         {/* Error Message */}
         <div>
-          <h2 className="text-2xl font-bold mb-2">{t('title')}</h2>
+          <h1 className="text-2xl font-bold mb-2">{t('title')}</h1>
           <p className="text-muted-foreground">{t('description')}</p>
         </div>
 

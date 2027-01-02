@@ -20,7 +20,7 @@ describe('language switcher visual UX', () => {
   it('gives each language option a 44px target while keeping concise labels', () => {
     render(<LanguageSwitcher />);
 
-    const english = screen.getByRole('link', { name: 'Ver en inglés' });
+    const english = screen.getByRole('link', { name: /en.*Ver en inglés/i });
     expect(english).toHaveClass('size-11');
     expect(english).toHaveTextContent('en');
   });

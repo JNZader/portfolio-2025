@@ -57,6 +57,7 @@ export function PostCard({ post, priority = false }: Readonly<PostCardProps>) {
       <Link
         href={`/blog/${post.slug.current}`}
         transitionTypes={['nav-forward']}
+        tabIndex={-1}
         className="relative aspect-[16/9] overflow-hidden bg-muted"
         aria-label={post.title}
       >
@@ -86,7 +87,7 @@ export function PostCard({ post, priority = false }: Readonly<PostCardProps>) {
               variant="default"
               className="bg-gradient-to-r from-primary to-primary-600 border-0 shadow-lg shadow-primary/30"
             >
-              <Star className="mr-1 size-3 fill-current" />
+              <Star className="mr-1 size-3 fill-current" aria-hidden="true" />
               {t('featured')}
             </Badge>
           </div>

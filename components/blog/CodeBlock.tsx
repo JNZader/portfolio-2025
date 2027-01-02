@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { SyntaxHighlighter } from '@/components/blog/SyntaxHighlighter';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ interface CodeBlockProps {
 }
 
 export function CodeBlock({ code, language, filename }: Readonly<CodeBlockProps>) {
+  const t = useTranslations('CodeBlock');
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -33,26 +35,27 @@ export function CodeBlock({ code, language, filename }: Readonly<CodeBlockProps>
           <div className="flex items-center gap-2">
             {filename && <span className="text-sm font-mono text-gray-300">{filename}</span>}
             {!filename && language && (
-              <span className="text-xs font-mono text-gray-500 uppercase">{language}</span>
+              <span className="text-xs font-mono text-gray-300 uppercase">{language}</span>
             )}
           </div>
 
-          {/* Copy button */}
+          {/* Copy button — visible by default for touch/voice/low-vision users */}
           <Button
             variant="ghost"
             size="sm"
             onClick={handleCopy}
-            className="h-7 text-xs opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+            aria-label={copied ? t('copied') : t('copyAria')}
+            className="min-h-11 text-xs text-gray-300 hover:bg-gray-800 hover:text-white focus-visible:text-white"
           >
             {copied ? (
               <>
                 <CheckIcon className="mr-1 h-3 w-3" />
-                Copiado
+                {t('copied')}
               </>
             ) : (
               <>
                 <CopyIcon className="mr-1 h-3 w-3" />
-                Copiar
+                {t('copy')}
               </>
             )}
           </Button>
@@ -76,8 +79,8 @@ function CopyIcon({ className }: Readonly<{ className?: string }>) {
       viewBox="0 0 24 24"
       strokeWidth="1.5"
       stroke="currentColor"
+      aria-hidden="true"
     >
-      <title>Copiar c&oacute;digo</title>
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -95,8 +98,8 @@ function CheckIcon({ className }: Readonly<{ className?: string }>) {
       viewBox="0 0 24 24"
       strokeWidth="1.5"
       stroke="currentColor"
+      aria-hidden="true"
     >
-      <title>Copiado</title>
       <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
     </svg>
   );

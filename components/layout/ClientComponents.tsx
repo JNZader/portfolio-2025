@@ -29,15 +29,7 @@ function LazyPublishedQa() {
   const t = useTranslations('PublishedQa');
   const [mounted, setMounted] = useState(false);
 
-  if (mounted) {
-    return (
-      <Suspense fallback={null}>
-        <PublishedQaForm initialOpen />
-      </Suspense>
-    );
-  }
-
-  return (
+  const launcher = (
     <div className="fixed right-6 bottom-6 z-40 flex flex-col items-end gap-3 print:hidden">
       <Button
         type="button"
@@ -51,6 +43,16 @@ function LazyPublishedQa() {
       </Button>
     </div>
   );
+
+  if (mounted) {
+    return (
+      <Suspense fallback={launcher}>
+        <PublishedQaForm initialOpen />
+      </Suspense>
+    );
+  }
+
+  return launcher;
 }
 
 /**

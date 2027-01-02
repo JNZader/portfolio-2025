@@ -49,14 +49,14 @@ export function RelatedPosts({ posts }: Readonly<RelatedPostsProps>) {
               {/* Content */}
               <div className="p-4">
                 {primaryCategory && (
-                  <Badge
-                    variant="outline"
-                    className="mb-2"
-                    style={{
-                      borderColor: primaryCategory.color ?? undefined,
-                      color: primaryCategory.color ?? undefined,
-                    }}
-                  >
+                  <Badge variant="outline" className="mb-2 gap-1.5 text-foreground">
+                    {primaryCategory.color && (
+                      <span
+                        aria-hidden="true"
+                        className="size-2 rounded-full shrink-0"
+                        style={{ backgroundColor: primaryCategory.color }}
+                      />
+                    )}
                     {primaryCategory.title}
                   </Badge>
                 )}

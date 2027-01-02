@@ -19,6 +19,10 @@ export function ScrollIndicator({
     if (element) {
       const reduced = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
       element.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      if (!element.hasAttribute('tabindex')) {
+        element.setAttribute('tabindex', '-1');
+      }
+      element.focus({ preventScroll: true });
     }
   };
 
@@ -35,7 +39,10 @@ export function ScrollIndicator({
       <span className="text-xs font-medium uppercase tracking-wider">{t('explore')}</span>
       <div className="relative animate-scroll-cue motion-reduce:animate-none">
         <ChevronDown className="w-6 h-6" aria-hidden="true" />
-        <div className="absolute inset-0 bg-primary/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-primary/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        />
       </div>
     </button>
   );

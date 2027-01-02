@@ -53,10 +53,10 @@ export function DataDeletionForm() {
 
   return (
     <>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-4 mb-4">
           <p className="text-sm text-destructive font-medium">{t('warnTitle')}</p>
-          <p className="text-xs text-destructive/80 mt-1">{t('warnBody')}</p>
+          <p className="text-xs text-destructive mt-1">{t('warnBody')}</p>
         </div>
 
         <div>
@@ -68,11 +68,12 @@ export function DataDeletionForm() {
             type="email"
             placeholder={t('emailPlaceholder')}
             autoComplete="email"
+            aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? 'deletion-email-error' : undefined}
             {...register('email')}
           />
           {errors.email && (
-            <p id="deletion-email-error" className="mt-1 text-sm text-destructive">
+            <p id="deletion-email-error" role="alert" className="mt-1 text-sm text-destructive">
               {fe(errors.email.message)}
             </p>
           )}
@@ -87,11 +88,12 @@ export function DataDeletionForm() {
             placeholder={t('reasonPlaceholder')}
             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             rows={3}
+            aria-invalid={Boolean(errors.reason)}
             aria-describedby={errors.reason ? 'deletion-reason-error' : undefined}
             {...register('reason')}
           />
           {errors.reason && (
-            <p id="deletion-reason-error" className="mt-1 text-sm text-destructive">
+            <p id="deletion-reason-error" role="alert" className="mt-1 text-sm text-destructive">
               {fe(errors.reason.message)}
             </p>
           )}
@@ -101,7 +103,8 @@ export function DataDeletionForm() {
           <input
             type="checkbox"
             id="deletion-confirmation"
-            className="mt-1"
+            className="mt-1 size-6 cursor-pointer accent-primary"
+            aria-invalid={Boolean(errors.confirmation)}
             aria-describedby={errors.confirmation ? 'deletion-confirmation-error' : undefined}
             {...register('confirmation')}
           />
@@ -110,7 +113,7 @@ export function DataDeletionForm() {
           </label>
         </div>
         {errors.confirmation && (
-          <p id="deletion-confirmation-error" className="text-sm text-destructive">
+          <p id="deletion-confirmation-error" role="alert" className="text-sm text-destructive">
             {fe(errors.confirmation.message)}
           </p>
         )}

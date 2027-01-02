@@ -53,12 +53,12 @@ const FLOATING_LABEL_CLASSES = [
 // Helper function to get border/ring classes based on validation state
 function getInputStateClasses(error?: string, success?: boolean): string {
   if (error) {
-    return 'border-error focus-visible:border-error focus-visible:ring-error/20';
+    return 'border-error focus-visible:border-error focus-visible:ring-error';
   }
   if (success) {
-    return 'border-success focus-visible:border-success focus-visible:ring-success/20';
+    return 'border-success focus-visible:border-success focus-visible:ring-success';
   }
-  return 'border-input focus-visible:border-primary focus-visible:ring-primary/20';
+  return 'border-input focus-visible:border-primary focus-visible:ring-primary';
 }
 
 // Helper function to get label color classes based on validation state

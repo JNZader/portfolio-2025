@@ -92,11 +92,6 @@ export default async function LocaleLayout({ children, params }: Readonly<Locale
               {/* Fixed scroll-progress overlay — pure CSS scroll(root) timeline, server-rendered */}
               <ScrollProgress />
 
-              {/* Client-only components (lazy loaded) */}
-              <Suspense fallback={null}>
-                <ClientComponents />
-              </Suspense>
-
               <div className="relative flex min-h-screen flex-col">
                 <SkipLinks />
                 <Header />
@@ -105,6 +100,11 @@ export default async function LocaleLayout({ children, params }: Readonly<Locale
                 </main>
                 <Footer />
               </div>
+
+              {/* Client-only components (lazy loaded) — after main landmarks so SkipLinks stays first in Tab order */}
+              <Suspense fallback={null}>
+                <ClientComponents />
+              </Suspense>
 
               {/* Non-critical components - lazy loaded */}
               <Suspense fallback={null}>

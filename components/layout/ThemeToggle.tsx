@@ -41,11 +41,15 @@ export function ThemeToggle({ compact = false }: Readonly<ThemeToggleProps>) {
       variant="ghost"
       size="icon"
       onClick={toggleTheme}
-      aria-label={isDark ? t('toLight') : t('toDark')}
+      aria-label={t('toggleAria')}
       aria-pressed={isDark}
+      title={isDark ? t('toLight') : t('toDark')}
     >
-      {isDark ? <Sun className={iconClasses} /> : <Moon className={iconClasses} />}
-      <span className="sr-only">{t('current', { theme: t(isDark ? 'dark' : 'light') })}</span>
+      {isDark ? (
+        <Sun className={iconClasses} aria-hidden="true" />
+      ) : (
+        <Moon className={iconClasses} aria-hidden="true" />
+      )}
     </Button>
   );
 }

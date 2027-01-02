@@ -32,7 +32,7 @@ export function DataRequestForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <div>
         <label htmlFor="email" className="block text-sm font-medium mb-2">
           {t('emailLabel')}
@@ -42,10 +42,14 @@ export function DataRequestForm() {
           type="email"
           placeholder={t('emailPlaceholder')}
           autoComplete="email"
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? 'data-export-email-error' : undefined}
           {...register('email')}
         />
         {errors.email && (
-          <p className="mt-1 text-sm text-destructive">{fe(errors.email.message)}</p>
+          <p id="data-export-email-error" role="alert" className="mt-1 text-sm text-destructive">
+            {fe(errors.email.message)}
+          </p>
         )}
       </div>
 

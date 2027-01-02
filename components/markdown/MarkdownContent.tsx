@@ -21,16 +21,28 @@ interface RepoInfo {
 interface MarkdownLabels {
   list: string;
   table: string;
+  taskCompleted?: string;
+  taskPending?: string;
 }
 
 // Defaults keep this component's public API backward-compatible for callers
 // (and tests) that don't pass `labels` — same Spanish text as before.
-const DEFAULT_LABELS: MarkdownLabels = { list: 'Lista', table: 'Tabla' };
+const DEFAULT_LABELS: MarkdownLabels = {
+  list: 'Lista',
+  table: 'Tabla',
+  taskCompleted: 'Completada: ',
+  taskPending: 'Pendiente: ',
+};
 
 interface MarkdownContentProps {
   content: string;
   className?: string;
   repoInfo?: RepoInfo;
+  /**
+   * Shift markdown headings down (e.g. `1` renders markdown `#` as `<h2>`)
+   * when embedded inside a page that already renders a page-level `<h1>`.
+   */
+  headingLevelOffset?: 0 | 1;
   /**
    * Locale-aware labels for the small "Lista"/"Tabla" badges above rendered
    * lists/tables. This is a Server Component with no next-intl provider
@@ -92,39 +104,54 @@ function getTextContent(node: React.ReactNode): string {
 // Factory function to create markdown components with repoInfo context
 function createMarkdownComponents(
   repoInfo: RepoInfo | undefined,
-  labels: MarkdownLabels
+  labels: MarkdownLabels,
+  headingLevelOffset: 0 | 1
 ): Components {
+  const H1Tag = headingLevelOffset === 1 ? 'h2' : 'h1';
+  const H2Tag = headingLevelOffset === 1 ? 'h3' : 'h2';
+  const H3Tag = headingLevelOffset === 1 ? 'h4' : 'h3';
+  const H4Tag = headingLevelOffset === 1 ? 'h5' : 'h4';
+
   return {
-    // Headings
+    // Headings — decorative bar uses inline <span> (never <div> inside heading)
     h1: ({ children }) => (
-      <h1 className="text-display text-3xl mb-6 mt-8 pb-2 border-b-2 border-primary/20 flex items-center gap-2">
-        <div className="w-1 h-8 bg-gradient-to-b from-primary to-primary-600 rounded-full" />
+      <H1Tag className="text-display text-3xl mb-6 mt-8 pb-2 border-b-2 border-primary/20 flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="inline-block w-1 h-8 bg-gradient-to-b from-primary to-primary-600 rounded-full shrink-0"
+        />
         {children}
-      </h1>
+      </H1Tag>
     ),
     h2: ({ children }) => (
-      <h2 className="text-display text-2xl mb-4 mt-8 flex items-center gap-2">
-        <div className="w-1 h-6 bg-gradient-to-b from-primary to-tertiary rounded-full" />
+      <H2Tag className="text-display text-2xl mb-4 mt-8 flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="inline-block w-1 h-6 bg-gradient-to-b from-primary to-tertiary rounded-full shrink-0"
+        />
         {children}
-      </h2>
+      </H2Tag>
     ),
     h3: ({ children }) => (
-      <h3 className="text-display text-xl mb-3 mt-6 text-primary">{children}</h3>
+      <H3Tag className="text-display text-xl mb-3 mt-6 text-primary">{children}</H3Tag>
     ),
-    h4: ({ children }) => <h4 className="text-display text-lg mb-2 mt-4">{children}</h4>,
+    h4: ({ children }) => <H4Tag className="text-display text-lg mb-2 mt-4">{children}</H4Tag>,
 
     // Paragraphs
     p: ({ children }) => <p className="mb-4 leading-relaxed text-muted-foreground">{children}</p>,
 
-    // Lists
+    // Lists — decorative label sits outside <ul> so <ul> contains only <li>
     ul: ({ children }) => (
-      <ul className="mb-4 space-y-2 ml-6 list-none">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-          <List className="w-3 h-3" />
+      <div className="mb-4">
+        <div
+          aria-hidden="true"
+          className="flex items-center gap-2 text-xs text-muted-foreground mb-2 ml-6"
+        >
+          <List className="w-3 h-3" aria-hidden="true" />
           <span>{labels.list}</span>
         </div>
-        {children}
-      </ul>
+        <ul className="space-y-2 ml-6 list-none">{children}</ul>
+      </div>
     ),
     ol: ({ children }) => (
       <ol className="mb-4 space-y-2 ml-6 list-decimal list-inside">{children}</ol>
@@ -135,13 +162,20 @@ function createMarkdownComponents(
       if (childString.includes('[ ]') || childString.includes('[x]')) {
         const isChecked = childString.includes('[x]');
         const text = childString.replace(/\[[x ]]\s*/, '');
+        const statusLabel = isChecked
+          ? (labels.taskCompleted ?? DEFAULT_LABELS.taskCompleted)
+          : (labels.taskPending ?? DEFAULT_LABELS.taskPending);
         return (
           <li className="flex items-start gap-2" {...props}>
             {isChecked ? (
-              <CheckSquare className="w-4 h-4 mt-1 text-success flex-shrink-0" />
+              <CheckSquare className="w-4 h-4 mt-1 text-success flex-shrink-0" aria-hidden="true" />
             ) : (
-              <Square className="w-4 h-4 mt-1 text-muted-foreground flex-shrink-0" />
+              <Square
+                className="w-4 h-4 mt-1 text-muted-foreground flex-shrink-0"
+                aria-hidden="true"
+              />
             )}
+            <span className="sr-only">{statusLabel}</span>
             <span className={isChecked ? 'line-through text-muted-foreground' : ''}>{text}</span>
           </li>
         );
@@ -165,7 +199,7 @@ function createMarkdownComponents(
         className="inline-flex items-center gap-1 text-primary hover:text-primary-700 dark:hover:text-primary-600 underline underline-offset-2 transition-colors"
       >
         {children}
-        <ExternalLink className="w-3 h-3" />
+        <ExternalLink className="w-3 h-3" aria-hidden="true" />
       </a>
     ),
 
@@ -182,7 +216,7 @@ function createMarkdownComponents(
       return match ? (
         <div className="relative group my-6">
           <div className="absolute -top-8 left-0 flex items-center gap-2 px-3 py-1 bg-primary/10 text-primary text-xs font-mono rounded-t-md">
-            <Terminal className="w-3 h-3" />
+            <Terminal className="w-3 h-3" aria-hidden="true" />
             {language}
           </div>
           <div className="rounded-lg bg-gray-950 shadow-lg overflow-hidden">
@@ -205,7 +239,7 @@ function createMarkdownComponents(
           className="px-2 py-1 bg-muted text-primary rounded text-sm font-mono inline-flex items-center gap-1"
           {...props}
         >
-          <Code className="w-3 h-3" />
+          <Code className="w-3 h-3" aria-hidden="true" />
           {children}
         </code>
       );
@@ -215,7 +249,7 @@ function createMarkdownComponents(
     blockquote: ({ children }) => (
       <blockquote className="my-6 rounded-lg border border-border bg-card/60 px-4 py-3">
         <div className="flex items-start gap-2">
-          <Info className="w-4 h-4 text-primary mt-1 flex-shrink-0" />
+          <Info className="w-4 h-4 text-primary mt-1 flex-shrink-0" aria-hidden="true" />
           <div className="flex-1 text-muted-foreground italic">{children}</div>
         </div>
       </blockquote>
@@ -224,13 +258,21 @@ function createMarkdownComponents(
     // Tables
     table: ({ children }) => (
       <div className="my-6 overflow-hidden rounded-lg border border-border shadow-sm">
-        <div className="flex items-center gap-2 px-4 py-2 bg-muted/50 border-b border-border">
-          <Table className="w-4 h-4 text-primary" />
+        <div
+          aria-hidden="true"
+          className="flex items-center gap-2 px-4 py-2 bg-muted/50 border-b border-border"
+        >
+          <Table className="w-4 h-4 text-primary" aria-hidden="true" />
           <span className="text-xs font-medium text-muted-foreground">{labels.table}</span>
         </div>
-        <div className="overflow-x-auto">
+        <section
+          aria-label={labels.table}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: horizontally scrollable table region needs keyboard access
+          tabIndex={0}
+          className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <table className="w-full">{children}</table>
-        </div>
+        </section>
       </div>
     ),
     thead: ({ children }) => (
@@ -239,7 +281,9 @@ function createMarkdownComponents(
     tbody: ({ children }) => <tbody className="divide-y divide-border">{children}</tbody>,
     tr: ({ children }) => <tr className="hover:bg-muted/30 transition-colors">{children}</tr>,
     th: ({ children }) => (
-      <th className="px-4 py-3 text-left text-sm font-semibold text-foreground">{children}</th>
+      <th scope="col" className="px-4 py-3 text-left text-sm font-semibold text-foreground">
+        {children}
+      </th>
     ),
     td: ({ children }) => <td className="px-4 py-3 text-sm text-muted-foreground">{children}</td>,
 
@@ -336,10 +380,11 @@ export function MarkdownContent({
   content,
   className = '',
   repoInfo,
+  headingLevelOffset = 0,
   labels = DEFAULT_LABELS,
 }: Readonly<MarkdownContentProps>) {
   // Create components with repoInfo context for GitHub image URL transformation
-  const components = createMarkdownComponents(repoInfo, labels);
+  const components = createMarkdownComponents(repoInfo, labels, headingLevelOffset);
 
   return (
     <div className={`markdown-content ${className}`}>

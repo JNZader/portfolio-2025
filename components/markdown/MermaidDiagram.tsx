@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
 
 interface MermaidDiagramProps {
@@ -42,6 +43,7 @@ const DARK_THEME_VARIABLES = {
  * dangerouslySetInnerHTML to avoid direct DOM manipulation.
  */
 export function MermaidDiagram({ chart }: Readonly<MermaidDiagramProps>) {
+  const t = useTranslations('MermaidDiagram');
   const [svgContent, setSvgContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -118,20 +120,30 @@ export function MermaidDiagram({ chart }: Readonly<MermaidDiagramProps>) {
   }
 
   return (
-    <div className="my-6 rounded-lg border border-border bg-card p-4 overflow-x-auto">
+    <section
+      aria-label={t('diagramAria')}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable diagram container needs keyboard scrolling
+      tabIndex={0}
+      className="my-6 rounded-lg border border-border bg-card p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       {isLoading && (
         <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
-          <div className="animate-spin w-4 h-4 border-2 border-primary border-t-transparent rounded-full mr-2" />
+          <div
+            aria-hidden="true"
+            className="animate-spin w-4 h-4 border-2 border-primary border-t-transparent rounded-full mr-2"
+          />
           Loading diagram...
         </div>
       )}
       {svgContent && (
         <div
+          role="img"
+          aria-label={t('diagramAria')}
           className="flex justify-start sm:justify-center [&>svg]:h-auto [&>svg]:min-w-[420px] sm:[&>svg]:min-w-0 sm:[&>svg]:max-w-full"
           // biome-ignore lint/security/noDangerouslySetInnerHtml: SVG output from mermaid with securityLevel 'strict'
           dangerouslySetInnerHTML={{ __html: svgContent }}
         />
       )}
-    </div>
+    </section>
   );
 }

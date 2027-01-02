@@ -16,6 +16,7 @@
     "title": "Navigation menu"
   },
   "SkipLinks": {
+    "navAria": "Skip links",
     "mainContent": "Skip to main content",
     "mainNavigation": "Skip to main navigation",
     "footer": "Skip to footer"
@@ -77,7 +78,9 @@
   },
   "MarkdownContent": {
     "list": "List",
-    "table": "Table"
+    "table": "Table",
+    "taskCompleted": "Completed: ",
+    "taskPending": "Pending: "
   },
   "Cv": {
     "metaTitle": "CV",
@@ -346,6 +349,7 @@
     "label": "Question",
     "submit": "Send",
     "close": "Close",
+    "transcriptAria": "Questions and answers transcript",
     "refused": "No published quote for that question.",
     "unavailable": "The service is unavailable right now. Try again in a bit.",
     "hello": "Hi. Ask about a published project or the training.",
@@ -519,16 +523,33 @@
     "title": "Contents"
   },
   "ThemeToggle": {
+    "toggleAria": "Dark mode",
     "toLight": "Switch to light mode",
     "toDark": "Switch to dark mode",
     "current": "Current theme: {theme}",
     "dark": "dark",
     "light": "light"
   },
+  "CodeBlock": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyAria": "Copy code to clipboard"
+  },
+  "MatrixRain": {
+    "overlayAria": "Matrix animation active",
+    "hint": "(Turns off in 15 seconds — or press Escape)",
+    "stop": "Stop animation"
+  },
+  "MermaidDiagram": {
+    "diagramAria": "Diagram rendered with Mermaid"
+  },
   "Modal": {
     "closeOutsideAria": "Close by clicking outside",
     "closeAria": "Close modal",
-    "closeIconTitle": "Close"
+    "closeIconTitle": "Close",
+    "defaultConfirm": "Confirm",
+    "defaultCancel": "Cancel",
+    "processing": "Processing..."
   },
   "Blog": {
     "metaDescription": "Articles about web development, programming, and technology.",

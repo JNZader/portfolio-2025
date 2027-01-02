@@ -11,7 +11,7 @@ interface FilterChipProps {
 
 /** Base chip geometry: guaranteed 44x44 touch target + visible focus ring. */
 export const filterChipBaseClasses =
-  'inline-flex items-center justify-center gap-2 min-h-11 min-w-11 px-4 rounded-md border text-sm font-medium transition-colors cursor-pointer outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]';
+  'inline-flex items-center justify-center gap-2 min-h-11 min-w-11 px-4 rounded-md border text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 export const filterChipSelectedClasses =
   'border-primary/50 bg-primary/10 text-primary hover:bg-primary/15';

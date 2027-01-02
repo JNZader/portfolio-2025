@@ -52,11 +52,14 @@ export default function SecretAchievementsPage() {
               key={achievement.id}
               className={`flex items-center gap-4 p-5 rounded-lg border-2 transition-all ${
                 achievement.unlocked
-                  ? 'bg-card border-success/50 shadow-md'
-                  : 'bg-muted/30 border-border opacity-50'
+                  ? 'bg-card border-success shadow-md'
+                  : 'bg-muted/40 border-border'
               }`}
             >
-              <div className={`text-4xl ${achievement.unlocked ? '' : 'grayscale blur-sm'}`}>
+              <div
+                aria-hidden="true"
+                className={`text-4xl ${achievement.unlocked ? '' : 'grayscale blur-sm'}`}
+              >
                 {achievement.unlocked ? achievement.icon : '🔒'}
               </div>
 
