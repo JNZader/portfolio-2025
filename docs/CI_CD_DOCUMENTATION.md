@@ -1,6 +1,6 @@
 # CI/CD pipeline
 
-Every pull request runs the quality workflows relevant to its target branch. Workflows intentionally have no path filters, so changes to tests, messages, configuration, workflows, or documentation cannot bypass a relevant gate. CI and Tests cover `main` and `develop`; E2E and Lighthouse cover `main`; Security runs on `main` plus its weekly schedule.
+Every pull request runs the quality workflows relevant to its target branch (the app workflows `CI`, `Tests`, `E2E`, `Lighthouse`, and `Security` do not use path filters, while `ML tests` filters on `ml/**` and `lib/qa/**`, and `Retrain chat model` filters on QA corpus files). `CI` and `Tests` cover `main` and `develop`; `E2E` and `Lighthouse` cover `main`; `Security` runs on `main` plus its weekly schedule.
 
 Pull requests targeting `develop` therefore do not run E2E, Lighthouse, or pull-request Security jobs.
 
@@ -32,7 +32,7 @@ npm run e2e
 npm run lighthouse
 ```
 
-`lighthouserc.js` is the only Lighthouse configuration. Playwright and Lighthouse reports are uploaded even when their workflow fails.
+`lighthouserc.js` defines the desktop budgets and `lighthouserc.mobile.js` runs mobile diagnostics (`continue-on-error: true` in CI). Playwright and Lighthouse reports are saved locally to `.lighthouseci` (`target: 'filesystem'`) and uploaded as workflow artifacts for 30 days, even when a workflow fails.
 
 ## Coverage contract
 

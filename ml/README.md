@@ -35,7 +35,7 @@ sudo ./svc.sh status
 
 El workflow no tiene trigger de pull request. Un PR de un fork no puede enganchar esta máquina. El job solo corre en `main` de `JNZader/portfolio-2025`, por push a los paths del corpus o con `workflow_dispatch`.
 
-En Settings → Actions → General → Workflow permissions, el `GITHUB_TOKEN` necesita permiso de lectura y escritura para poder abrir el PR que actualiza `small-model.json`. No hace push a `main`.
+El repositorio mantiene `GITHUB_TOKEN` con permiso global de solo lectura (`read`); `.github/workflows/retrain-chat-model.yml` ya declara en su propio encabezado `permissions: contents: write, pull-requests: write` únicamente para poder abrir el PR sobre `small-model.json` (nunca empuja directo a `main`).
 
 ## Secreto y prerrequisitos
 

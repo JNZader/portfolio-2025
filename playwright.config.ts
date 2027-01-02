@@ -1,5 +1,5 @@
-import { devices } from '@playwright/test';
 import type { PlaywrightTestConfig } from '@playwright/test';
+import { devices } from '@playwright/test';
 import { environmentReportPath, environmentRunId } from './e2e/fixtures/environment-status';
 
 /**
@@ -116,14 +116,15 @@ const config: PlaywrightTestConfig = {
   ],
 
   // Web server configuration (auto-start dev server for local tests)
-  webServer: process.env.CI || process.env.PLAYWRIGHT_TEST_BASE_URL
-    ? undefined
-    : {
-        command: 'npm run dev',
-        url: 'http://localhost:3000',
-        timeout: 120 * 1000,
-        reuseExistingServer: !process.env.CI,
-      },
+  webServer:
+    process.env.CI || process.env.PLAYWRIGHT_TEST_BASE_URL
+      ? undefined
+      : {
+          command: 'npm run dev',
+          url: 'http://localhost:3000',
+          timeout: 120 * 1000,
+          reuseExistingServer: !process.env.CI,
+        },
 
   // Output folder for test results
   outputDir: `test-results/${environmentRunId()}/playwright/`,

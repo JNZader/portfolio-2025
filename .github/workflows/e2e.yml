@@ -7,29 +7,45 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   e2e:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: portfolio
+          POSTGRES_PASSWORD: portfolio_test_password
+          POSTGRES_DB: portfolio_test
+        options: >-
+          --health-cmd="pg_isready -U portfolio -d portfolio_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+        ports:
+          - 5432:5432
     env:
       # 'true' when real Sanity secrets are available (maintainer PRs/pushes).
-      # GitHub withholds secrets from the dependabot actor and fork PRs; those
-      # runs build with placeholder credentials, so Sanity checks become
-      # neutral skips instead of a guaranteed-red gate.
+      # Only Dependabot/fork PRs may treat missing Sanity secrets as optional.
       SANITY_SECRETS_AVAILABLE: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID != '' }}
+      IS_EXTERNAL_PR: ${{ github.actor == 'dependabot[bot]' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
       - name: Cache Playwright browsers
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
@@ -38,7 +54,7 @@ jobs:
             ${{ runner.os }}-playwright-
 
       - name: Cache Next.js build
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             .next/cache
@@ -55,11 +71,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate Prisma Client
-        run: npx prisma generate
+      - name: Generate Prisma Client & deploy test migrations
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
         env:
-          DATABASE_URL: file:./prisma/dev.db
-          DIRECT_URL: file:./prisma/dev.db
+          DATABASE_URL: postgresql://portfolio:portfolio_test_password@localhost:5432/portfolio_test
+          DIRECT_URL: postgresql://portfolio:portfolio_test_password@localhost:5432/portfolio_test
 
       - name: Install Playwright Browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -72,9 +90,8 @@ jobs:
       - name: Build application
         run: npm run build
         env:
-          DATABASE_URL: file:./prisma/dev.db
-          DIRECT_URL: file:./prisma/dev.db
-          SKIP_ENV_VALIDATION: true
+          DATABASE_URL: postgresql://portfolio:portfolio_test_password@localhost:5432/portfolio_test
+          DIRECT_URL: postgresql://portfolio:portfolio_test_password@localhost:5432/portfolio_test
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
           # Use secrets if available, fallback to dummy values for Dependabot PRs
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID || 'dummy-project-id' }}
@@ -105,8 +122,8 @@ jobs:
           done
           echo "Server is ready!"
         env:
-          DATABASE_URL: file:./prisma/dev.db
-          DIRECT_URL: file:./prisma/dev.db
+          DATABASE_URL: postgresql://portfolio:portfolio_test_password@localhost:5432/portfolio_test
+          DIRECT_URL: postgresql://portfolio:portfolio_test_password@localhost:5432/portfolio_test
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
           # Use secrets if available, fallback to dummy values for Dependabot PRs
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID || 'dummy-project-id' }}
@@ -129,10 +146,11 @@ jobs:
           PLAYWRIGHT_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           PLAYWRIGHT_ENVIRONMENT_PROVISIONED: 'true'
           PLAYWRIGHT_BUILD_RESULT: passed
-          # 'true' only when Sanity secrets are absent (dependabot/fork PRs):
-          # the Sanity preflight and Sanity-dependent tests become neutral
-          # skips. Provisioned runs keep the hard gate.
-          PLAYWRIGHT_SANITY_OPTIONAL: ${{ env.SANITY_SECRETS_AVAILABLE != 'true' }}
+          # 'true' only when Sanity secrets are absent on fork/Dependabot PRs.
+          # Internal maintainer PRs always fail loudly if Sanity secrets disappear.
+          PLAYWRIGHT_SANITY_OPTIONAL: ${{ env.IS_EXTERNAL_PR == 'true' && env.SANITY_SECRETS_AVAILABLE != 'true' }}
+          DATABASE_URL: postgresql://portfolio:portfolio_test_password@localhost:5432/portfolio_test
+          DIRECT_URL: postgresql://portfolio:portfolio_test_password@localhost:5432/portfolio_test
           # Use secrets if available, fallback to dummy values for Dependabot PRs
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID || 'dummy-project-id' }}
           NEXT_PUBLIC_SANITY_DATASET: ${{ secrets.NEXT_PUBLIC_SANITY_DATASET || 'production' }}
@@ -145,14 +163,10 @@ jobs:
         run: npm run e2e:assert-environment
         env:
           PLAYWRIGHT_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
-          # The hard gate (exit 1 on blocked environment) applies ONLY when
-          # real secrets provisioned this run. Dependabot/fork runs print the
-          # report but stay advisory — their placeholder-credentials outcomes
-          # are neutral skips, not failures.
-          PLAYWRIGHT_ENVIRONMENT_PROVISIONED: ${{ env.SANITY_SECRETS_AVAILABLE }}
+          PLAYWRIGHT_ENVIRONMENT_PROVISIONED: ${{ env.IS_EXTERNAL_PR != 'true' || env.SANITY_SECRETS_AVAILABLE == 'true' }}
 
       - name: Upload Playwright Report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: playwright-report
@@ -160,7 +174,7 @@ jobs:
           retention-days: 30
 
       - name: Upload test results
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: test-results

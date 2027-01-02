@@ -10,11 +10,11 @@ import { dataset, isSanityConfigured, projectId } from '../env';
  * env vars para que las páginas públicas degraden en vez de crashear.
  */
 const imageBuilder = isSanityConfigured
-    ? createImageUrlBuilder({
-          projectId,
-          dataset,
-      })
-    : null;
+  ? createImageUrlBuilder({
+      projectId,
+      dataset,
+    })
+  : null;
 
 /**
  * Helper para generar URLs de imágenes
@@ -24,41 +24,37 @@ const imageBuilder = isSanityConfigured
  * urlForImage(post.mainImage)?.width(800).height(600).url()
  */
 export const urlForImage = (source: Image | undefined) => {
-    if (!imageBuilder) return null;
-    if (!source?.asset?._ref) {
-        return imageBuilder.image({
-            _type: 'image',
-            asset: {
-                _type: 'reference',
-                _ref: '',
-            },
-        });
-    }
+  if (!imageBuilder) return null;
+  if (!source?.asset?._ref) {
+    return imageBuilder.image({
+      _type: 'image',
+      asset: {
+        _type: 'reference',
+        _ref: '',
+      },
+    });
+  }
 
-    return imageBuilder.image(source).auto('format').fit('max');
+  return imageBuilder.image(source).auto('format').fit('max');
 };
 
 /**
  * Helper para generar URLs con dimensiones específicas
  */
-export function getImageUrl(
-    source: Image | undefined,
-    width: number,
-    height?: number
-): string {
-    if (!source) return '';
+export function getImageUrl(source: Image | undefined, width: number, height?: number): string {
+  if (!source) return '';
 
-    const builder = urlForImage(source)?.width(width);
-    if (!builder) return '';
+  const builder = urlForImage(source)?.width(width);
+  if (!builder) return '';
 
-    return (height ? builder.height(height) : builder).url();
+  return (height ? builder.height(height) : builder).url();
 }
 
 /**
  * Helper para generar blur placeholder
  */
 export function getImageBlurUrl(source: Image | undefined): string {
-    if (!source) return '';
+  if (!source) return '';
 
-    return urlForImage(source)?.width(20).quality(20).blur(50).url() ?? '';
+  return urlForImage(source)?.width(20).quality(20).blur(50).url() ?? '';
 }

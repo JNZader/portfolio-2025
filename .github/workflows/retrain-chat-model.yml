@@ -39,15 +39,15 @@ jobs:
     env:
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Ver la GPU
         run: nvidia-smi
@@ -81,7 +81,7 @@ jobs:
 
       - name: Subir el reporte
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: chat-eval-report
           path: ml/data/eval-report.json
@@ -97,14 +97,14 @@ jobs:
           uv run --directory ml python -m portfolio_ft.bump --revision "$REVISION"
           npx biome check --write lib/qa/local/small-model.json
           git add lib/qa/local/small-model.json
-          git -c user.name='Javier Zader' -c user.email='127463636+JNZader@users.noreply.github.com' \
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "chore(qa): apunta el modelo chico a ${REVISION}"
           git push -u origin "$BRANCH"
           echo "REVISION=${REVISION}" >> "$GITHUB_ENV"
 
       - name: Abrir el pull request
         if: success()
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const fs = require('fs');
