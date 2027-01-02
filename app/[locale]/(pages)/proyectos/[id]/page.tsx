@@ -120,14 +120,16 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
       url: localizedPath(`/proyectos/${id}`, locale),
       type: 'article',
       ...ogLocaleFields(locale),
-      images: [
-        {
-          url: project.image ?? '/opengraph-image',
-          width: 1200,
-          height: 630,
-          alt: project.title,
-        },
-      ],
+      ...(project.image && {
+        images: [
+          {
+            url: project.image,
+            width: 1200,
+            height: 630,
+            alt: project.title,
+          },
+        ],
+      }),
     },
   };
 }

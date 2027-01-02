@@ -18,6 +18,7 @@ interface NewsletterTemplateProps {
   subject: string;
   content: string; // Markdown content
   unsubscribeUrl?: string;
+  locale?: 'es' | 'en';
 }
 
 // Template-specific styles (differs from standard templates)
@@ -68,9 +69,11 @@ export default function NewsletterTemplate({
   subject,
   content,
   unsubscribeUrl = '#',
+  locale = 'es',
 }: Readonly<NewsletterTemplateProps>) {
+  const isEn = locale === 'en';
   return (
-    <Html>
+    <Html lang={locale}>
       <Head />
       <Preview>{subject}</Preview>
       <Body style={main}>
@@ -95,11 +98,13 @@ export default function NewsletterTemplate({
 
           <Section style={newsletterFooter}>
             <Text style={footerText}>
-              Estás recibiendo este email porque te suscribiste a nuestra newsletter.
+              {isEn
+                ? 'You are receiving this email because you subscribed to our newsletter.'
+                : 'Estás recibiendo este email porque te suscribiste a nuestra newsletter.'}
             </Text>
             {unsubscribeUrl && (
               <Link href={unsubscribeUrl} style={newsletterFooterLink}>
-                Darse de baja
+                {isEn ? 'Unsubscribe' : 'Darse de baja'}
               </Link>
             )}
           </Section>

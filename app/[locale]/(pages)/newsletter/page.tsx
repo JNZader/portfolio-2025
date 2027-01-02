@@ -10,8 +10,11 @@ import { InteriorHero } from '@/components/ui/InteriorHero';
 import Section from '@/components/ui/Section';
 import { localeAlternates } from '@/lib/seo/alternates';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('NewsletterPage');
+export async function generateMetadata({
+  params,
+}: Readonly<{ params: Promise<{ locale: string }> }>): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'NewsletterPage' });
   return {
     title: t('metaTitle'),
     alternates: await localeAlternates('/newsletter'),

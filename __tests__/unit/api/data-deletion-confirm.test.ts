@@ -25,6 +25,24 @@ const claimToken = vi.fn();
 const restoreToken = vi.fn();
 vi.mock('@/lib/api/gdpr-utils', () => ({
   MESSAGES: { tokenMissing: 'token missing', tokenExpired: 'token expired' },
+  resolveGdprLocale: (req: Request, explicit?: unknown) =>
+    explicit === 'en' || new URL(req.url).searchParams.get('locale') === 'en' ? 'en' : 'es',
+  getGdprMessages: (locale: 'es' | 'en') =>
+    locale === 'en'
+      ? {
+          tokenMissing: 'token missing',
+          tokenExpired: 'token expired',
+          rateLimitHour: 'Too many attempts. Please try again in 1 hour.',
+          serviceUnavailable: 'Service temporarily unavailable',
+          deletionError: 'Error deleting data',
+        }
+      : {
+          tokenMissing: 'token missing',
+          tokenExpired: 'token expired',
+          rateLimitHour: 'Demasiadas solicitudes. Intenta de nuevo en 1 hora.',
+          serviceUnavailable: 'Servicio temporalmente no disponible',
+          deletionError: 'Error al eliminar datos. Intenta de nuevo más tarde.',
+        },
   claimToken: (...args: unknown[]) => claimToken(...args),
   restoreToken: (...args: unknown[]) => restoreToken(...args),
 }));

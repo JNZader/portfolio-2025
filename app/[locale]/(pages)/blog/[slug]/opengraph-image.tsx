@@ -16,11 +16,12 @@ export const size = {
 export const contentType = 'image/png';
 
 interface Props {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale: string; slug: string }>;
 }
 
 export default async function Image({ params }: Props) {
-  const { slug } = await params;
+  const { locale, slug } = await params;
+  const fallbackLabel = locale === 'en' ? 'Blog Post' : 'Artículo';
 
   // Skip in CI with dummy credentials
   const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
@@ -41,7 +42,7 @@ export default async function Image({ params }: Props) {
           padding: '40px',
         }}
       >
-        <div style={{ fontSize: 48 }}>Blog Post</div>
+        <div style={{ fontSize: 48 }}>{fallbackLabel}</div>
       </div>,
       { ...size }
     );
@@ -63,7 +64,7 @@ export default async function Image({ params }: Props) {
     });
   }
 
-  const title = post?.title ?? 'Blog Post';
+  const title = post?.title ?? fallbackLabel;
   const categories = post?.categories?.map((cat) => cat.title).join(', ') ?? '';
 
   return new ImageResponse(

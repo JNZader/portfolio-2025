@@ -1,15 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/config/site-config';
 
-const DISALLOWED_PATHS = [
-  '/api/',
-  '/admin/',
-  '/en/admin/',
-  '/private/',
-  '/studio/',
-  '/secret-achievements/',
-  '/en/secret-achievements/',
-];
+const DISALLOWED_PATHS = ['/api/', '/admin', '/en/admin', '/private', '/studio'];
 
 export default function robots(): MetadataRoute.Robots {
   return {

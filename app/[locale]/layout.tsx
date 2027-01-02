@@ -19,6 +19,7 @@ import { VercelAnalyticsProvider } from '@/lib/analytics/vercel';
 import { ThemeProvider } from '@/lib/design/theme-provider';
 import { fontVariables } from '@/lib/fonts';
 import { ResourceHints } from '@/lib/performance/resource-hints';
+import { ogSiteName } from '@/lib/seo/metadata';
 
 // OG locale differs from the html lang tag; map the app locales to OG values.
 const OG_LOCALE: Record<string, string> = { es: 'es_AR', en: 'en_US' };
@@ -36,16 +37,26 @@ export async function generateMetadata({
   params,
 }: Pick<LocaleLayoutProps, 'params'>): Promise<Metadata> {
   const { locale } = await params;
+  const siteName = ogSiteName(locale);
+  const isEn = locale === 'en';
   return {
+    description: isEn
+      ? 'Backend Developer: end-to-end systems in Java, Go and Rust, industrial edge-ML platforms, and AI developer tooling.'
+      : 'Backend Developer: sistemas end-to-end en Java, Go y Rust, plataformas industriales con ML en el edge y herramientas de desarrollo con IA. 20+ años en tecnología.',
+    ...(process.env.GOOGLE_SITE_VERIFICATION && {
+      verification: {
+        google: process.env.GOOGLE_SITE_VERIFICATION,
+      },
+    }),
     openGraph: {
       locale: OG_LOCALE[locale] ?? 'es_AR',
-      siteName: 'Javier Zader — Backend Developer · Sistemas end-to-end',
+      siteName,
       images: [
         {
           url: '/opengraph-image',
           width: 1200,
           height: 630,
-          alt: 'Javier Zader — Backend Developer · Sistemas end-to-end',
+          alt: siteName,
         },
       ],
     },

@@ -1,11 +1,11 @@
 // Server component: el parseo de markdown queda en el servidor (sin
 // react-markdown en el bundle del post). CodeBlock es la hoja client.
-import Link from 'next/link';
 import type React from 'react';
 import type { Components } from 'react-markdown';
 import ReactMarkdown from 'react-markdown';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
+import { Link } from '@/i18n/navigation';
 import { PROSE_CLASSES } from '@/lib/blog/prose-classes';
 import { slugifyHeading } from '@/lib/utils/toc';
 import { CodeBlock } from './CodeBlock';

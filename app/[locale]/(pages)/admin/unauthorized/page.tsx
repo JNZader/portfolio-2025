@@ -1,10 +1,10 @@
 'use client';
 
 import { ShieldX } from 'lucide-react';
-import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 import { Button } from '@/components/ui/button';
 import Container from '@/components/ui/Container';
+import { Link } from '@/i18n/navigation';
 
 export default function UnauthorizedPage() {
   return (

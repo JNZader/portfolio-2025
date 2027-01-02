@@ -52,8 +52,11 @@ async function getResumeData(locale: string): Promise<ResumeDataRaw> {
   }
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('Cv');
+export async function generateMetadata({
+  params,
+}: Readonly<{ params: Promise<{ locale: string }> }>): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'Cv' });
   return {
     title: t('metaTitle'),
     description: t('metaDescription'),

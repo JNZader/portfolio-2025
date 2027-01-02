@@ -333,6 +333,7 @@
     "emptyHint": "Intenta ajustar tus filtros o búsqueda",
     "clearAll": "Limpiar todos los filtros",
     "badgeFeatured": "Destacado",
+    "noDescription": "Sin descripción",
     "badgeCurated": "Curado",
     "privateCaseStudy": "Caso de Estudio Privado",
     "viewDetails": "Ver detalles",
@@ -486,7 +487,13 @@
     "deleteErrorFallback": "Error al eliminar datos",
     "deleteSuccessFallback": "Revisa tu email para confirmar la eliminación",
     "exportErrorFallback": "Error al solicitar datos",
-    "exportSuccessFallback": "Revisa tu email para descargar tus datos"
+    "exportSuccessFallback": "Revisa tu email para descargar tus datos",
+    "errorEmailRequired": "El email es requerido",
+    "errorEmailTooLong": "El email es demasiado largo",
+    "errorEmailInvalid": "Email inválido",
+    "errorConfirmRequired": "Debes confirmar que entiendes que esta acción es irreversible",
+    "errorReasonTooLong": "La razón no puede exceder 500 caracteres",
+    "deletedBanner": "Tus datos personales fueron eliminados permanentemente de nuestros sistemas."
   },
   "Privacy": {
     "metaTitle": "Política de Privacidad",
@@ -566,6 +573,20 @@
     "results": "{count, plural, =1 {# artículo} other {# artículos}}",
     "filtered": "filtrados",
     "searchBadge": "Búsqueda: “{search}”",
-    "featured": "Destacado"
+    "featured": "Destacado",
+    "commentsTitle": "Comentarios",
+    "commentsSubtitle": "Inicia sesión con GitHub para dejar tu comentario"
+  },
+  "SecretAchievements": {
+    "title": "🏆 Achievements Secretos",
+    "subtitle": "¡Encontraste la página secreta!",
+    "progress": "{unlocked}/{total} desbloqueados",
+    "lockedDesc": "Achievement secreto sin desbloquear",
+    "backHome": "← Volver al portfolio",
+    "unlockedToast": "🏆 ¡Achievement desbloqueado!",
+    "konamiTitle": "Konami Master",
+    "konamiDesc": "Encontraste el código Konami (↑↑↓↓←→←→BA)",
+    "matrixTitle": "Matrix Fan",
+    "matrixDesc": "Activaste el modo Matrix"
   }
 }

@@ -269,7 +269,7 @@ export function normalizeGitHubRepo(repo: GitHubRepo, readme?: string): Project 
   return {
     id: `github-${repo.id}`,
     title: repo.name,
-    description: repo.description ?? 'Sin descripción',
+    description: repo.description ?? '',
     image,
     url: repo.html_url,
     github: repo.html_url,

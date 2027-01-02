@@ -39,4 +39,23 @@ describe('getApiTranslator', () => {
 
     expect(t(KEY)).toBe('Confirmar suscripción');
   });
+
+  it('respects q-weights in Accept-Language and explicit ?locale=en parameter', async () => {
+    const { getApiTranslationContext } = await import('@/lib/i18n/api-translator');
+    const qWeighted = getApiTranslationContext(
+      requestWithAcceptLanguage('fr-FR,fr;q=0.9,en;q=0.8,es;q=0.5'),
+      'NewsletterConfirmPage'
+    );
+    expect(qWeighted.locale).toBe('en');
+    expect(qWeighted.t(KEY)).toBe('Confirm subscription');
+
+    const explicitEn = getApiTranslationContext(
+      new Request('http://localhost/api/newsletter/confirm?token=abc&locale=en', {
+        headers: { 'accept-language': 'es-AR' },
+      }),
+      'NewsletterConfirmPage'
+    );
+    expect(explicitEn.locale).toBe('en');
+    expect(explicitEn.t(KEY)).toBe('Confirm subscription');
+  });
 });

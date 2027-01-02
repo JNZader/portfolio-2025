@@ -14,8 +14,11 @@ import { logger } from '@/lib/monitoring/logger';
 import { localeAlternates } from '@/lib/seo/alternates';
 import { toProjectSummary } from '@/lib/utils/project';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('Projects');
+export async function generateMetadata({
+  params,
+}: Readonly<{ params: Promise<{ locale: string }> }>): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'Projects' });
   return {
     title: t('metaTitle'),
     alternates: await localeAlternates('/proyectos'),

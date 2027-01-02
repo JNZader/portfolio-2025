@@ -1,8 +1,8 @@
 import { PortableText, type PortableTextComponents } from '@portabletext/react';
 import type { PortableTextBlock } from '@sanity/types';
 import Image from 'next/image';
-import Link from 'next/link';
 import { MermaidDiagram } from '@/components/markdown/MermaidDiagram';
+import { Link } from '@/i18n/navigation';
 import { PROSE_CLASSES } from '@/lib/blog/prose-classes';
 import { slugifyHeading } from '@/lib/utils/toc';
 import { getImageUrl } from '@/sanity/lib/image';

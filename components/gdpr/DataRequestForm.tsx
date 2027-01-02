@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,8 @@ import { type DataExportInput, dataExportSchema } from '@/lib/validations/gdpr';
 
 export function DataRequestForm() {
   const t = useTranslations('Gdpr');
+  const locale = useLocale();
+  const fe = (msg?: string) => (msg && t.has(msg) ? t(msg) : msg);
   const { isLoading, submit } = useGdprRequest(
     '/api/data-export',
     t('exportErrorFallback'),
@@ -26,7 +28,7 @@ export function DataRequestForm() {
   });
 
   const onSubmit = async (data: DataExportInput) => {
-    await submit(data, reset);
+    await submit({ ...data, locale }, reset);
   };
 
   return (
@@ -42,7 +44,9 @@ export function DataRequestForm() {
           autoComplete="email"
           {...register('email')}
         />
-        {errors.email && <p className="mt-1 text-sm text-destructive">{errors.email.message}</p>}
+        {errors.email && (
+          <p className="mt-1 text-sm text-destructive">{fe(errors.email.message)}</p>
+        )}
       </div>
 
       <Button type="submit" disabled={isLoading}>
