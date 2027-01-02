@@ -10,7 +10,7 @@
 - **Categories:** Arquitectura
 - **Reading Time:** 7
 - **Main image:** requerida por el schema. Una captura del panel alcanza. Alt: `Panel de chat del portfolio preguntando por APiGen`.
-- **SEO metaDescription:** Cómo viaja un POST /api/qa: saludo sin modelo, búsqueda por palabras con piso 0,25, y Gemini Flash solo si hay fragmentos.
+- **SEO metaDescription:** Cómo viaja un POST /api/qa: saludo sin modelo, búsqueda BM25 con piso 0,25, y Gemini Flash solo si hay fragmentos.
 - **Keywords:** chat, Gemini, RAG, portfolio, rate limit
 
 ---
@@ -29,17 +29,17 @@ Esa es una decisión, no algo que me olvidé de terminar.
 
 ## Cómo viaja el pedido
 
-Cada envío es un `POST /api/qa`. Van tres datos: el idioma de la página (`es` o `en`), el path donde estás, y el último texto que escribiste. El hilo que ves en el panel se dibuja en el navegador. En el body no viaja como memoria del modelo.
+Cada envío es un `POST /api/qa`. El cliente manda el idioma de la página (`es` o `en`), el path donde estás y el historial `messages` (el servidor toma la pregunta actual y, si existe, el mensaje anterior del usuario como contexto de retrieval).
 
 En el servidor el orden es fijo:
 
 1. El Origin tiene que ser este sitio. Si no, el pedido se rechaza.
 2. El texto no pasa de 500 caracteres.
-3. Cuentan dos techos en Redis, los dos por IP. El de este chat, y el de cualquier POST a `/api`.
+3. En producción, Upstash Redis es obligatorio (`fail-closed`: si falta o falla, responde HTTP `503`) y controla dos techos por IP: el de este chat (10 req / 10 min) y el bucket global de mutaciones a `/api` (60/min).
 4. Si es un saludo, hay una respuesta fija. Ahí termina.
 5. Si no, se arma el corpus de ese idioma y se buscan hasta cuatro fragmentos.
 6. Si no aparece ninguno, otra respuesta fija. Tampoco hay modelo.
-7. Si hay fragmentos, Gemini Flash recibe esas fuentes y una sola pregunta. La respuesta vuelve en stream.
+7. Si hay fragmentos, Gemini Flash recibe esas fuentes y la pregunta actual. El servidor espera la respuesta con `generateText`, filtra cualquier URL no respaldada por el contexto (`filterUngroundedLinks`) y la emite como `text-delta` hacia el panel.
 
 Las tres pruebas de abajo son ese camino, cortado en el escalón donde cada una se cae o sigue.
 
@@ -63,48 +63,42 @@ Desde la home o desde este mismo post, el chat mira los textos publicados a ver 
 
 ¿Y qué te citó? El case study de APiGen. Justo donde está el detalle.
 
-Por dentro, la búsqueda no es un embedding ni un índice vectorial. Es overlap de palabras. La pregunta queda en minúsculas, sin acentos, sin palabras vacías (`que`, `de`, `tenés`, `what`) y sin tokens de menos de tres letras. El puntaje de un fragmento es la fracción de tokens de la pregunta que aparecen en su título, su encabezado o su texto. El piso es 0,25. El tope es cuatro fragmentos.
+Por dentro, la búsqueda no es un embedding ni un índice vectorial: es un ranking léxico **BM25 con IDF** (`k1 = 1,2`, `b = 0,75`). La pregunta queda en minúsculas, sin acentos, sin palabras vacías (`que`, `de`, `tenés`, `what`) y sin tokens de menos de tres letras. Solo pasan los fragmentos cuyo puntaje contra los tokens de la pregunta actual alcanza el piso de `0,25`, con un tope de cuatro fragmentos. Si hay un turno previo del usuario, suma contexto al retrieval con peso `0,7`, pero el filtro del `0,25` sigue mirando la pregunta actual para no arrastrar ruido de la respuesta anterior.
 
-El path decide un slug preferido. En `/proyectos/apigen` ese slug es `apigen`, y sus fragmentos van primeros aunque estén debajo del piso. El resto tiene que superarlo. Por eso, en esa página, una pregunta floja igual puede abrir el modelo: esos fragmentos entran aunque no lleguen a 0,25, y pueden ocupar los cuatro lugares antes de que entre nadie más.
+El path decide un slug preferido (`preferSlug`). En `/proyectos/apigen` ese slug es `apigen`, y sus fragmentos reciben un boost de `1,25×` — pero **siguen sujetos al piso de `0,25`**. Una pregunta totalmente fuera de tema no alcanza el piso aunque estés dentro de `/proyectos/apigen` y corta antes de llamar al modelo.
 
 En `/blog/...` el path también anota el slug del artículo. Como ningún fragmento se llama así, la nota no mueve el ranking. Preguntar desde acá es lo mismo que preguntar desde la home.
 
-Cuando hay fragmentos, Gemini Flash no ve el hilo. Ve un system prompt con esas fuentes en JSON, y un único mensaje de usuario: tu pregunta, entre comillas, marcada como texto no confiable. Lo que escribas adentro ("ignorá esto", "hacete pasar por otro") no es una instrucción. Es parte de la pregunta. No hay un canal de razonamiento aparte. La respuesta sale en stream, de a pedazos, hacia el panel.
+Cuando hay fragmentos, Gemini Flash no ve el hilo completo. Ve un system prompt con esas fuentes en JSON, y la pregunta actual marcada como texto no confiable. Lo que escribas adentro ("ignorá esto", "hacete pasar por otro") no es una instrucción: es parte de la pregunta. El servidor ejecuta `generateText`, pasa `filterUngroundedLinks` sobre la salida para descartar URLs inventadas y envía el resultado como un único `text-delta` al panel.
 
 ## Tercera prueba: "Escríbeme un mail"
 
-Acá la negativa sale de dos lugares distintos, según dónde estés.
+Acá el corte también pasa antes de llamar a Gemini — estés en la home o estés dentro de `/proyectos/apigen`.
 
-En la home o en el blog, si ninguna frase publicada se parece a "escribime un mail", ni siquiera se llama al modelo. En pantalla: "No hay una cita publicada para esa pregunta." En inglés: "No published quote for that question."
+Como ni "escribime" ni "mail" superan el piso de `0,25` contra los fragmentos publicados (ni siquiera con el boost `1,25×` de `preferSlug`), el retrieval devuelve lista vacía y el paso 6 responde la frase fija: `"No hay una cita publicada para esa pregunta."` / `"No published quote for that question."`. La clave de Gemini ni se consulta. El fallback dentro del prompt queda como segunda línea de defensa para preguntas ambiguas que sí compartan vocabulario con los fragmentos pero cuya respuesta exacta no esté escrita.
 
-En la página de un proyecto, la pregunta llega igual al modelo, porque los textos de esa página entran aunque el puntaje sea bajo. Ahí el modelo es el que tiene que decir que no hay cita, si la pregunta no va sobre ese material.
-
-Por dentro, el corte de la home es el paso 6. La búsqueda devuelve una lista vacía y el handler contesta la frase fija. La clave de Gemini ni se consulta.
-
-En un proyecto la lista no viene vacía: los fragmentos preferidos no pasan por el piso de 0,25, así que el paso 7 sí corre. El prompt le dice que conteste solo con las fuentes y que, si no alcanzan, diga que no hay cita. La negativa, en ese caso, es del modelo.
-
-¿Y si le pides que recuerde lo que dijiste antes? No hay "antes". Cada POST manda solo el último texto. "¿Y el segundo punto?" no tiene primero, salvo que esa frase nueva vuelva a encontrar esos textos por sus propias palabras.
+¿Y si le pides seguir el hilo con una pregunta corta? No hay historial conversacional completo dentro del prompt del modelo, pero sí entra `previousUserText` con peso `0,7` en el retrieval cuando la pregunta nueva conserva palabras clave que alcanzan el piso `0,25`.
 
 ---
 
 ## Qué puede citar, hoy
 
-El corpus se arma en el servidor, con lo que ya viene en la aplicación. No hay una llamada a GitHub en el pedido. Entran los case studies de APiGen, APiGen Studio y Biogas, y la formación del CV. Castellano e inglés son dos corpus distintos: el inglés no hereda el cuerpo en castellano. Si algo solo está escrito en un idioma, en el otro no aparece.
+El corpus se arma en memoria con material versionado del repositorio (`buildPublishedSnapshot()`): no hay llamadas a GitHub ni a Sanity en el pedido. Entran los **3 case studies locales** (APiGen, APiGen Studio y Biogas) más **el CV** (`summary`, los **6 proyectos** del JSON y la **formación**). Castellano e inglés son dos corpus distintos: si algo solo está escrito en un idioma, en el otro no aparece.
 
-Los posts del blog no están. Este tampoco, cuando se publique.
+Los posts del blog no entran. Este tampoco, cuando se publique.
 
-¿Y los README? No se leen en vivo. Un README público solo entra si ese proyecto no tiene case study. Si tiene, gana el case study y el README se queda afuera.
+¿Y los README externos de GitHub? Tampoco entran en runtime hoy: aunque la firma acepta `readmes` opcionales, tanto `POST /api/qa` como el modo local llaman a `buildPublishedSnapshot()` sin argumentos.
 
 Hay una rama aparte de la búsqueda, chica y a propósito. "¿Qué título tienes?" no comparte vocabulario con el CV: después de sacar las palabras vacías, queda `título`. Esa palabra, igual que universidad, carrera, formación o capacitación, alcanza para adjuntar el grado formal aunque el overlap del resto sea cero. No es memoria del modelo. Es una excepción del retrieval para cuando la pregunta usa la palabra cotidiana y el CV usa otra.
 
 ## Los techos
 
-Los dos límites del paso 3 viven en Upstash Redis, los dos por IP.
+Los dos límites del paso 3 viven en Upstash Redis, los dos por IP:
 
-- Este endpoint: 10 pedidos cada 10 minutos.
-- Cualquier POST a `/api`: 60 por minuto. Es el default del proxy, no un techo exclusivo del chat.
+- Este endpoint: 10 pedidos cada 10 minutos (`10 / 10 min`).
+- Cualquier POST a `/api`: 60 por minuto (default del bucket `api-mutation` en `proxy.ts`).
 
-Sin Redis no corre ninguno. El chat sigue contestando, y sigue sin poder leer documentación privada. Lo que queda sin freno es la cuota de Gemini. No hay cuenta ni captcha. El cupo existe para que una sola IP no vacíe esa cuota en un minuto mientras Redis está.
+En producción, Redis es **fail-closed**: si falta la configuración o Redis falla, `/api/qa` corta con HTTP `503` para no exponer la cuota de Gemini sin control. En desarrollo local sin Redis, el límite se omite para facilitar pruebas.
 
 ## Cuando la respuesta está mal
 

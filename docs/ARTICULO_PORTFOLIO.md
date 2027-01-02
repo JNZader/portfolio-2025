@@ -54,10 +54,11 @@ Si tienes una pregunta o quieres agregar algo al post, los comentarios están ah
 
 ### Compartir es Fácil
 
-Cada post tiene botones para compartir en:
-- Twitter/X
+Cada post tiene botones para compartir o copiar la URL:
+- X (Twitter)
 - LinkedIn
-- Copiar el link
+- Facebook
+- Copiar enlace
 
 Un click y listo.
 
@@ -65,15 +66,15 @@ Un click y listo.
 
 ## Proyectos: Lo que Construí
 
-### Dos Fuentes de Proyectos
+### Tres Fuentes de Proyectos
 
-Los proyectos que ves en `/proyectos` vienen de dos lugares:
+Los proyectos que ves en `/proyectos` vienen de tres lugares:
 
-**1. Sanity CMS** - Proyectos que documento manualmente con descripciones detalladas, screenshots y toda la historia detrás.
+**1. Sanity CMS** - Proyectos editados desde el CMS.
 
-**2. GitHub** - El portfolio se conecta directamente a mi cuenta de GitHub y trae repositorios automáticamente. Si un repo tiene el topic `portfolio` o `featured`, aparece aquí.
+**2. Case studies locales** - Documentación técnica detallada con diagramas de arquitectura en Mermaid, tradeoffs y decisiones clave versionada en el repositorio.
 
-Esto significa que cuando creo un nuevo proyecto en GitHub y le agrego el topic correcto, aparece automáticamente en el portfolio. Sin tener que actualizar nada manualmente.
+**3. GitHub** - El portfolio se conecta a la API de GitHub y trae repositorios públicos automáticamente (si tienen el topic `portfolio` o `featured`, o los primeros 3 repos públicos si ninguno coincide). Cuando coincide en título con un case study o entrada de Sanity, se combinan los campos.
 
 ### Qué Ves en Cada Proyecto
 
@@ -101,14 +102,14 @@ El proceso es simple:
 
 ### Emails que Envío
 
-No te voy a llenar la casilla de spam. Los emails son:
+No te voy a llenar la casilla de spam. Los envíos son manuales y ocasionales:
 - **Bienvenida** - Cuando confirmas tu suscripción
 - **Nuevos posts** - Cuando publico algo que creo que te puede interesar
 - **Updates importantes** - Muy ocasionalmente
 
 ### Darte de Baja es Fácil
 
-Cada email tiene un link de "cancelar suscripción" al final. Un click y no recibes más emails. Sin preguntas, sin formularios, sin culpa.
+Cada email tiene un link de "cancelar suscripción" que abre una página de confirmación segura (en 2 pasos para evitar que los escáneres de correo disparen la baja solos). Un click ahí y no recibes más emails.
 
 ---
 
@@ -126,17 +127,17 @@ Este portfolio cumple con GDPR (el reglamento europeo de protección de datos). 
 
 La primera vez que visitas el sitio, aparece un banner de cookies. No es de esos molestos que ocupan media pantalla. Te da tres opciones:
 
-- **Aceptar todas** - Analytics + Marketing
-- **Solo esenciales** - Las mínimas para que funcione el sitio
-- **Personalizar** - Eliges exactamente qué aceptas
+- **Aceptar todas** - Esenciales + Analytics opcional (GA4 si está habilitado)
+- **Solo necesarias** - Las mínimas para que funcione el sitio
+- **Personalizar** - Eliges si habilitas Analytics opcional
 
-Y si cambias de opinión después, puedes modificar tus preferencias en cualquier momento desde el footer.
+Y si cambias de opinión después, puedes modificar tus preferencias en cualquier momento desde el botón **Preferencias de cookies** en el footer.
 
 ### Qué Cookies Uso
 
-- **Esenciales** - Para que el sitio funcione (siempre activas)
-- **Analytics** - Google Analytics para entender qué contenido es útil
-- **Marketing** - Por ahora ninguna, pero el sistema está preparado
+- **Esenciales** - Para que el sitio funcione y recordar tu preferencia (`cookie-consent`)
+- **Analytics** - Google Analytics 4 opcional (solo tras tu consentimiento explícito); además Vercel Web Analytics y Speed Insights miden tráfico y rendimiento sin cookies publicitarias
+- **Marketing** - No se usan cookies de marketing
 
 ---
 
@@ -144,18 +145,19 @@ Y si cambias de opinión después, puedes modificar tus preferencias en cualquie
 
 ### Formulario de Contacto
 
-En `/contacto` hay un formulario simple:
-- Tu nombre
-- Tu email
-- Tu mensaje
+En `/contacto` hay un formulario con los campos necesarios para responder bien tu consulta:
+- Nombre
+- Email
+- Motivo (consulta técnica, oportunidad, colaboración, otro)
+- Empresa (opcional)
+- Asunto
+- Mensaje
 
-Cuando lo envías, me llega un email. Así de simple.
+Cuando lo envías, me llega por correo electrónico vía Resend (no se almacena en base de datos).
 
 ### Protección Anti-Spam
 
-El formulario tiene rate limiting. No puedes enviar 100 mensajes por minuto. Esto protege contra bots y spam, sin necesidad de CAPTCHAs molestos.
-
-También hay validación en tiempo real. Si el email está mal escrito, te avisa antes de enviar.
+El formulario tiene rate limiting en producción (3 solicitudes cada 10 minutos por IP), verificación DNS/MX de dominio y bloqueo de correos desechables. Esto protege contra bots y spam sin necesidad de CAPTCHAs molestos. Los datos se validan con Zod al enviar el formulario.
 
 ### Protección contra Web Scraping
 
@@ -199,19 +201,17 @@ Todos los textos tienen suficiente contraste con el fondo. Tanto en modo claro c
 
 ### PDF Generado al Momento
 
-En la sección "Sobre mí" o en el header hay un botón para descargar mi CV. El PDF se genera dinámicamente con la información más actualizada.
+En el Hero, en "Sobre mí" y en `/cv` hay un botón para ver o descargar mi CV. El PDF se genera dinámicamente en `/api/resume` con la información más actualizada.
 
 No es un archivo estático que tengo que acordarme de actualizar. Siempre está al día.
 
-### Datos Protegidos
+### Cómo Funciona
 
-Los datos del CV no están expuestos públicamente. Muchos portfolios dejan toda la información personal accesible. Acá no:
+- **Generación dinámica en servidor** - Los datos estructurados se compilan al vuelo en PDF en español o inglés con `jsPDF`
+- **Email protegido en HTML** - Los componentes de la UI ofuscan mi dirección en el SSR (`ObfuscatedEmail`) para dificultar el scraping automático
+- **Rate limiting** - Límite de 10 descargas por hora por IP para evitar abuso automatizado
 
-- **Los datos están en el servidor** - No hay un archivo público que cualquiera pueda descargar
-- **El email está codificado** - Solo se decodifica al momento de generar el PDF
-- **Rate limiting estricto** - Solo puedes descargar 3 CVs por hora, lo que dificulta el scraping automatizado
-
-Así que sí, puedes descargar mi CV, pero los bots que rastrean sitios buscando datos personales se van a encontrar con un muro.
+Así que puedes ver el CV en `/cv` o bajar el PDF directo, pero el endpoint está acotado contra scraping masivo.
 
 ---
 
@@ -219,9 +219,8 @@ Así que sí, puedes descargar mi CV, pero los bots que rastrean sitios buscando
 
 Ok, no voy a spoilear todo, pero hay algunas sorpresas escondidas en el portfolio. Pistas:
 
-- **Escribe algo en el teclado** mientras navegas por el sitio
-- **Haz click varias veces** en mi avatar
-- **El código Konami** funciona en algún lugar
+- **Escribe `matrix`** mientras navegas por el sitio
+- **El código Konami** desbloquea un logro en `/secret-achievements`
 
 Si encontrás alguno, no lo cuentes. Dejá que otros los descubran.
 
@@ -281,15 +280,15 @@ Estas son todas las tecnologías que hacen funcionar este portfolio:
 
 - **Next.js 16** - El framework principal, con App Router y React Server Components
 - **React 19** - Con el nuevo compilador que reduce re-renders innecesarios
-- **TypeScript 5.9** - Tipado estricto para evitar bugs en runtime
+- **TypeScript 6** - Tipado estricto para evitar bugs en runtime
 - **Tailwind CSS 4** - Estilos con la nueva sintaxis basada en CSS
 
 ### CMS y Base de Datos
 
 - **Sanity CMS** - Donde vive el contenido del blog y proyectos
-- **PostgreSQL** - Base de datos para suscriptores, analytics y datos de contacto
+- **PostgreSQL** - Base de datos para suscriptores e historial de consentimientos de newsletter
 - **Prisma** - ORM para interactuar con la base de datos de forma segura
-- **Upstash Redis** - Cache y rate limiting distribuido
+- **Upstash Redis** - Rate limiting distribuido y tokens temporales GDPR
 
 ### Autenticación y APIs
 
@@ -300,11 +299,11 @@ Estas son todas las tecnologías que hacen funcionar este portfolio:
 
 ### UI y Animaciones
 
-- **Framer Motion** - Animaciones fluidas y gestos
+- **Animaciones CSS nativas** - CSS transitions y scroll-driven animations sin librería extra de cliente
 - **Lucide React** - Iconos consistentes
-- **Radix UI** - Componentes accesibles (modales, tooltips)
+- **Radix UI** - Primitivas accesibles
 - **React Hot Toast** - Notificaciones elegantes
-- **Prism.js** - Syntax highlighting en bloques de código
+- **Syntax highlighting (Prism vía `react-syntax-highlighter`)** - Resaltado en bloques de código y diagramas Mermaid
 
 ### Comentarios y Analytics
 
@@ -336,7 +335,6 @@ Estas son todas las tecnologías que hacen funcionar este portfolio:
 
 - **Sharp** - Optimización de imágenes
 - **jsPDF** - Generación del CV en PDF
-- **SWR** - Data fetching con cache
 - **nanoid** - Generación de IDs únicos para tokens
 
 ---
