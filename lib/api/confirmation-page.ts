@@ -69,6 +69,7 @@ export function htmlMessageResponse(options: {
   link?: { href: string; label: string; asButton?: boolean };
   status?: number;
   headers?: Record<string, string>;
+  lang?: string;
   bodyStyle?: string;
 }): NextResponse {
   const tag = options.headingTag ?? 'h1';
@@ -86,6 +87,7 @@ export function htmlMessageResponse(options: {
       title: options.title,
       status: options.status,
       headers: options.headers,
+      lang: options.lang,
       bodyStyle: options.bodyStyle,
     }
   );
@@ -103,6 +105,7 @@ export function renderConfirmationForm(options: {
   buttonLabel: string;
   buttonStyle?: string;
   disclaimer?: string;
+  lang?: string;
   bodyStyle?: string;
 }): NextResponse {
   const tag = options.headingTag ?? 'h1';
@@ -113,6 +116,9 @@ export function renderConfirmationForm(options: {
   const disclaimerHtml = options.disclaimer
     ? `<p style="color: #666; font-size: 14px; margin-top: 20px;">${options.disclaimer}</p>`
     : '';
+  const hiddenLocale = options.lang
+    ? `<input type="hidden" name="locale" value="${escapeHtml(options.lang)}">`
+    : '';
 
   return htmlResponse(
     `<${tag}${headingStyle}>${options.heading}</${tag}>
@@ -120,33 +126,49 @@ export function renderConfirmationForm(options: {
       ${options.warningHtml ?? ''}
       <form method="POST" action="${options.action}">
         <input type="hidden" name="token" value="${escapeHtml(options.token)}">
+        ${hiddenLocale}
         <button type="submit"${buttonStyleAttr}>${options.buttonLabel}</button>
       </form>
       ${disclaimerHtml}`,
     {
       title: options.title,
       status: 200,
+      lang: options.lang,
       bodyStyle: options.bodyStyle,
     }
   );
 }
 
-export async function extractFormToken(request: NextRequest): Promise<string | null> {
+export async function extractFormPayload(
+  request: NextRequest
+): Promise<{ token: string | null; locale: string | null }> {
   const formData = await request.formData().catch(() => null);
-  const token = formData?.get('token');
-  return token && typeof token === 'string' ? token : null;
+  const rawToken = formData?.get('token');
+  const rawLocale = formData?.get('locale');
+  return {
+    token: rawToken && typeof rawToken === 'string' ? rawToken : null,
+    locale: rawLocale && typeof rawLocale === 'string' ? rawLocale : null,
+  };
 }
 
-export function serviceUnavailableHtmlResponse(bodyStyle?: string): NextResponse {
+export async function extractFormToken(request: NextRequest): Promise<string | null> {
+  const { token } = await extractFormPayload(request);
+  return token;
+}
+
+export function serviceUnavailableHtmlResponse(bodyStyle?: string, lang = 'es'): NextResponse {
+  const isEn = lang === 'en';
   return htmlMessageResponse({
-    title: 'Servicio temporalmente no disponible',
-    heading: 'Servicio temporalmente no disponible',
+    title: isEn ? 'Service temporarily unavailable' : 'Servicio temporalmente no disponible',
+    heading: isEn ? 'Service temporarily unavailable' : 'Servicio temporalmente no disponible',
     headingColor: '#dc2626',
     headingTag: 'h2',
-    bodyHtml:
-      '<p>No pudimos verificar tu solicitud en este momento. Intenta de nuevo en unos segundos.</p>',
+    bodyHtml: isEn
+      ? '<p>We could not verify your request right now. Please try again in a few seconds.</p>'
+      : '<p>No pudimos verificar tu solicitud en este momento. Intenta de nuevo en unos segundos.</p>',
     status: 503,
     headers: { 'Retry-After': '30' },
+    lang,
     bodyStyle,
   });
 }
@@ -156,7 +178,8 @@ export function rateLimitHtmlResponse(
   heading: string,
   body: string,
   link?: { href: string; label: string },
-  bodyStyle?: string
+  bodyStyle?: string,
+  lang = 'es'
 ): NextResponse {
   return htmlMessageResponse({
     title,
@@ -166,6 +189,7 @@ export function rateLimitHtmlResponse(
     link,
     status: 429,
     headers: { 'Retry-After': '3600' },
+    lang,
     bodyStyle,
   });
 }
@@ -176,7 +200,8 @@ export function serverErrorHtmlResponse(
   body: string,
   retry: string,
   link: { href: string; label: string },
-  bodyStyle?: string
+  bodyStyle?: string,
+  lang = 'es'
 ): NextResponse {
   return htmlMessageResponse({
     title,
@@ -185,6 +210,7 @@ export function serverErrorHtmlResponse(
     bodyHtml: `<p>${body}</p><p>${retry}</p>`,
     link,
     status: 500,
+    lang,
     bodyStyle,
   });
 }

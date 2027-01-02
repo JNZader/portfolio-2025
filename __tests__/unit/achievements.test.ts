@@ -39,6 +39,7 @@ describe('achievements', () => {
   });
 
   afterEach(() => {
+    document.documentElement.lang = '';
     vi.restoreAllMocks();
   });
 
@@ -131,14 +132,27 @@ describe('achievements', () => {
       main.id = 'main-content';
       document.body.appendChild(main);
 
-      unlockAchievement('konami_master');
+      try {
+        unlockAchievement('konami_master');
 
-      const toast = main.querySelector('.achievement-toast');
-      expect(toast).toBeTruthy();
-      expect(toast?.textContent).toContain('Achievement Unlocked!');
-      expect(toast?.textContent).toContain('Konami Master');
+        const toast = main.querySelector('.achievement-toast');
+        expect(toast).toBeTruthy();
+        expect(toast?.textContent).toContain('¡Achievement desbloqueado!');
+        expect(toast?.textContent).toContain('Konami Master');
 
-      main.remove();
+        main.replaceChildren();
+        clearStore();
+        document.documentElement.lang = 'en';
+        unlockAchievement('konami_master');
+
+        const enToast = main.querySelector('.achievement-toast');
+        expect(enToast).toBeTruthy();
+        expect(enToast?.textContent).toContain('Achievement Unlocked!');
+        expect(enToast?.textContent).toContain('Konami Master');
+      } finally {
+        document.documentElement.lang = '';
+        main.remove();
+      }
     });
 
     it('should append toast to body when main-content is missing', () => {

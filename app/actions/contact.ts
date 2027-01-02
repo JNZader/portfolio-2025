@@ -42,6 +42,7 @@ export type ContactActionResponse =
  * Server Action para enviar email de contacto
  */
 export async function sendContactEmail(formData: FormData): Promise<ContactActionResponse> {
+  const locale = formData.get('locale') === 'en' ? 'en' : 'es';
   // 2. Extraer datos del FormData (fuera del try para estar disponible en catch)
   const rawData = {
     name: formData.get('name') as string,
@@ -185,15 +186,18 @@ export async function sendContactEmail(formData: FormData): Promise<ContactActio
 
     // 9. Enviar email de confirmación al remitente (solo si el dominio está verificado)
     // Esto requiere que RESEND_FROM_EMAIL sea de un dominio verificado en Resend
+    const confirmSubject =
+      locale === 'en' ? 'Message received — Javier Zader' : '✅ Mensaje recibido - Javier Zader';
     const confirmEmailResult = await trackEmailSend('contact_confirm', () =>
       sendWithTimeout(
         resend.emails.send(
           {
             from: emailConfig.from,
             to: sanitizedData.email,
-            subject: '✅ Mensaje recibido - Javier Zader',
+            subject: confirmSubject,
             react: ContactConfirm({
               name: sanitizedData.name,
+              locale,
             }),
           },
           { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }

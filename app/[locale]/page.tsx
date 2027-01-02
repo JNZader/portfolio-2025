@@ -11,6 +11,7 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { SectionDivider } from '@/components/ui/SectionDivider';
 import { getSanityProjects } from '@/lib/data/projects-page';
 import { localeAlternates } from '@/lib/seo/alternates';
+import { localizedPath } from '@/lib/seo/locale-url';
 import { ogLocaleFields } from '@/lib/seo/metadata';
 import { generatePersonSchema, generateWebSiteSchema } from '@/lib/seo/schema';
 import { selectFeaturedProjects } from '@/lib/utils/projects';
@@ -19,7 +20,7 @@ export async function generateMetadata({
   params,
 }: Readonly<{ params: Promise<{ locale: string }> }>): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations('Home');
+  const t = await getTranslations({ locale, namespace: 'Home' });
   return {
     title: t('metaTitle'),
     alternates: await localeAlternates('/'),
@@ -27,6 +28,8 @@ export async function generateMetadata({
     openGraph: {
       title: t('ogTitle'),
       description: t('ogDescription'),
+      url: localizedPath('/', locale),
+      type: 'website',
       images: [
         {
           url: '/opengraph-image',
@@ -59,7 +62,7 @@ export default async function HomePage({
   return (
     <PageTransition>
       <JsonLd data={generatePersonSchema(locale)} />
-      <JsonLd data={generateWebSiteSchema()} />
+      <JsonLd data={generateWebSiteSchema(locale)} />
       <HeroSection
         greeting={t('heroGreeting')}
         jobTitle={t('heroJobTitle')}

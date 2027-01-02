@@ -115,21 +115,33 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
     description: post.seo?.metaDescription ?? post.excerpt,
     keywords: post.seo?.keywords,
     authors: post.author ? [{ name: post.author.name }] : undefined,
-    alternates: { canonical: localizedPath(`/blog/${slug}`, locale) },
+    // Sanity blog posts are monolingual Spanish; consolidate canonical to ES and
+    // keep the `/en/blog/[slug]` wrapper out of the index until posts are translated.
+    alternates: {
+      canonical: localizedPath(`/blog/${slug}`, 'es'),
+      types: {
+        'application/rss+xml': [{ url: '/feed.xml', title: 'RSS Feed - Javier Zader Blog' }],
+      },
+    },
+    ...(locale === 'en' && {
+      robots: { index: false, follow: true },
+    }),
     openGraph: {
       title: post.seo?.metaTitle ?? post.title,
       description: post.seo?.metaDescription ?? post.excerpt,
       url: localizedPath(`/blog/${slug}`, locale),
       type: 'article',
       ...ogLocaleFields(locale),
-      images: [
-        {
-          url: ogImage ?? '/opengraph-image',
-          width: 1200,
-          height: 630,
-          alt: ogImage ? post.mainImage.alt || post.title : post.title,
-        },
-      ],
+      ...(ogImage && {
+        images: [
+          {
+            url: ogImage,
+            width: 1200,
+            height: 630,
+            alt: post.mainImage.alt || post.title,
+          },
+        ],
+      }),
       publishedTime: post.publishedAt,
       authors: post.author ? [post.author.name] : undefined,
     },

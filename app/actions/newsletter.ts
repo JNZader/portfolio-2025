@@ -30,11 +30,15 @@ function generateConfirmToken() {
   };
 }
 
-function buildConfirmUrl(token: string): string {
-  return `${getSiteUrl()}/api/newsletter/confirm?token=${token}`;
+function buildConfirmUrl(token: string, locale: 'es' | 'en'): string {
+  return `${getSiteUrl()}/api/newsletter/confirm?token=${token}&locale=${locale}`;
 }
 
-async function sendConfirmationEmail(email: string, confirmUrl: string): Promise<boolean> {
+async function sendConfirmationEmail(
+  email: string,
+  confirmUrl: string,
+  locale: 'es' | 'en'
+): Promise<boolean> {
   if (!process.env.RESEND_API_KEY) {
     if (process.env.NODE_ENV === 'production') {
       logger.error('RESEND_API_KEY not configured in production', undefined, { email });
@@ -53,8 +57,8 @@ async function sendConfirmationEmail(email: string, confirmUrl: string): Promise
         {
           from: emailConfig.from,
           to: email,
-          subject: 'Confirma tu suscripción',
-          react: NewsletterConfirm({ confirmUrl }),
+          subject: locale === 'en' ? 'Confirm your subscription' : 'Confirma tu suscripción',
+          react: NewsletterConfirm({ confirmUrl, locale }),
         },
         { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
       )
@@ -82,7 +86,8 @@ async function handleExistingSubscriber(
   existing: SubscriberRecord,
   email: string,
   ipAddress: string | null,
-  userAgent: string | null
+  userAgent: string | null,
+  locale: 'es' | 'en'
 ): Promise<NewsletterActionResponse | null> {
   if (existing.status === 'ACTIVE') {
     logger.info('Newsletter subscription attempt for active subscriber', { email });
@@ -106,7 +111,7 @@ async function handleExistingSubscriber(
       data: { confirmToken: hashToken(rawToken), confirmTokenExp: expiry },
     });
 
-    const sent = await sendConfirmationEmail(email, buildConfirmUrl(rawToken));
+    const sent = await sendConfirmationEmail(email, buildConfirmUrl(rawToken, locale), locale);
     if (!sent) {
       return { success: false, errorKey: 'toastSendError' };
     }
@@ -129,7 +134,7 @@ async function handleExistingSubscriber(
       },
     });
 
-    const sent = await sendConfirmationEmail(email, buildConfirmUrl(rawToken));
+    const sent = await sendConfirmationEmail(email, buildConfirmUrl(rawToken, locale), locale);
     if (!sent) {
       // Revert state transition so an upstream email outage never leaves a
       // previously UNSUBSCRIBED user dangling in PENDING.
@@ -198,6 +203,7 @@ async function createPendingSubscriber(params: {
  */
 export async function subscribeToNewsletter(formData: FormData): Promise<NewsletterActionResponse> {
   const rawData = { email: formData.get('email') as string };
+  const locale: 'es' | 'en' = formData.get('locale') === 'en' ? 'en' : 'es';
 
   try {
     // 1. Validate email
@@ -243,7 +249,7 @@ export async function subscribeToNewsletter(formData: FormData): Promise<Newslet
     );
 
     if (existing) {
-      const result = await handleExistingSubscriber(existing, email, ipAddress, userAgent);
+      const result = await handleExistingSubscriber(existing, email, ipAddress, userAgent, locale);
       if (result) return result;
     }
 
@@ -264,7 +270,11 @@ export async function subscribeToNewsletter(formData: FormData): Promise<Newslet
     }
 
     // 6. Send confirmation email with raw token
-    const emailSent = await sendConfirmationEmail(email, buildConfirmUrl(rawConfirmToken));
+    const emailSent = await sendConfirmationEmail(
+      email,
+      buildConfirmUrl(rawConfirmToken, locale),
+      locale
+    );
     if (emailSent) {
       return { success: true, messageKey: GENERIC_SUBSCRIBE_MESSAGE_KEY };
     }

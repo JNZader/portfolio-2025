@@ -1,8 +1,9 @@
 'use client';
 
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { PageTransition } from '@/components/page-transition';
+import { Link } from '@/i18n/navigation';
 import { type Achievement, achievements, getUnlockedAchievements } from '@/lib/achievements';
 
 interface AchievementWithUnlocked extends Achievement {
@@ -10,6 +11,7 @@ interface AchievementWithUnlocked extends Achievement {
 }
 
 export default function SecretAchievementsPage() {
+  const t = useTranslations('SecretAchievements');
   const [achievementsList, setAchievementsList] = useState<AchievementWithUnlocked[]>([]);
   const [mounted, setMounted] = useState(false);
 
@@ -37,10 +39,10 @@ export default function SecretAchievementsPage() {
     <PageTransition>
       <div className="container mx-auto px-4 py-12 max-w-2xl">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold mb-4">🏆 Achievements Secretos</h1>
-          <p className="text-lg text-muted-foreground mb-2">¡Encontraste la página secreta!</p>
+          <h1 className="text-4xl font-bold mb-4">{t('title')}</h1>
+          <p className="text-lg text-muted-foreground mb-2">{t('subtitle')}</p>
           <p className="text-sm text-muted-foreground">
-            {unlockedCount}/{totalCount} desbloqueados
+            {t('progress', { unlocked: unlockedCount, total: totalCount })}
           </p>
         </div>
 
@@ -59,16 +61,18 @@ export default function SecretAchievementsPage() {
               </div>
 
               <div className="flex-1 min-w-0">
-                <h3 className="font-bold">{achievement.unlocked ? achievement.title : '???'}</h3>
+                <h2 className="font-bold">
+                  {achievement.unlocked ? t(achievement.titleKey) : '???'}
+                </h2>
                 <p className="text-sm text-muted-foreground">
-                  {achievement.unlocked
-                    ? achievement.description
-                    : 'Achievement secreto sin desbloquear'}
+                  {achievement.unlocked ? t(achievement.descriptionKey) : t('lockedDesc')}
                 </p>
               </div>
 
               {achievement.unlocked && (
-                <span className="text-success text-sm font-medium shrink-0">✓</span>
+                <span className="text-success text-sm font-medium shrink-0" aria-hidden="true">
+                  ✓
+                </span>
               )}
             </div>
           ))}
@@ -76,7 +80,7 @@ export default function SecretAchievementsPage() {
 
         <div className="mt-12 text-center">
           <Link href="/" className="text-primary hover:underline text-sm">
-            ← Volver al portfolio
+            {t('backHome')}
           </Link>
         </div>
       </div>

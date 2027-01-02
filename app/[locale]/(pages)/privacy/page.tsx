@@ -7,8 +7,11 @@ import { localeAlternates } from '@/lib/seo/alternates';
 import { PrivacyEn } from './PrivacyEn';
 import { PrivacyEs } from './PrivacyEs';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('Privacy');
+export async function generateMetadata({
+  params,
+}: Readonly<{ params: Promise<{ locale: string }> }>): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'Privacy' });
   return {
     title: t('metaTitle'),
     alternates: await localeAlternates('/privacy'),

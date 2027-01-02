@@ -18,5 +18,13 @@ export async function localeAlternates(path: string) {
       en: enPath,
       'x-default': esPath,
     },
+    types: {
+      'application/rss+xml': [
+        {
+          url: '/feed.xml',
+          title: 'RSS Feed - Javier Zader Blog',
+        },
+      ],
+    },
   };
 }

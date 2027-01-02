@@ -13,22 +13,69 @@ const messages = { es, en } as const;
  * on next-intl's MISSING_MESSAGE output.
  */
 export type ApiTranslator = (key: string) => string;
+export type SupportedApiLocale = 'es' | 'en';
 
 type ApiNamespace = 'NewsletterConfirmPage' | 'NewsletterUnsubscribePage';
 
+function parseAcceptedLocales(headerValue: string): SupportedApiLocale {
+  const candidates = headerValue
+    .split(',')
+    .map((entry, index) => {
+      const [rawTag, ...params] = entry.trim().toLowerCase().split(';');
+      let q = 1.0;
+      for (const p of params) {
+        const match = /^q=([0-9.]+)$/.exec(p.trim());
+        if (match) {
+          const parsed = Number.parseFloat(match[1]);
+          if (Number.isFinite(parsed)) q = parsed;
+        }
+      }
+      return { tag: rawTag, q, index };
+    })
+    .filter((item) => item.tag.length > 0 && item.q > 0)
+    .sort((a, b) => b.q - a.q || a.index - b.index);
+
+  for (const { tag } of candidates) {
+    if (tag.startsWith('en')) return 'en';
+    if (tag.startsWith('es')) return 'es';
+  }
+  return 'es';
+}
+
+export function resolveApiLocale(
+  request: Request,
+  explicitLocale?: string | null
+): SupportedApiLocale {
+  if (explicitLocale === 'en' || explicitLocale === 'es') {
+    return explicitLocale;
+  }
+  try {
+    const paramLocale = new URL(request.url).searchParams.get('locale');
+    if (paramLocale === 'en' || paramLocale === 'es') {
+      return paramLocale;
+    }
+  } catch {
+    // Ignore invalid request URLs in mocked tests
+  }
+  return parseAcceptedLocales(request.headers.get('accept-language') ?? '');
+}
+
 /**
- * Resolve a next-intl translator for API route handlers.
- *
- * Route handlers live outside the `[locale]` segment, so they cannot rely on
- * the request-scoped locale that pages get from next-intl middleware. We
- * negotiate from the Accept-Language header instead, defaulting to Spanish
- * (the site default) when the header is missing or unsupported.
+ * Resolve both resolved locale and next-intl translator for API route handlers.
+ */
+export function getApiTranslationContext(
+  request: Request,
+  namespace: ApiNamespace,
+  explicitLocale?: string | null
+): { locale: SupportedApiLocale; t: ApiTranslator } {
+  const locale = resolveApiLocale(request, explicitLocale);
+  const t = createTranslator({ locale, messages: messages[locale], namespace });
+  return { locale, t: t as unknown as ApiTranslator };
+}
+
+/**
+ * Backwards-compatible wrapper returning only the translator function.
  */
 export function getApiTranslator(request: Request, namespace: ApiNamespace): ApiTranslator {
-  const acceptLanguage = request.headers.get('accept-language') ?? '';
-  const preferred = acceptLanguage.split(',')[0]?.trim().toLowerCase() ?? '';
-  const locale = preferred.startsWith('en') ? 'en' : 'es';
-
-  const t = createTranslator({ locale, messages: messages[locale], namespace });
-  return t as unknown as ApiTranslator;
+  return getApiTranslationContext(request, namespace).t;
 }

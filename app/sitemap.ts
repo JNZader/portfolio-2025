@@ -1,75 +1,62 @@
 import type { MetadataRoute } from 'next';
-import { SITE_URL } from '@/lib/config/site-config';
 import { mergeLocalAndSanityProjects } from '@/lib/data/projects';
 import { logger } from '@/lib/monitoring/logger';
+import { localizedUrl } from '@/lib/seo/locale-url';
 import { convertSanityProject } from '@/lib/utils/project';
 import { sanityFetch } from '@/sanity/lib/client';
 import { postSitemapQuery, projectSummariesQuery } from '@/sanity/lib/queries';
 import type { Post, Project } from '@/types/sanity';
 
-// es (default) URL is prefix-less; en lives under /en. Each bilingual page is
-// emitted once with its English alternate declared via hreflang.
-const enUrl = (path: string) => `${SITE_URL}/en${path}`;
-const bilingualAlternates = (path: string) => ({
-  languages: { es: `${SITE_URL}${path}`, en: enUrl(path) },
-});
+const bilingualAlternates = (path: string) => {
+  const es = localizedUrl(path, 'es');
+  const en = localizedUrl(path, 'en');
+  return {
+    languages: {
+      es,
+      en,
+      'x-default': es,
+    },
+  };
+};
+
+function toBilingualEntries(
+  path: string,
+  options: Pick<MetadataRoute.Sitemap[number], 'changeFrequency' | 'priority' | 'lastModified'>
+): MetadataRoute.Sitemap {
+  const alternates = bilingualAlternates(path);
+  return [
+    { url: localizedUrl(path, 'es'), ...options, alternates },
+    { url: localizedUrl(path, 'en'), ...options, alternates },
+  ];
+}
+
+function toProjectEntries(projects: Project[]): MetadataRoute.Sitemap {
+  return mergeLocalAndSanityProjects(projects).flatMap((project) => {
+    const id = convertSanityProject(project).id;
+    return toBilingualEntries(`/proyectos/${id}`, {
+      lastModified: new Date(project._updatedAt ?? project.publishedAt),
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    });
+  });
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Static pages. Every indexable localized page declares es+en hreflang,
-  // including the blog listing, whose English route is indexable and canonical.
+  // Static pages: emit explicit `<url>` entries for both `es` and `en`
+  // with reciprocal `hreflang` + `x-default` alternates.
   const staticPages: MetadataRoute.Sitemap = [
-    {
-      url: SITE_URL,
-      changeFrequency: 'daily',
-      priority: 1,
-      alternates: bilingualAlternates('/'),
-    },
-    {
-      url: `${SITE_URL}/proyectos`,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-      alternates: bilingualAlternates('/proyectos'),
-    },
-    {
-      url: `${SITE_URL}/blog`,
-      changeFrequency: 'daily',
-      priority: 0.9,
-      alternates: bilingualAlternates('/blog'),
-    },
-    {
-      url: `${SITE_URL}/contacto`,
-      changeFrequency: 'yearly',
-      priority: 0.7,
-      alternates: bilingualAlternates('/contacto'),
-    },
-    {
-      url: `${SITE_URL}/cv`,
-      changeFrequency: 'monthly',
-      priority: 0.8,
-      alternates: bilingualAlternates('/cv'),
-    },
-    {
-      url: `${SITE_URL}/privacy`,
-      changeFrequency: 'yearly',
-      priority: 0.3,
-      alternates: bilingualAlternates('/privacy'),
-    },
-    {
-      url: `${SITE_URL}/data-request`,
-      changeFrequency: 'yearly',
-      priority: 0.3,
-      alternates: bilingualAlternates('/data-request'),
-    },
-    {
-      url: `${SITE_URL}/newsletter`,
-      changeFrequency: 'monthly',
-      priority: 0.5,
-      alternates: bilingualAlternates('/newsletter'),
-    },
+    ...toBilingualEntries('/', { changeFrequency: 'daily', priority: 1 }),
+    ...toBilingualEntries('/proyectos', { changeFrequency: 'weekly', priority: 0.9 }),
+    ...toBilingualEntries('/blog', { changeFrequency: 'daily', priority: 0.9 }),
+    ...toBilingualEntries('/contacto', { changeFrequency: 'yearly', priority: 0.7 }),
+    ...toBilingualEntries('/cv', { changeFrequency: 'monthly', priority: 0.8 }),
+    ...toBilingualEntries('/privacy', { changeFrequency: 'yearly', priority: 0.3 }),
+    ...toBilingualEntries('/data-request', { changeFrequency: 'yearly', priority: 0.3 }),
+    ...toBilingualEntries('/newsletter', { changeFrequency: 'monthly', priority: 0.5 }),
   ];
 
-  // Dynamic blog posts and projects are fetched concurrently — each keeps its
-  // own try/catch so one source failing never blocks the other's fallback.
+  // Dynamic blog posts are currently monolingual Spanish in Sanity; emit their
+  // canonical ES entry without advertising duplicate `/en/blog/[slug]` hreflang.
   const fetchBlogPages = async (): Promise<MetadataRoute.Sitemap> => {
     try {
       const posts = await sanityFetch<Pick<Post, 'slug' | '_updatedAt' | 'publishedAt'>[]>({
@@ -78,11 +65,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         revalidate: 3600,
       });
       return posts.map((post) => ({
-        url: `${SITE_URL}/blog/${post.slug.current}`,
+        url: localizedUrl(`/blog/${post.slug.current}`, 'es'),
         lastModified: new Date(post._updatedAt ?? post.publishedAt),
         changeFrequency: 'monthly',
         priority: 0.7,
-        alternates: bilingualAlternates(`/blog/${post.slug.current}`),
       }));
     } catch (error) {
       logger.warn('Failed to fetch blog posts for sitemap', {
@@ -93,9 +79,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   };
 
-  // Dynamic projects. IMPORTANT: /proyectos/[id] matches by the unified
-  // Project.id (Sanity _id, or the handmade _id of local projects), NOT by
-  // slug — mirror generateStaticParams so every sitemap URL actually resolves.
+  // Dynamic projects. Fall back to curated local case studies if Sanity fails.
   const fetchProjectPages = async (): Promise<MetadataRoute.Sitemap> => {
     try {
       const projects = await sanityFetch<Project[]>({
@@ -103,22 +87,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         tags: ['project'],
         revalidate: 3600,
       });
-      return mergeLocalAndSanityProjects(projects).map((project) => {
-        const id = convertSanityProject(project).id;
-        return {
-          url: `${SITE_URL}/proyectos/${id}`,
-          lastModified: new Date(project._updatedAt ?? project.publishedAt),
-          changeFrequency: 'monthly',
-          priority: 0.6,
-          alternates: bilingualAlternates(`/proyectos/${id}`),
-        };
-      });
+      return toProjectEntries(projects);
     } catch (error) {
       logger.warn('Failed to fetch projects for sitemap', {
         service: 'sitemap',
         error: (error as Error).message,
       });
-      return [];
+      return toProjectEntries([]);
     }
   };
 

@@ -35,6 +35,14 @@ describe('Home metadata after profile integration', () => {
     expect(metadata.alternates).toEqual({
       canonical,
       languages: { es: '/', en: '/en', 'x-default': '/' },
+      types: {
+        'application/rss+xml': [
+          {
+            title: 'RSS Feed - Javier Zader Blog',
+            url: '/feed.xml',
+          },
+        ],
+      },
     });
     expect(JSON.stringify(metadata)).not.toContain('sobre-mi');
     expect(JSON.stringify(metadata)).not.toContain('#');

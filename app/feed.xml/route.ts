@@ -25,16 +25,17 @@ export async function GET() {
 <rss version="2.0"
      xmlns:atom="http://www.w3.org/2005/Atom"
      xmlns:content="http://purl.org/rss/1.0/modules/content/"
-     xmlns:dc="http://purl.org/dc/elements/1.1/">
+     xmlns:dc="http://purl.org/dc/elements/1.1/"
+     xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
     <title>${AUTHOR_NAME} - Blog de Desarrollo Web</title>
     <link>${SITE_URL}/blog</link>
     <description>Artículos sobre desarrollo web, Java, Spring Boot, React, Next.js y arquitecturas modernas</description>
-    <language>es-ES</language>
+    <language>es-AR</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>
     <image>
-      <url>${SITE_URL}/favicon.ico</url>
+      <url>${SITE_URL}/apple-icon.png</url>
       <title>${AUTHOR_NAME} - Blog</title>
       <link>${SITE_URL}</link>
     </image>
@@ -51,8 +52,8 @@ ${posts
       <pubDate>${new Date(post.publishedAt).toUTCString()}</pubDate>
       <dc:creator><![CDATA[${escapeCdata(post.author?.name ?? AUTHOR_NAME)}]]></dc:creator>
 ${post.categories?.map((cat) => `      <category>${escapeXml(cat.title)}</category>`).join('\n') ?? ''}
-${imageUrl ? `      <enclosure url="${escapeXml(imageUrl)}" type="image/jpeg"/>` : ''}
-${post.readingTime ? `      <content:encoded><![CDATA[<p>Tiempo de lectura: ${post.readingTime} min</p><p>${escapeCdata(escapeXml(post.excerpt))}</p>]]></content:encoded>` : ''}
+${imageUrl ? `      <media:content url="${escapeXml(imageUrl)}" medium="image"/>` : ''}
+${post.readingTime ? `      <content:encoded><![CDATA[<p>Tiempo de lectura: ${post.readingTime} min</p><p>${escapeCdata(post.excerpt)}</p>]]></content:encoded>` : ''}
     </item>`;
   })
   .join('\n')}

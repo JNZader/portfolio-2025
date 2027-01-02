@@ -46,7 +46,7 @@ export default async function Image({ params }: Props) {
       revalidate: 3600,
     });
     const project = mergeLocalAndSanityProjects(sanityProjects)
-      .map((p) => convertSanityProject(p))
+      .map((p) => convertSanityProject(p, locale))
       .find((p) => p.id === id);
     if (project) {
       title = project.title;
@@ -58,6 +58,13 @@ export default async function Image({ params }: Props) {
       id,
       error: (error as Error).message,
     });
+    const fallbackProject = mergeLocalAndSanityProjects([])
+      .map((p) => convertSanityProject(p, locale))
+      .find((p) => p.id === id);
+    if (fallbackProject) {
+      title = fallbackProject.title;
+      tech = fallbackProject.tech ?? [];
+    }
   }
 
   const techLine = tech.slice(0, 4).join('  •  ');

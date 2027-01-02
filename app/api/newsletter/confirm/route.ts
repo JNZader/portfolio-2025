@@ -1,6 +1,6 @@
 import type { NextRequest, NextResponse } from 'next/server';
 import {
-  extractFormToken,
+  extractFormPayload,
   HTML_HEADERS,
   htmlMessageResponse,
   htmlResponse,
@@ -14,19 +14,25 @@ import { prisma } from '@/lib/db/prisma';
 import { RESEND_TIMEOUT_MS } from '@/lib/email/constants';
 import { emailConfig, resend } from '@/lib/email/resend';
 import NewsletterWelcome from '@/lib/email/templates/NewsletterWelcome';
-import { getApiTranslator } from '@/lib/i18n/api-translator';
+import {
+  type ApiTranslator,
+  getApiTranslationContext,
+  type SupportedApiLocale,
+} from '@/lib/i18n/api-translator';
 import { logger } from '@/lib/monitoring/logger';
 import { confirmRateLimiter, getClientIdentifier } from '@/lib/rate-limit/redis';
 import { safeRateLimit } from '@/lib/rate-limit/safe-limit';
 import { buildUnsubscribeToken, hashToken } from '@/lib/security/tokens';
+import { localizedPath } from '@/lib/seo/locale-url';
 
 const NAMESPACE = 'NewsletterConfirmPage';
 
-type Translator = ReturnType<typeof getApiTranslator>;
+type Translator = ApiTranslator;
 
 async function checkRateLimit(
   request: NextRequest,
-  t: Translator
+  t: Translator,
+  locale: SupportedApiLocale
 ): Promise<{ clientId: string; blockedResponse?: NextResponse }> {
   const clientId = getClientIdentifier(request);
   const limit = await safeRateLimit(confirmRateLimiter, clientId, {
@@ -35,7 +41,7 @@ async function checkRateLimit(
   });
 
   if (limit.unavailable) {
-    return { clientId, blockedResponse: serviceUnavailableHtmlResponse() };
+    return { clientId, blockedResponse: serviceUnavailableHtmlResponse(undefined, locale) };
   }
 
   if (!limit.success) {
@@ -46,7 +52,9 @@ async function checkRateLimit(
         t('rateLimitTitle'),
         t('rateLimitHeading'),
         t('rateLimitBody'),
-        { href: '/', label: t('backHome') }
+        { href: localizedPath('/', locale), label: t('backHome') },
+        undefined,
+        locale
       ),
     };
   }
@@ -93,15 +101,20 @@ function resolveState(
   return { kind: 'confirmable', subscriber };
 }
 
-function statePageResponse(t: Translator, state: ReturnType<typeof resolveState>): NextResponse {
+function statePageResponse(
+  t: Translator,
+  state: ReturnType<typeof resolveState>,
+  locale: SupportedApiLocale
+): NextResponse {
   if (state.kind === 'not-found') {
     return htmlMessageResponse({
       title: t('notFoundTitle'),
       heading: t('notFoundHeading'),
       headingColor: '#EF4444',
       bodyHtml: `<p>${t('notFoundBody')}</p>`,
-      link: { href: '/', label: t('backHome') },
+      link: { href: localizedPath('/', locale), label: t('backHome') },
       status: 404,
+      lang: locale,
     });
   }
 
@@ -111,8 +124,9 @@ function statePageResponse(t: Translator, state: ReturnType<typeof resolveState>
       heading: t('expiredHeading'),
       headingColor: '#F59E0B',
       bodyHtml: `<p>${t('expiredBody')}</p><p>${t('expiredResubscribe')}</p>`,
-      link: { href: '/newsletter', label: t('resubscribeLink') },
+      link: { href: localizedPath('/newsletter', locale), label: t('resubscribeLink') },
       status: 410,
+      lang: locale,
     });
   }
 
@@ -121,19 +135,21 @@ function statePageResponse(t: Translator, state: ReturnType<typeof resolveState>
     heading: t('alreadyHeading'),
     headingColor: '#10B981',
     bodyHtml: `<p>${t('alreadyBody')}</p>`,
-    link: { href: '/', label: t('backHome') },
+    link: { href: localizedPath('/', locale), label: t('backHome') },
     status: 200,
+    lang: locale,
   });
 }
 
-function invalidTokenResponse(t: Translator): NextResponse {
+function invalidTokenResponse(t: Translator, locale: SupportedApiLocale): NextResponse {
   return htmlMessageResponse({
     title: t('invalidTitle'),
     heading: t('invalidHeading'),
     headingColor: '#EF4444',
     bodyHtml: `<p>${t('invalidBody')}</p>`,
-    link: { href: '/', label: t('backHome') },
+    link: { href: localizedPath('/', locale), label: t('backHome') },
     status: 400,
+    lang: locale,
   });
 }
 
@@ -141,10 +157,10 @@ function invalidTokenResponse(t: Translator): NextResponse {
  * GET renders a confirmation page ONLY without side effects.
  */
 export async function GET(request: NextRequest) {
-  const t = getApiTranslator(request, NAMESPACE);
+  const { locale, t } = getApiTranslationContext(request, NAMESPACE);
 
   try {
-    const { blockedResponse } = await checkRateLimit(request, t);
+    const { blockedResponse } = await checkRateLimit(request, t, locale);
     if (blockedResponse) {
       return blockedResponse;
     }
@@ -152,7 +168,7 @@ export async function GET(request: NextRequest) {
     const token = request.nextUrl.searchParams.get('token');
     if (!token) {
       logger.warn('Newsletter confirmation attempted without token');
-      return invalidTokenResponse(t);
+      return invalidTokenResponse(t, locale);
     }
 
     const state = resolveState(await findByToken(token));
@@ -160,7 +176,7 @@ export async function GET(request: NextRequest) {
       if (state.kind === 'not-found') {
         logger.warn('Newsletter confirmation with invalid token');
       }
-      return statePageResponse(t, state);
+      return statePageResponse(t, state, locale);
     }
 
     return renderConfirmationForm({
@@ -171,6 +187,7 @@ export async function GET(request: NextRequest) {
       token,
       buttonLabel: t('confirmButton'),
       disclaimer: t('confirmDisclaimer'),
+      lang: locale,
     });
   } catch (error) {
     logger.error('Unexpected error in newsletter confirmation', error as Error, {
@@ -182,7 +199,9 @@ export async function GET(request: NextRequest) {
       t('errorHeading'),
       t('errorBody'),
       t('errorRetry'),
-      { href: '/', label: t('backHome') }
+      { href: localizedPath('/', locale), label: t('backHome') },
+      undefined,
+      locale
     );
   }
 }
@@ -192,22 +211,22 @@ export async function GET(request: NextRequest) {
  * single-use confirmToken, records ConsentLog, and sends welcome email.
  */
 export async function POST(request: NextRequest) {
-  const t = getApiTranslator(request, NAMESPACE);
+  const { token, locale: formLocale } = await extractFormPayload(request);
+  const { locale, t } = getApiTranslationContext(request, NAMESPACE, formLocale);
 
   try {
-    const { clientId, blockedResponse } = await checkRateLimit(request, t);
+    const { clientId, blockedResponse } = await checkRateLimit(request, t, locale);
     if (blockedResponse) {
       return blockedResponse;
     }
 
-    const token = await extractFormToken(request);
     if (!token) {
-      return invalidTokenResponse(t);
+      return invalidTokenResponse(t, locale);
     }
 
     const state = resolveState(await findByToken(token));
     if (state.kind !== 'confirmable') {
-      return statePageResponse(t, state);
+      return statePageResponse(t, state, locale);
     }
 
     const { subscriber } = state;
@@ -247,7 +266,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (!confirmed) {
-      return statePageResponse(t, { kind: 'already-active' });
+      return statePageResponse(t, { kind: 'already-active' }, locale);
     }
 
     logger.info('Newsletter subscription confirmed successfully', {
@@ -255,7 +274,7 @@ export async function POST(request: NextRequest) {
     });
 
     const signedUnsub = buildUnsubscribeToken(subscriber.id, subscriber.unsubToken);
-    const unsubscribeUrl = `${getSiteUrl()}/api/newsletter/unsubscribe?token=${encodeURIComponent(signedUnsub)}`;
+    const unsubscribeUrl = `${getSiteUrl()}/api/newsletter/unsubscribe?token=${encodeURIComponent(signedUnsub)}&locale=${locale}`;
 
     try {
       const sendResult = await resend.emails.send(
@@ -263,7 +282,7 @@ export async function POST(request: NextRequest) {
           from: emailConfig.from,
           to: subscriber.email,
           subject: t('welcomeEmailSubject'),
-          react: NewsletterWelcome({ unsubscribeUrl }),
+          react: NewsletterWelcome({ unsubscribeUrl, locale }),
         },
         { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
       );
@@ -282,8 +301,8 @@ export async function POST(request: NextRequest) {
       `<h1 style="color: #10B981;">${t('successHeading')}</h1>
         <p>${t('successBody')}</p>
         <p>${t('successEmailSent')}</p>
-        <a href="/" class="button">${t('backHome')}</a>`,
-      { title: t('successTitle'), status: 200, headers: HTML_HEADERS }
+        <a href="${localizedPath('/', locale)}" class="button">${t('backHome')}</a>`,
+      { title: t('successTitle'), status: 200, headers: HTML_HEADERS, lang: locale }
     );
   } catch (error) {
     logger.error('Unexpected error in newsletter confirmation', error as Error, {
@@ -295,7 +314,9 @@ export async function POST(request: NextRequest) {
       t('errorHeading'),
       t('errorBody'),
       t('errorRetry'),
-      { href: '/', label: t('backHome') }
+      { href: localizedPath('/', locale), label: t('backHome') },
+      undefined,
+      locale
     );
   }
 }

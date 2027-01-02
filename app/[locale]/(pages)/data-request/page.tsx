@@ -8,8 +8,11 @@ import { ObfuscatedEmail } from '@/components/ui/ObfuscatedEmail';
 import Section from '@/components/ui/Section';
 import { localeAlternates } from '@/lib/seo/alternates';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('DataRequest');
+export async function generateMetadata({
+  params,
+}: Readonly<{ params: Promise<{ locale: string }> }>): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'DataRequest' });
   return {
     title: t('metaTitle'),
     alternates: await localeAlternates('/data-request'),
@@ -22,10 +25,20 @@ const bold = (chunks: React.ReactNode) => <strong>{chunks}</strong>;
 
 export default async function DataRequestPage({
   params,
-}: Readonly<{ params: Promise<{ locale: string }> }>) {
-  const { locale } = await params;
+  searchParams,
+}: Readonly<{
+  params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ deleted?: string }>;
+}>) {
+  const [{ locale }, query] = await Promise.all([
+    params,
+    searchParams ?? Promise.resolve<{ deleted?: string }>({}),
+  ]);
   setRequestLocale(locale);
   const t = await getTranslations('DataRequest');
+  const tGdpr = await getTranslations('Gdpr');
+  const showDeletedBanner = query.deleted === 'true';
+
   return (
     <PageTransition>
       {/* Hero — shared InteriorHero (same language as projects/contact/blog) */}
@@ -33,6 +46,14 @@ export default async function DataRequestPage({
 
       <Section>
         <div className="max-w-3xl mx-auto">
+          {showDeletedBanner && (
+            <div
+              role="status"
+              className="mb-8 rounded-lg border border-success/40 bg-success/10 p-4 text-sm font-medium text-success"
+            >
+              {tGdpr('deletedBanner')}
+            </div>
+          )}
           <div className="space-y-12">
             {/* Export data */}
             <div className="border rounded-lg p-6">

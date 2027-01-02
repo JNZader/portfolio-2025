@@ -2,6 +2,7 @@
 
 import { MessageSquare } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { SectionDivider } from '@/components/ui/SectionDivider';
 
@@ -24,6 +25,8 @@ interface CommentsProps {
 }
 
 export function Comments({ term }: Readonly<CommentsProps>) {
+  const locale = useLocale();
+  const t = useTranslations('Blog');
   // Verificar que las variables de entorno existan
   const repo = process.env.NEXT_PUBLIC_GISCUS_REPO;
   const repoId = process.env.NEXT_PUBLIC_GISCUS_REPO_ID;
@@ -73,17 +76,15 @@ export function Comments({ term }: Readonly<CommentsProps>) {
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <MessageSquare className="w-6 h-6 text-primary" />
-            <h2 className="text-2xl font-bold text-foreground">Comentarios</h2>
+            <MessageSquare className="w-6 h-6 text-primary" aria-hidden="true" />
+            <h2 className="text-2xl font-bold text-foreground">{t('commentsTitle')}</h2>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Inicia sesión con GitHub para dejar tu comentario
-          </p>
+          <p className="text-sm text-muted-foreground">{t('commentsSubtitle')}</p>
         </div>
 
         {/* Giscus widget */}
         <Giscus
-          key={theme}
+          key={`${theme}-${locale}`}
           id="comments"
           repo={repo as `${string}/${string}`}
           repoId={repoId}
@@ -95,7 +96,7 @@ export function Comments({ term }: Readonly<CommentsProps>) {
           emitMetadata="1"
           inputPosition="bottom"
           theme={theme === 'dark' ? 'dark' : 'light'}
-          lang="es"
+          lang={locale === 'en' ? 'en' : 'es'}
           loading="lazy"
         />
       </div>

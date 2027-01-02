@@ -16,15 +16,22 @@ export default function GlobalError({ error }: Readonly<{ error: Error & { diges
     });
   }, [error]);
 
+  const isEn =
+    typeof globalThis !== 'undefined' && globalThis.location?.pathname?.startsWith('/en') === true;
+
   return (
-    <html lang="es">
+    <html lang={isEn ? 'en' : 'es'}>
       <body>
         <div style={{ padding: '2rem', textAlign: 'center' }}>
-          <h1>¡Algo salió muy mal!</h1>
-          <p>Hemos sido notificados y estamos trabajando en una solución.</p>
+          <h1>{isEn ? 'Something went very wrong!' : '¡Algo salió muy mal!'}</h1>
+          <p>
+            {isEn
+              ? 'We have been notified and are working on a fix.'
+              : 'Hemos sido notificados y estamos trabajando en una solución.'}
+          </p>
           <button
             onClick={() => {
-              globalThis.location.href = '/';
+              globalThis.location.href = isEn ? '/en' : '/';
             }}
             style={{
               marginTop: '1rem',
@@ -37,7 +44,7 @@ export default function GlobalError({ error }: Readonly<{ error: Error & { diges
             }}
             type="button"
           >
-            Ir al inicio
+            {isEn ? 'Back to home' : 'Ir al inicio'}
           </button>
         </div>
       </body>

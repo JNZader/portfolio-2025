@@ -110,7 +110,7 @@ export default function ProjectCard({ project, priority = false }: Readonly<Proj
 
         <div className="mb-4 flex-1">
           <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
-            {project.description}
+            {project.description || t('noDescription')}
           </p>
         </div>
 

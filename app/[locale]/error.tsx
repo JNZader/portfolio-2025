@@ -68,7 +68,8 @@ export default function ErrorPage({
           </Button>
           <Button
             onClick={() => {
-              globalThis.location.href = '/';
+              const homeHref = globalThis.location?.pathname?.startsWith('/en') ? '/en' : '/';
+              globalThis.location.href = homeHref;
             }}
             variant="outline"
             size="lg"

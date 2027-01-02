@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Lightbulb, Loader2, Send } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useForm } from 'react-hook-form';
@@ -29,6 +29,7 @@ export function ContactForm() {
   const [emailSuggestion, setEmailSuggestion] = useState<string | null>(null);
   const [pendingData, setPendingData] = useState<ContactFormData | null>(null);
   const { announce } = useAnnouncer();
+  const locale = useLocale();
   const t = useTranslations('Contact');
   const suggestionRef = useRef<HTMLDivElement>(null);
 
@@ -92,6 +93,7 @@ export function ContactForm() {
       formData.append('name', data.name);
       formData.append('email', data.email);
       formData.append('reason', data.reason);
+      formData.append('locale', locale);
       if (data.company) formData.append('company', data.company);
       if (data.timeline) formData.append('timeline', data.timeline);
       formData.append('message', data.message);

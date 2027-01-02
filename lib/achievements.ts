@@ -1,5 +1,7 @@
 export interface Achievement {
   id: string;
+  titleKey: 'konamiTitle' | 'matrixTitle';
+  descriptionKey: 'konamiDesc' | 'matrixDesc';
   title: string;
   description: string;
   icon: string;
@@ -10,6 +12,8 @@ export interface Achievement {
 export const achievements: Achievement[] = [
   {
     id: 'konami_master',
+    titleKey: 'konamiTitle',
+    descriptionKey: 'konamiDesc',
     title: 'Konami Master',
     description: 'Encontraste el código Konami (↑↑↓↓←→←→BA)',
     icon: '🎮',
@@ -18,6 +22,8 @@ export const achievements: Achievement[] = [
   },
   {
     id: 'matrix_fan',
+    titleKey: 'matrixTitle',
+    descriptionKey: 'matrixDesc',
     title: 'Matrix Fan',
     description: 'Activaste el modo Matrix',
     icon: '💚',
@@ -87,9 +93,10 @@ function showAchievementToast(achievementId: string) {
   const textContainer = document.createElement('div');
 
   // Create header text
+  const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
   const headerDiv = document.createElement('div');
   headerDiv.style.cssText = 'font-size: 14px; font-weight: bold;';
-  headerDiv.textContent = '🏆 Achievement Unlocked!';
+  headerDiv.textContent = isEn ? '🏆 Achievement Unlocked!' : '🏆 ¡Achievement desbloqueado!';
 
   // Create title text (sanitized via textContent)
   const titleDiv = document.createElement('div');

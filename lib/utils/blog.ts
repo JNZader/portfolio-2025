@@ -62,27 +62,18 @@ export function getPrimaryCategory(post: Post): Category | undefined {
 }
 
 // Time unit configuration for relative time formatting
-const TIME_UNITS = [
-  { seconds: 60, unit: 'minuto', plural: 's', divisor: 60 },
-  { seconds: 3600, unit: 'hora', plural: 's', divisor: 3600 },
-  { seconds: 86400, unit: 'día', plural: 's', divisor: 86400 },
-  { seconds: 604800, unit: 'semana', plural: 's', divisor: 604800 },
-  { seconds: 2592000, unit: 'mes', plural: 'es', divisor: 2592000 },
-  { seconds: 31536000, unit: 'año', plural: 's', divisor: 31536000 },
-] as const;
-
 /**
- * Formatea fecha de publicación de manera relativa
+ * Formatea fecha de publicación de manera relativa en el locale activo (`es` o `en`).
  */
-export function getRelativeTime(date: string): string {
+export function getRelativeTime(date: string, locale = 'es'): string {
   const now = new Date();
   const publishedDate = new Date(date);
   const diffInSeconds = Math.floor((now.getTime() - publishedDate.getTime()) / 1000);
+  const isEn = locale === 'en';
+  const intlLocale = isEn ? 'en-US' : 'es-ES';
 
-  // Future date: a "hace X" (ago) label would be wrong. Show the absolute date
-  // instead — least surprising than reporting "hace un momento".
   if (diffInSeconds < 0) {
-    return publishedDate.toLocaleDateString('es-ES', {
+    return publishedDate.toLocaleDateString(intlLocale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -90,19 +81,24 @@ export function getRelativeTime(date: string): string {
   }
 
   if (diffInSeconds < 60) {
-    return 'hace un momento';
+    return isEn ? 'just now' : 'hace un momento';
   }
 
-  // Find the appropriate time unit
-  for (let i = TIME_UNITS.length - 1; i >= 0; i--) {
-    const { seconds, unit, plural, divisor } = TIME_UNITS[i];
+  const rtf = new Intl.RelativeTimeFormat(intlLocale, { numeric: 'always' });
+  const units: Array<{ seconds: number; unit: Intl.RelativeTimeFormatUnit }> = [
+    { seconds: 31536000, unit: 'year' },
+    { seconds: 2592000, unit: 'month' },
+    { seconds: 604800, unit: 'week' },
+    { seconds: 86400, unit: 'day' },
+    { seconds: 3600, unit: 'hour' },
+    { seconds: 60, unit: 'minute' },
+  ];
+
+  for (const { seconds, unit } of units) {
     if (diffInSeconds >= seconds) {
-      const value = Math.floor(diffInSeconds / divisor);
-      return `hace ${value} ${unit}${value > 1 ? plural : ''}`;
+      return rtf.format(-Math.floor(diffInSeconds / seconds), unit);
     }
   }
 
-  // Fallback for less than a minute
-  const minutes = Math.floor(diffInSeconds / 60);
-  return `hace ${minutes} minuto${minutes > 1 ? 's' : ''}`;
+  return rtf.format(-Math.floor(diffInSeconds / 60), 'minute');
 }

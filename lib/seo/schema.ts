@@ -97,13 +97,17 @@ export function generateResumePersonSchema(
 /**
  * Generate WebSite schema
  */
-export function generateWebSiteSchema(): WithContext<WebSite> {
+export function generateWebSiteSchema(locale = 'es'): WithContext<WebSite> {
+  const isEn = locale === 'en';
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'Javier Zader - Portfolio',
-    url: SITE_URL,
-    description: 'Backend Developer · Sistemas end-to-end en Java, Go y Rust',
+    url: localizedUrl('/', locale),
+    inLanguage: isEn ? 'en-US' : 'es-AR',
+    description: isEn
+      ? 'Backend Developer · End-to-end systems in Java, Go and Rust'
+      : 'Backend Developer · Sistemas end-to-end en Java, Go y Rust',
     author: {
       '@type': 'Person',
       name: 'Javier Zader',
@@ -112,7 +116,7 @@ export function generateWebSiteSchema(): WithContext<WebSite> {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: `${SITE_URL}/blog?search={search_term_string}`,
+        urlTemplate: `${localizedUrl('/blog', locale)}?search={search_term_string}`,
       },
       // @ts-expect-error - query-input is valid in schema.org but not in schema-dts types
       'query-input': 'required name=search_term_string',
@@ -133,13 +137,15 @@ export function generateBlogPostingSchema(post: {
   keywords?: string[];
   locale?: string;
 }): WithContext<BlogPosting> {
+  const resolvedLocale = post.locale ?? 'es';
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: post.title,
     description: post.description,
     image: post.image ?? `${SITE_URL}/images/portfolio-preview.png`,
-    url: localizedUrl(`/blog/${post.slug}`, post.locale ?? 'es'),
+    url: localizedUrl(`/blog/${post.slug}`, resolvedLocale),
+    inLanguage: resolvedLocale === 'en' ? 'en-US' : 'es-AR',
     datePublished: post.publishedAt,
     dateModified: post.updatedAt ?? post.publishedAt,
     author: {
@@ -148,13 +154,14 @@ export function generateBlogPostingSchema(post: {
       url: SITE_URL,
     },
     publisher: {
-      '@type': 'Organization',
+      '@type': 'Person',
       name: 'Javier Zader',
+      url: SITE_URL,
     },
     keywords: post.keywords?.join(', '),
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': localizedUrl(`/blog/${post.slug}`, post.locale ?? 'es'),
+      '@id': localizedUrl(`/blog/${post.slug}`, resolvedLocale),
     },
   };
 }

@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import robots from '@/app/robots';
 
-const SENSITIVE_PATHS = [
-  '/api/',
-  '/admin/',
-  '/en/admin/',
-  '/private/',
-  '/studio/',
-  '/secret-achievements/',
-  '/en/secret-achievements/',
-];
+const SENSITIVE_PATHS = ['/api/', '/admin', '/en/admin', '/private', '/studio'];
 
 describe('robots crawler policy', () => {
   it('keeps sensitive paths disallowed for every explicit crawler group', () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,8 @@ import { type DataDeletionInput, dataDeletionSchema } from '@/lib/validations/gd
 
 export function DataDeletionForm() {
   const t = useTranslations('Gdpr');
+  const locale = useLocale();
+  const fe = (msg?: string) => (msg && t.has(msg) ? t(msg) : msg);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [pendingData, setPendingData] = useState<DataDeletionInput | null>(null);
   const { isLoading, submit } = useGdprRequest(
@@ -38,7 +40,7 @@ export function DataDeletionForm() {
   const handleConfirmedDeletion = async () => {
     if (!pendingData) return;
     setShowConfirmation(false);
-    await submit(pendingData, () => {
+    await submit({ ...pendingData, locale }, () => {
       reset();
       setPendingData(null);
     });
@@ -71,7 +73,7 @@ export function DataDeletionForm() {
           />
           {errors.email && (
             <p id="deletion-email-error" className="mt-1 text-sm text-destructive">
-              {errors.email.message}
+              {fe(errors.email.message)}
             </p>
           )}
         </div>
@@ -90,7 +92,7 @@ export function DataDeletionForm() {
           />
           {errors.reason && (
             <p id="deletion-reason-error" className="mt-1 text-sm text-destructive">
-              {errors.reason.message}
+              {fe(errors.reason.message)}
             </p>
           )}
         </div>
@@ -109,7 +111,7 @@ export function DataDeletionForm() {
         </div>
         {errors.confirmation && (
           <p id="deletion-confirmation-error" className="text-sm text-destructive">
-            {errors.confirmation.message}
+            {fe(errors.confirmation.message)}
           </p>
         )}
 

@@ -10,6 +10,7 @@ import {
   Text,
 } from '@react-email/components';
 import { getSiteUrl } from '@/lib/config/site-url';
+import { localizedPath } from '@/lib/seo/locale-url';
 import {
   button,
   buttonContainer,
@@ -27,52 +28,96 @@ import {
 
 interface NewsletterWelcomeProps {
   unsubscribeUrl: string;
+  locale?: 'es' | 'en';
 }
 
-export default function NewsletterWelcome({ unsubscribeUrl }: Readonly<NewsletterWelcomeProps>) {
+const COPY = {
+  es: {
+    preview: '¡Bienvenido a nuestra newsletter!',
+    heading: '¡Bienvenido! 🎉',
+    intro1:
+      'Tu suscripción ha sido confirmada exitosamente. Gracias por unirte a nuestra comunidad.',
+    intro2:
+      'A partir de ahora recibirás contenido exclusivo, actualizaciones y noticias directamente en tu inbox.',
+    tipLabel: 'Consejo:',
+    tipBody: 'Agrega nuestro email a tu lista de contactos para asegurar que no terminen en spam.',
+    expect: '¿Qué puedes esperar?',
+    items: [
+      '📝 Artículos técnicos y tutoriales',
+      '🚀 Actualizaciones de proyectos',
+      '💡 Tips y mejores prácticas',
+      '🎁 Contenido exclusivo para suscriptores',
+    ],
+    cta: 'Visitar el Blog',
+    footerPrefix: 'Puedes darte de baja en cualquier momento haciendo ',
+    footerLink: 'click aquí',
+  },
+  en: {
+    preview: 'Welcome to our newsletter!',
+    heading: 'Welcome! 🎉',
+    intro1: 'Your subscription is confirmed. Thank you for joining.',
+    intro2:
+      'You will receive technical articles, project updates, and engineering notes in your inbox.',
+    tipLabel: 'Tip:',
+    tipBody: 'Add our sender address to your contacts so future emails do not land in spam.',
+    expect: 'What to expect:',
+    items: [
+      '📝 Technical articles and deep dives',
+      '🚀 Project updates',
+      '💡 Engineering notes and best practices',
+      '🎁 Subscriber-only updates',
+    ],
+    cta: 'Visit the Blog',
+    footerPrefix: 'You can unsubscribe at any time by ',
+    footerLink: 'clicking here',
+  },
+} as const;
+
+export default function NewsletterWelcome({
+  unsubscribeUrl,
+  locale = 'es',
+}: Readonly<NewsletterWelcomeProps>) {
+  const c = locale === 'en' ? COPY.en : COPY.es;
+  const blogUrl = `${getSiteUrl()}${localizedPath('/blog', locale)}`;
+
   return (
-    <Html>
+    <Html lang={locale}>
       <Head />
-      <Preview>¡Bienvenido a nuestra newsletter!</Preview>
+      <Preview>{c.preview}</Preview>
       <Body style={main}>
         <Container style={container}>
-          <Heading style={h1}>¡Bienvenido! 🎉</Heading>
+          <Heading style={h1}>{c.heading}</Heading>
 
-          <Text style={text}>
-            Tu suscripción ha sido confirmada exitosamente. Gracias por unirte a nuestra comunidad.
-          </Text>
+          <Text style={text}>{c.intro1}</Text>
 
-          <Text style={text}>
-            A partir de ahora recibirás contenido exclusivo, actualizaciones y noticias directamente
-            en tu inbox.
-          </Text>
+          <Text style={text}>{c.intro2}</Text>
 
           <Section style={callout}>
             <Text style={calloutText}>
-              💡 <strong>Consejo:</strong> Agrega nuestro email a tu lista de contactos para
-              asegurar que no terminen en spam.
+              💡 <strong>{c.tipLabel}</strong> {c.tipBody}
             </Text>
           </Section>
 
-          <Text style={text}>¿Qué puedes esperar?</Text>
+          <Text style={text}>{c.expect}</Text>
 
           <ul style={list}>
-            <li style={listItem}>📝 Artículos técnicos y tutoriales</li>
-            <li style={listItem}>🚀 Actualizaciones de proyectos</li>
-            <li style={listItem}>💡 Tips y mejores prácticas</li>
-            <li style={listItem}>🎁 Contenido exclusivo para suscriptores</li>
+            {c.items.map((item) => (
+              <li key={item} style={listItem}>
+                {item}
+              </li>
+            ))}
           </ul>
 
           <Section style={buttonContainer}>
-            <Button style={button} href={getSiteUrl()}>
-              Visitar el Blog
+            <Button style={button} href={blogUrl}>
+              {c.cta}
             </Button>
           </Section>
 
           <Text style={footer}>
-            Puedes darte de baja en cualquier momento haciendo{' '}
+            {c.footerPrefix}
             <a href={unsubscribeUrl} style={footerLink}>
-              click aquí
+              {c.footerLink}
             </a>
             {'.'}
           </Text>

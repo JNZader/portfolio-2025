@@ -2,35 +2,35 @@ import { z } from 'zod';
 import { REGEX_PATTERNS } from '@/lib/constants';
 
 /**
- * Schema para solicitud de exportación de datos
+ * Schema para solicitud de exportación de datos (mensajes como keys de `Gdpr`)
  */
 export const dataExportSchema = z.object({
   email: z
     .string()
     .trim()
     .toLowerCase()
-    .min(1, 'El email es requerido')
-    .max(254, 'El email es demasiado largo')
-    .regex(REGEX_PATTERNS.email, 'Email inválido'),
+    .min(1, 'errorEmailRequired')
+    .max(254, 'errorEmailTooLong')
+    .regex(REGEX_PATTERNS.email, 'errorEmailInvalid'),
 });
 
 export type DataExportInput = z.infer<typeof dataExportSchema>;
 
 /**
- * Schema para solicitud de eliminación de datos
+ * Schema para solicitud de eliminación de datos (mensajes como keys de `Gdpr`)
  */
 export const dataDeletionSchema = z.object({
   email: z
     .string()
     .trim()
     .toLowerCase()
-    .min(1, 'El email es requerido')
-    .max(254, 'El email es demasiado largo')
-    .regex(REGEX_PATTERNS.email, 'Email inválido'),
+    .min(1, 'errorEmailRequired')
+    .max(254, 'errorEmailTooLong')
+    .regex(REGEX_PATTERNS.email, 'errorEmailInvalid'),
   confirmation: z.literal(true, {
-    error: 'Debes confirmar que entiendes que esta acción es irreversible',
+    error: 'errorConfirmRequired',
   }),
-  reason: z.string().max(500, 'La razón no puede exceder 500 caracteres').optional(),
+  reason: z.string().max(500, 'errorReasonTooLong').optional(),
 });
 
 export type DataDeletionInput = z.infer<typeof dataDeletionSchema>;

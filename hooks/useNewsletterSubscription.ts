@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { subscribeToNewsletter } from '@/app/actions/newsletter';
@@ -29,6 +29,7 @@ export function useNewsletterSubscription(
   options: UseNewsletterSubscriptionOptions = {}
 ): UseNewsletterSubscriptionReturn {
   const { onSuccess, onError, resetDelay = 3000 } = options;
+  const locale = useLocale();
   const t = useTranslations('Newsletter');
   const [status, setStatus] = useState<SubscriptionStatus>('idle');
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -56,6 +57,7 @@ export function useNewsletterSubscription(
       try {
         const formData = new FormData();
         formData.append('email', email);
+        formData.append('locale', locale);
 
         const result = await subscribeToNewsletter(formData);
 
