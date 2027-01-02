@@ -11,11 +11,9 @@ This project uses Next.js `<Script>` component for optimal loading of third-part
 **File**: `components/analytics/GoogleAnalytics.tsx`
 
 **Features**:
-- ✅ GDPR compliant - only loads if user consents
-- ✅ Uses `afterInteractive` strategy for optimal performance
-- ✅ IP anonymization enabled
-- ✅ Secure cookie flags
-- ✅ Conditional loading based on environment variables
+- ✅ GDPR compliant — loads `<GoogleAnalyticsScript>` (`@next/third-parties/google`) only when `NEXT_PUBLIC_ENABLE_ANALYTICS=true`, `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set, and `cookie-consent` has `analytics: true`
+- ✅ Live consent reaction — listens for the `cookie-consent-updated` custom event from `CookieConsent.tsx` so accepting analytics activates GA4 immediately without a page reload
+- ✅ Sends `anonymize_ip: true` and `cookie_flags: 'SameSite=None;Secure'` on route-change `gtag('config', ...)` calls once loaded
 
 ### Configuration
 
@@ -59,10 +57,9 @@ NEXT_PUBLIC_GA_MEASUREMENT_ID=G-XXXXXXXXXX
 
 The implementation follows GDPR requirements:
 
-1. **Consent Check**: Scripts only load if user has given consent via CookieConsent component
-2. **Cookie Preferences**: Stored in `cookie-consent` cookie
-3. **IP Anonymization**: Enabled in GA config (`anonymize_ip: true`)
-4. **Secure Cookies**: Uses `SameSite=None;Secure` flags
+1. **Consent Check**: `<GoogleAnalyticsScript>` from `@next/third-parties/google` renders only when `hasConsent` is `true` (synced on mount from `cookie-consent` and live on `cookie-consent-updated` events)
+2. **Cookie Preferences**: Stored in the `cookie-consent` browser cookie (365 days), reopenable anytime via the footer `Cookie preferences` button
+3. **IP Anonymization & Cookie Flags**: Route-change `gtag('config', ...)` calls set `anonymize_ip: true` and `cookie_flags: 'SameSite=None;Secure'` after GA4 mounts
 
 ## Adding More Services
 

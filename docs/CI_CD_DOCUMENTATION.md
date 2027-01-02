@@ -1,8 +1,11 @@
 # CI/CD pipeline
 
-Every pull request runs the quality workflows relevant to its target branch (the app workflows `CI`, `Tests`, `E2E`, `Lighthouse`, and `Security` do not use path filters, while `ML tests` filters on `ml/**` and `lib/qa/**`, and `Retrain chat model` filters on QA corpus files). `CI` and `Tests` cover `main` and `develop`; `E2E` and `Lighthouse` cover `main`; `Security` runs on `main` plus its weekly schedule.
+The repository defines 8 workflows under `.github/workflows/`:
 
-Pull requests targeting `develop` therefore do not run E2E, Lighthouse, or pull-request Security jobs.
+- **Active on GitHub Actions:** `Security` (PRs targeting `main`, pushes to `main`, and weekly schedule; includes Dependency Review, Gitleaks, CodeQL JS + Python, blocking `npm audit --audit-level=critical`, and advisory `--audit-level=high`), `Release` (pushes to `main`: quality gate + `release-please`), `ML tests` (filtered by `paths:` on `ml/**` and `lib/qa/**`), and `Retrain chat model` (filtered on QA corpus files, self-hosted GPU runner).
+- **Paused (`disabled_manually`) on GitHub Actions:** `CI`, `Tests`, `E2E`, and `Lighthouse`. These workflows stay in the repo for on-demand/local execution (`npm run verify`, `npm run test:coverage`, `npm run e2e`, `npm run lighthouse`, and `./ci-local/ci-local.sh`) without consuming GitHub Actions minutes automatically. The app workflows `CI`, `Tests`, `E2E`, `Lighthouse`, and `Security` do not use `paths:` filters; `CI` and `Tests` cover `main` and `develop`, while `E2E`, `Lighthouse`, and `Security` target `main`.
+
+Pull requests targeting `develop` do not trigger E2E, Lighthouse, or pull-request Security jobs.
 
 ## Pull-request gates
 

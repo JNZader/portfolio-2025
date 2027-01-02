@@ -4,10 +4,6 @@ Portfolio técnico personal en producción ([javierzader.com](https://www.javier
 
 ![Vista previa del sitio](public/images/portfolio-preview.png)
 
-[![CI](https://github.com/JNZader/portfolio-2025/actions/workflows/ci.yml/badge.svg)](https://github.com/JNZader/portfolio-2025/actions/workflows/ci.yml)
-[![Tests](https://github.com/JNZader/portfolio-2025/actions/workflows/test.yml/badge.svg)](https://github.com/JNZader/portfolio-2025/actions/workflows/test.yml)
-[![E2E Tests](https://github.com/JNZader/portfolio-2025/actions/workflows/e2e.yml/badge.svg)](https://github.com/JNZader/portfolio-2025/actions/workflows/e2e.yml)
-[![Lighthouse CI](https://github.com/JNZader/portfolio-2025/actions/workflows/lighthouse.yml/badge.svg)](https://github.com/JNZader/portfolio-2025/actions/workflows/lighthouse.yml)
 [![Security](https://github.com/JNZader/portfolio-2025/actions/workflows/security.yml/badge.svg)](https://github.com/JNZader/portfolio-2025/actions/workflows/security.yml)
 [![Release](https://github.com/JNZader/portfolio-2025/actions/workflows/release.yml/badge.svg)](https://github.com/JNZader/portfolio-2025/actions/workflows/release.yml)
 [![ML Tests](https://github.com/JNZader/portfolio-2025/actions/workflows/ml-tests.yml/badge.svg)](https://github.com/JNZader/portfolio-2025/actions/workflows/ml-tests.yml)
@@ -44,10 +40,10 @@ Portfolio técnico personal en producción ([javierzader.com](https://www.javier
 - **Blog y CMS headless (Sanity):** Sanity Studio embebido en `/studio`, 4 schemas (`category`, `post`, `project`, `resume`), soporte de Portable Text y Markdown (`react-markdown`, `remark-gfm`, `rehype-sanitize`, `react-syntax-highlighter`, diagramas Mermaid), búsqueda full-text con debounce, filtro por categoría, paginación (vistas filtradas con `noindex, follow`), tabla de contenidos automática, posts relacionados, feed RSS (`/feed.xml`) y comentarios vía Giscus (`@giscus/react`). Si Sanity no está disponible, el listado degrada a un estado vacío sin romper el render.
 - **Proyectos híbridos (Sanity + locales + GitHub API):** Combina proyectos editados en Sanity con 3 case studies locales versionados (`lib/data/case-studies/`) y repositorios públicos de GitHub marcados con los topics `portfolio` o `featured` vía Octokit (si ninguno coincide, usa los primeros 3 repositorios públicos), deduplicados por título y cacheados con ISR de 1 hora (`revalidate = 3600`). Incluye filtros por fuente y tecnología, y lee los READMEs de esos repositorios externos (`lib/github/client.ts`, `lib/github/readme-utils.ts`) para mostrar detalle y extraer la primera imagen no-badge como vista previa.
 - **Newsletter con double opt-in:** Alta validada con Zod, persistencia en PostgreSQL vía Prisma (`Subscriber`), tokens `nanoid(32)` con vencimiento de 24 horas, endpoints de confirmación y baja (`/api/newsletter/confirm`, `/api/newsletter/unsubscribe`), rate limiting por IP en Upstash Redis (5 suscripciones/h, 20 confirmaciones/h y 10 bajas/h en producción), respuestas genéricas anti-enumeración y plantillas React Email enviadas con Resend.
-- **Panel de administración (`/admin`):** Protegido en dos capas (`proxy.ts` exige cookie de sesión y NextAuth v5 beta valida GitHub OAuth contra la allowlist `ADMIN_EMAILS`, con sesión JWT de 24h). Ofrece dashboard de salud del sistema (`/api/admin/health` con auto-refresh cada 30s sobre DB, Resend y variables de entorno), integración opcional con UptimeRobot (`/api/admin/uptime` vía `UPTIME_ROBOT_API_KEY`) y envío de newsletters (`/admin/newsletter`) con prueba al admin y broadcast en lotes de 10 suscriptores activos.
-- **Flujos GDPR (`/data-request`, `/privacy`):** Banner de consentimiento de cookies (`CookieConsent`), que guarda la preferencia en una cookie del navegador (`cookie-consent`); solicitud de exportación de datos personales (Art. 15, límite 3 req/h) y eliminación irreversible en transacción atómica de Prisma (límite 2 req/24h). Ambos flujos exigen confirmación por correo con tokens de un solo uso en Upstash Redis (expiración de 15 minutos) y devuelven respuestas idénticas exista o no el email (anti-enumeración). La tabla `ConsentLog` existe en el esquema de Prisma, pero el flujo actual no escribe en ella.
-- **Contacto y CV en PDF:** Formulario en `/contacto` (Server Action `sendContactEmail`) con Zod, sanitización `sanitize-html`, rate limiting (3 req/10 min por IP en producción) ejecutado antes de la verificación DNS/MX y el filtro de dominios desechables, más envío dual con Resend. El CV en PDF en ES/EN se genera en `/api/resume` con `jsPDF` y se descarga desde `/cv` (10 req/h por IP, `Cache-Control` 1h).
-- **Internacionalización (`next-intl`):** Español como idioma por defecto sin prefijo (`localePrefix: 'as-needed'`) e inglés bajo `/en`, con cambio explícito desde la interfaz (`localeDetection: false`) y 36 namespaces / 495 claves en `messages/es.json` y `messages/en.json`. La ruta `/sobre-mi` redirige de forma permanente a `/#sobre-mi` (o `/en#sobre-mi`).
+- **Panel de administración (`/admin`):** Protegido en dos capas (`proxy.ts` exige cookie de sesión y NextAuth v5 beta valida GitHub OAuth contra la allowlist `ADMIN_EMAILS`, con sesión JWT de 8h). Ofrece dashboard de salud del sistema (`/api/admin/health` con auto-refresh cada 30s sobre DB, Resend y variables de entorno), integración opcional con UptimeRobot (`/api/admin/uptime` vía `UPTIME_ROBOT_API_KEY`) y envío de newsletters (`/admin/newsletter`) con prueba al admin y broadcast en lotes de 5 suscriptores activos (`BATCH_SIZE = 5`, paginado de a 100).
+- **Flujos GDPR (`/data-request`, `/privacy`):** Banner de consentimiento de cookies (`CookieConsent`), reabrible en cualquier momento desde el footer (`Preferencias de cookies`), que guarda la preferencia (`essential`, `analytics`) en una cookie del navegador (`cookie-consent`, 365 días); solicitud de exportación de datos personales (Art. 15, límite 3 req/h por email) y eliminación irreversible en transacción atómica de Prisma (límite 2 req/24h por email). Ambos flujos exigen confirmación por correo con tokens de un solo uso en Upstash Redis (expiración de 15 minutos) y devuelven respuestas idénticas exista o no el email (anti-enumeración). `ConsentLog` registra confirmaciones y bajas de newsletter (el banner de cookies solo guarda la preferencia en el navegador).
+- **Contacto y CV en PDF:** Formulario en `/contacto` (Server Action `sendContactEmail`) con Zod, sanitización `sanitize-html`, rate limiting (3 req/10 min por IP en producción) ejecutado antes de la verificación DNS/MX y el filtro de dominios desechables, más envío dual con Resend (sin persistencia en Postgres). El CV en PDF en ES/EN se genera en `/api/resume` con `jsPDF` y se descarga desde `/cv` (10 req/h por IP, `Cache-Control` 1h).
+- **Internacionalización (`next-intl`):** Español como idioma por defecto sin prefijo (`localePrefix: 'as-needed'`) e inglés bajo `/en`, con cambio explícito desde la interfaz (`localeDetection: false`) y 40 namespaces / 532 claves en `messages/es.json` y `messages/en.json`. La ruta `/sobre-mi` redirige de forma permanente a `/#sobre-mi` (o `/en#sobre-mi`).
 - **Seguridad, SEO, accesibilidad y monitoreo:** `proxy.ts` aplica 4 buckets de rate limiting configurables por entorno (`page-read` 300/m, `page-mutation` 100/m, `api-read` 120/m, `api-mutation` 60/m), bloquea 14 user-agents de escáneres, valida `Origin` contra CSRF y refuerza headers; CSP estricta (`lib/security/csp.ts`), HSTS en producción, JSON-LD (`schema-dts`), Open Graph dinámico, `sitemap.ts`, `robots.ts`, accesibilidad WCAG 2.2 AA validada con `axe-core`, Sentry (client/server/edge), Vercel Analytics + Speed Insights y GA4 opcional.
 
 ## Chat publicado, modo local y pipeline ML
@@ -75,7 +71,7 @@ El widget de chat responde únicamente a partir de material publicado en el repo
 
 - Paquete Python `portfolio-ft` (Python `>= 3.12`, gestionado con [uv](https://docs.astral.sh/uv/), 16 módulos en `ml/portfolio_ft/`) para entrenar un LoRA (`r = 16`, `bf16`, contexto `2048`, 3 épocas, semilla `42`) sobre [`LiquidAI/LFM2.5-350M`](https://huggingface.co/LiquidAI/LFM2.5-350M).
 - Reutiliza exactamente el corpus y los prompts de TypeScript a través de un puente Vitest (`npm run qa:bridge`), evitando duplicar lógica de retrieval en Python.
-- Evalúa en modo greedy sobre 12 preguntas fijas (`ml/portfolio_ft/fixed_questions.json`) más preguntas generadas sobre chunks modificados y aplica un gate automático (puntaje útil ≥ 8/12, todos los rechazos obligatorios exactos, cero URLs inventadas en las preguntas automáticas sobre contenido nuevo y, en las 12 fijas, respuestas inventadas que no superen las del reporte anterior cuando ese reporte existe).
+- Evalúa en modo greedy sobre 14 preguntas fijas (`ml/portfolio_ft/fixed_questions.json`) más preguntas generadas sobre chunks modificados y aplica un gate automático (puntaje útil ≥ 10/14, todos los rechazos obligatorios exactos, cero URLs inventadas en las preguntas automáticas sobre contenido nuevo y, en las 14 fijas, respuestas inventadas que no superen las del reporte anterior cuando ese reporte existe).
 - Si pasa el gate, exporta ONNX `q4` + `q4f16` con [`Liquid4All/onnx-export`](https://github.com/Liquid4All/onnx-export) (commit pineado), publica la revisión en Hugging Face (`JNZader/portfolio-chat-lfm2.5-350m-ONNX`) y abre un PR actualizando `lib/qa/local/small-model.json`.
 - **Estado actual:** en staging (`publishedAt: null` en `lib/qa/local/small-model.json`); el worker del sitio continúa usando `onnx-community/LFM3-1.7B-ONNX`. Ver guía operativa en [`ml/README.md`](ml/README.md).
 
@@ -87,7 +83,7 @@ El widget de chat responde únicamente a partir de material publicado en el repo
 | **Case studies locales** (`lib/data/case-studies/`) | 3 proyectos versionados (`apigen`, `apigen-studio`, `biogas-platform`) | Se fusionan por campo con Sanity (prevalece el cuerpo técnico con diagramas) y alimentan el corpus del chat Q&A. |
 | **CV estructurado** (`lib/data/`) | `resume.json` (ES) y `resume.en.json` (EN) | Fuente directa para PDF en inglés (`/api/resume?locale=en`), fallback en español y base del corpus Q&A. |
 | **GitHub API** (`lib/github/`) | Repositorios públicos con topics `portfolio` o `featured` y sus READMEs | Se combinan con proyectos curados en `/proyectos` (ISR 1 h). Si falla la API, degrada a lista vacía. |
-| **PostgreSQL vía Prisma** (`prisma/schema.prisma`) | 2 modelos: `Subscriber` y `ConsentLog` | Estado de suscripciones de newsletter; `ConsentLog` está definido en el esquema, pero hoy ningún flujo lo escribe (el banner guarda la preferencia en una cookie del navegador). |
+| **PostgreSQL vía Prisma** (`prisma/schema.prisma`) | 2 modelos: `Subscriber` y `ConsentLog` | Estado e historial de consentimientos de suscripciones de newsletter (confirmación y baja escriben `ConsentLog`; las preferencias de cookies se guardan en la cookie `cookie-consent` del navegador). |
 | **Upstash Redis** (`lib/rate-limit/`, `lib/api/gdpr-utils.ts`) | Ventanas deslizantes y tokens temporales | Rate limiting global y por endpoint, más tokens de un solo uso (15 min) para confirmar exportaciones y eliminaciones GDPR. |
 | **Corpus Q&A** (`lib/qa/snapshot.ts`) | Chunks bilingües de case studies y CV | Generado en memoria sin llamadas de red; compartido entre `/api/qa`, el worker local y el puente de entrenamiento `ml/`. |
 
@@ -97,7 +93,7 @@ El widget de chat responde únicamente a partir de material publicado en el repo
 2. **Composición híbrida e ISR (`app/[locale]/`):** Las páginas cargan datos en Server Components en paralelo (Sanity, case studies locales, GitHub API con `revalidate = 3600` y PostgreSQL), manteniendo renderizado estable con fallbacks locales cuando un servicio externo no está configurado.
 3. **Flujos transaccionales y GDPR (`app/actions/`, `app/api/`):** Contacto, newsletter, panel admin y solicitudes GDPR validan entradas con Zod, sanitizan texto, aplican rate limiters específicos, operan sobre PostgreSQL/Redis y despachan correos con Resend sin filtrar la existencia de direcciones de email.
 4. **Chat Q&A dual (`/api/qa` y `lib/qa/local/`):** Tanto el camino servidor como el modo local ejecutan el mismo filtrado BM25 y el mismo prompt restringido a fuentes publicadas. En servidor responde la cadena de modelos Gemini; en modo local, el Web Worker infiere en el navegador con `LFM3-1.7B-ONNX` y filtra enlaces fuera del contexto recuperado.
-5. **Calidad y entrega continua (`.github/workflows/`):** 8 workflows automatizan lint/tipos/build, cobertura unitaria, E2E multi-navegador, Lighthouse CI, análisis de seguridad, tests Python de `ml/`, reentrenamiento GPU en `main` y releases semánticos con `CHANGELOG.md`.
+5. **Calidad y entrega continua (`.github/workflows/`):** 8 workflows definidos en `.github/workflows/`. En GitHub Actions hoy corren activos 4 (`security.yml`, `release.yml`, `ml-tests.yml` y `retrain-chat-model.yml`), mientras que `ci.yml`, `test.yml`, `e2e.yml` y `lighthouse.yml` están pausados manualmente (`disabled_manually`) y se ejecutan de forma local (`npm run verify`, `npm run test:coverage`, `npm run e2e`, `npm run lighthouse`, `./ci-local/ci-local.sh`).
 
 ```mermaid
 flowchart TB
@@ -124,27 +120,27 @@ flowchart TB
 
 | Área | Tecnología | Decisión y resultado verificado |
 | --- | --- | --- |
-| **Framework y compilación** | Next.js `^16.4.6` (App Router), React `^19.3.1`, React Compiler, TypeScript `^6.0.3` | Renderizado híbrido RSC + ISR 1 h, tipado estricto y memoización automática vía `reactCompiler: true`. |
+| **Framework y compilación** | Next.js `^16.5.2` (App Router), React `^19.3.1`, React Compiler, TypeScript `^6.0.3` | Renderizado híbrido RSC + ISR 1 h, tipado estricto y memoización automática vía `reactCompiler: true`. |
 | **Estilos y animaciones** | Tailwind CSS `^4.3.2` (CSS-first en `app/globals.css`), shadcn/ui, CSS scroll-driven animations | Tokens de color OKLCH y reveals/progreso de lectura sin JavaScript de cliente en el scroll. |
-| **Internacionalización** | `next-intl ^4.16.2` | Rutas ES sin prefijo y EN bajo `/en` con 36 namespaces y 495 claves sincronizadas por idioma. |
-| **CMS y repositorios** | Sanity `^6.25.0`, `next-sanity`, Octokit `^5.0.5`, Giscus | Edición visual en `/studio`, Markdown + Portable Text + Mermaid y sincronización automática de repos públicos. |
-| **Persistencia y correo** | PostgreSQL, Prisma `^7.10.1`, Upstash Redis, Resend, React Email, `jsPDF` | Double opt-in, consentimiento guardado en cookie, tokens GDPR de 15 min, rate limiting distribuido y descarga de CV en PDF. |
+| **Internacionalización** | `next-intl ^4.17.5` | Rutas ES sin prefijo y EN bajo `/en` con 40 namespaces y 532 claves sincronizadas por idioma. |
+| **CMS y repositorios** | Sanity `^7.1.0`, `next-sanity`, Octokit `^5.0.7`, Mermaid `^13.0.0`, Giscus | Edición visual en `/studio`, Markdown + Portable Text + Mermaid y sincronización automática de repos públicos. |
+| **Persistencia y correo** | PostgreSQL, Prisma `^7.10.1`, Upstash Redis, Resend, React Email, `jsPDF` | Double opt-in, consentimiento de cookies reabrible desde el footer, tokens GDPR de 15 min, rate limiting distribuido y descarga de CV en PDF. |
 | **Chat Q&A y ML local** | Vercel AI SDK (`ai ^7.0.133`, `@ai-sdk/google`), `@huggingface/transformers ^4.3.2`, Python `>=3.12` + `uv` | Respuestas acotadas por BM25 con fallback entre modelos Gemini, inferencia opcional 100% en navegador sin COOP/COEP y pipeline reproducible de LoRA + ONNX. |
-| **Auth y seguridad** | NextAuth `5.0.0-beta.31` (GitHub OAuth), Zod `^4.6.7`, `sanitize-html`, CSP dedicada | Panel `/admin` restringido por allowlist `ADMIN_EMAILS`, protección CSRF, validación DNS/MX en contacto y headers estrictos. |
-| **Observabilidad y calidad** | Sentry `^11.17.0`, Vercel Analytics + Speed Insights, GA4, Biome `^2.6.9`, Vitest `^5.0.3`, Playwright `^1.65.1`, `axe-core`, `@lhci/cli` | Trazabilidad de errores client/server/edge, formato/lint unificado y pruebas automatizadas de lógica, accesibilidad, rendimiento y seguridad. |
+| **Auth y seguridad** | NextAuth `5.0.0-beta.31` (GitHub OAuth), Zod `^4.6.7`, `sanitize-html`, `rehype-sanitize`, CSP dedicada | Panel `/admin` restringido por allowlist `ADMIN_EMAILS`, protección CSRF, validación DNS/MX en contacto y headers estrictos. |
+| **Observabilidad y calidad** | Sentry `^11.29.0`, Vercel Analytics + Speed Insights, GA4, Biome `^2.6.12`, Vitest `^5.1.2`, Playwright `^1.65.2`, `axe-core`, `@lhci/cli` | Trazabilidad de errores client/server/edge, formato/lint unificado y pruebas automatizadas de lógica, accesibilidad, rendimiento y seguridad. |
 
 ## Resultados e impacto
 
 | Dimensión | Dato |
 | --- | --- |
 | **Sitio en producción** | HTTP `200` en `/` (`https://www.javierzader.com/`) y `/en` |
-| **Versión y cadencia de releases** | `v2.38.1`, **230 tags** publicados |
-| **Superficie de aplicación** | **18** páginas (`page.tsx`), **12** API routes (`app/api/**/route.ts`) + `/feed.xml`, **3** archivos de Server Actions, **90** archivos en `components/`, **101** módulos en `lib/` (**25** en `lib/qa/`, **17** en `lib/qa/local/`), **16** módulos Python en `ml/portfolio_ft/` |
-| **Cobertura i18n** | **2** idiomas (`es`, `en`), **36** namespaces y **495** claves hoja idénticas en ambos diccionarios |
-| **Tests unitarios e integración (Vitest)** | **89** archivos (**45** unit + **44** integration), **666** casos `it()`/`test()` + **10** bloques `.each()`. Pisos enforced en CI: `35%` líneas, `35%` statements, `30%` funciones, `25%` branches |
-| **Tests E2E (Playwright + axe-core)** | **13** specs `.spec.ts`, **80** casos `test()` (+ **14** `test.skip()` condicionales) configurados en **5** perfiles de navegador (Chromium, Firefox, WebKit, Mobile Chrome / Pixel 5, Mobile Safari / iPhone 13) |
-| **Tests ML (pytest en CPU)** | **4** archivos, **18** funciones `test_*` |
-| **CI/CD y budgets de Lighthouse** | **8** workflows en `.github/workflows/`. Assertions bloqueantes en `lighthouserc.js` sobre **5** URLs × **3** corridas: Performance ≥ `0.90`, Accessibility ≥ `0.95`, Best Practices ≥ `0.90`, SEO ≥ `0.90`, CLS ≤ `0.1` |
+| **Versión y cadencia de releases** | `v2.38.8`, **237 tags** publicados |
+| **Superficie de aplicación** | **18** páginas (`page.tsx`), **13** API routes (`app/api/**/route.ts`) + `/feed.xml`, **3** archivos de Server Actions, **93** archivos en `components/`, **113** módulos en `lib/` (**24** en `lib/qa/`, **16** en `lib/qa/local/`), **16** módulos Python en `ml/portfolio_ft/` |
+| **Cobertura i18n** | **2** idiomas (`es`, `en`), **40** namespaces y **532** claves hoja idénticas en ambos diccionarios |
+| **Tests unitarios e integración (Vitest)** | **102** archivos (**54** unit + **48** integration), **749** casos `it()`/`test()` + **12** bloques `.each()` (**831** tests ejecutados en `npm run test:run`). Pisos en `vitest.config.ts`: `35%` líneas, `35%` statements, `30%` funciones, `25%` branches |
+| **Tests E2E (Playwright + axe-core)** | **13** specs `.spec.ts`, **82** casos `test()` (+ **10** `test.skip()` y **2** `testInfo.skip()` condicionales) configurados en **5** perfiles de navegador (Chromium, Firefox, WebKit, Mobile Chrome / Pixel 5, Mobile Safari / iPhone 13) |
+| **Tests ML (pytest en CPU)** | **4** archivos, **22** funciones `test_*` |
+| **CI/CD y budgets de Lighthouse** | **8** workflows definidos (**4** activos en GitHub: `security`, `release`, `ml-tests`, `retrain-chat-model`; **4** pausados manualmente: `ci`, `test`, `e2e`, `lighthouse`). Assertions bloqueantes en `lighthouserc.js` sobre **6** URLs × **3** corridas (+ `lighthouserc.mobile.js` diagnóstico): Performance ≥ `0.90`, Accessibility ≥ `0.95`, Best Practices ≥ `0.90`, SEO ≥ `0.90`, CLS ≤ `0.1` |
 
 ## Límites
 
@@ -176,7 +172,7 @@ cp .env.example .env.local
 
 ### 3. Variables de entorno
 
-Completá `.env.local` a partir de `.env.example`. Ojo: `.env.example` no incluye `GOOGLE_GENERATIVE_AI_API_KEY`, `UPTIME_ROBOT_API_KEY`, `NEXT_PUBLIC_GA_MEASUREMENT_ID` ni las variables `RATE_LIMIT_*` (los buckets usan sus valores por defecto si faltan), así que esas se agregan a mano. Además, `.env.example` trae un `DATABASE_URL` de SQLite para desarrollo, pero Prisma usa PostgreSQL (`provider = "postgresql"`), así que usá una URL de PostgreSQL como la comentada en ese archivo o la del bloque siguiente:
+Completá `.env.local` a partir de `.env.example` (los buckets `RATE_LIMIT_*` son opcionales y usan sus valores por defecto si faltan). Prisma usa PostgreSQL (`provider = "postgresql"`):
 
 ```bash
 # Site y feature flags
@@ -199,9 +195,10 @@ RESEND_API_KEY="re_tu_api_key"
 RESEND_FROM_EMAIL="onboarding@resend.dev"
 RESEND_TO_EMAIL="tu-email@ejemplo.com"
 
-# Rate limiting y tokens GDPR (Upstash Redis)
+# Rate limiting, tokens GDPR y cron de retención
 UPSTASH_REDIS_REST_URL="https://tu-instancia.upstash.io"
 UPSTASH_REDIS_REST_TOKEN="tu-token"
+CRON_SECRET=""              # Requerido para /api/cron/gdpr-retention (purga 30d post-baja)
 
 # Chat Q&A servidor (opcional si solo probás vistas sin Q&A servidor)
 GOOGLE_GENERATIVE_AI_API_KEY="tu-api-key-de-google-ai"
@@ -306,11 +303,11 @@ portfolio-2025/
 │   │                                 # auth/[...nextauth]/, newsletter/, data-{export,deletion}/
 │   ├── studio/[[...tool]]/           # Sanity Studio embebido
 │   └── feed.xml/ · opengraph-image.tsx · robots.ts · sitemap.ts
-├── components/                       # 90 archivos (a11y, admin, analytics, animations, blog,
+├── components/                       # 93 archivos (a11y, admin, analytics, animations, blog,
 │                                     # error, features, forms, gdpr, layout, markdown,
 │                                     # newsletter, projects/PublishedQaForm, sections, seo, ui)
 ├── lib/
-│   ├── qa/                           # Corpus, BM25, prompt y local/ (17 módulos WebGPU/WASM)
+│   ├── qa/                           # Corpus, BM25, prompt y local/ (16 módulos WebGPU/WASM)
 │   ├── github/                       # client.ts, queries.ts, readme-utils.ts
 │   ├── data/                         # case-studies/ (3), resume.json, resume.en.json
 │   ├── security/                     # csp.ts, security-config.ts
@@ -319,14 +316,13 @@ portfolio-2025/
 ├── ml/                               # Paquete Python portfolio-ft (LoRA, eval, gate, ONNX, pytest)
 ├── sanity/                           # Config de Studio, cliente GROQ y 4 schemas
 ├── prisma/                           # schema.prisma (Subscriber, ConsentLog — PostgreSQL)
-├── i18n/ y messages/                 # routing.ts + es.json / en.json (36 namespaces, 495 claves)
-├── __tests__/                        # 89 archivos Vitest (45 unit + 44 integration)
+├── i18n/ y messages/                 # routing.ts + es.json / en.json (40 namespaces, 532 claves)
+├── __tests__/                        # 102 archivos Vitest (54 unit + 48 integration)
 ├── e2e/                              # 13 specs Playwright + fixtures + reporter de entorno
 ├── ci-local/                         # Pipeline CI reproducible en Docker
 ├── scripts/                          # seed/audit/clean de Sanity y helpers
-├── docs/                             # 12 documentos de CI/CD, contenido, caché y arquitectura
-├── .github/workflows/                # 8 workflows (ci, test, e2e, lighthouse, security,
-│                                     # release, ml-tests, retrain-chat-model)
+├── docs/                             # 13 documentos de CI/CD, contenido, caché y arquitectura
+├── .github/workflows/                # 8 workflows (4 activos + 4 pausados en GitHub Actions)
 └── proxy.ts · next.config.ts · lighthouserc.js · vitest.config.ts · playwright.config.ts
 ```
 
@@ -334,12 +330,12 @@ portfolio-2025/
 
 | Capa | Herramientas | Alcance |
 | --- | --- | --- |
-| **Unit + Integration** | Vitest + `happy-dom` + Testing Library + MSW | 89 archivos (`__tests__/unit/` y `__tests__/integration/`), 666 casos `it()`/`test()` + 10 `.each()`. Cobertura v8 con pisos bloqueantes (35% líneas/statements, 30% funciones, 25% branches). |
-| **E2E + A11y + Visual** | Playwright + `@axe-core/playwright` | 13 specs en `e2e/tests/` (80 casos `test()` + 14 `test.skip()` condicionales) sobre 5 navegadores: Chromium, Firefox, WebKit, Mobile Chrome y Mobile Safari. |
-| **ML (CPU)** | `uv` + `pytest` | 4 archivos en `ml/tests/` (18 funciones `test_*`) para armado de dataset, scoring, gate y conversión `q4f16`. |
+| **Unit + Integration** | Vitest + `happy-dom` + Testing Library + MSW | 102 archivos (`__tests__/unit/` y `__tests__/integration/`), 749 casos `it()`/`test()` + 12 `.each()` (831 tests ejecutados). Cobertura v8 con pisos en `vitest.config.ts` (35% líneas/statements, 30% funciones, 25% branches). |
+| **E2E + A11y + Visual** | Playwright + `@axe-core/playwright` | 13 specs en `e2e/tests/` (82 casos `test()` + 10 `test.skip()` + 2 `testInfo.skip()` condicionales) sobre 5 navegadores: Chromium, Firefox, WebKit, Mobile Chrome y Mobile Safari. |
+| **ML (CPU)** | `uv` + `pytest` | 4 archivos en `ml/tests/` (22 funciones `test_*`) para armado de dataset, scoring, gate y conversión `q4f16`. |
 | **Calidad local** | Biome, Husky, `lint-staged`, Commitlint, `ci-local/` | Pre-commit con `lint-staged`, Conventional Commits en `commit-msg`, tests + `verify` en `pre-push` y réplica Docker en [`ci-local/README.md`](ci-local/README.md). |
 
-**Workflows de GitHub Actions (8):** `ci.yml` (Biome, TypeScript y build), `test.yml` (Vitest + Codecov), `e2e.yml` (Playwright multi-navegador + verificación de entorno), `lighthouse.yml` (presupuestos de `lighthouserc.js`), `security.yml` (Dependency Review, CodeQL JS y `npm audit --audit-level=critical` en PR y semanal), `release.yml` (quality gate + `release-please` + GitHub Release en `main`), `ml-tests.yml` (`pytest` en CPU para cambios en `ml/**`) y `retrain-chat-model.yml` (fine-tune LoRA en runner GPU self-hosted).
+**Workflows de GitHub Actions (8 definidos):** activos hoy en GitHub: `security.yml` (Dependency Review, Gitleaks, CodeQL JS + Python, `npm audit --audit-level=critical` bloqueante + `--audit-level=high` advisory en PR y semanal), `release.yml` (quality gate + `release-please` + GitHub Release en `main`), `ml-tests.yml` (`pytest` en CPU para cambios en `ml/**` y `lib/qa/**`) y `retrain-chat-model.yml` (fine-tune LoRA en runner GPU self-hosted). Pausados manualmente en GitHub (`disabled_manually`, ejecutables en local): `ci.yml` (Biome, TypeScript y build), `test.yml` (Vitest + Codecov), `e2e.yml` (Playwright multi-navegador) y `lighthouse.yml` (presupuestos de `lighthouserc.js` + `lighthouserc.mobile.js`).
 
 Documentación relacionada: [CI/CD Documentation](docs/CI_CD_DOCUMENTATION.md) · [CI/CD Quick Reference](docs/CI_CD_QUICK_REFERENCE.md) · [Lighthouse CI](docs/LIGHTHOUSE_CI.md) · [Scripts de Sanity](scripts/README.md) · [Guía de contribución](CONTRIBUTING.md)
 
