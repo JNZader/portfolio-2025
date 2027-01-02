@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+import * as Sentry from '@sentry/nextjs';
 import { type NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/monitoring/logger';
 import { purgeExpiredUnsubscribedSubscribers } from '@/lib/services/gdpr';
@@ -32,11 +33,32 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const startedAt = performance.now();
   try {
-    const result = await purgeExpiredUnsubscribedSubscribers(30);
+    const result = await Sentry.withMonitor(
+      'gdpr-retention',
+      () => purgeExpiredUnsubscribedSubscribers(30),
+      {
+        schedule: { type: 'crontab', value: '0 4 * * *' },
+        checkinMargin: 10,
+        maxRuntime: 5,
+        timezone: 'UTC',
+      }
+    );
+    const durationMs = Math.round(performance.now() - startedAt);
+    logger.info('GDPR retention cron completed', {
+      service: 'cron',
+      action: 'gdpr-retention',
+      duration: durationMs,
+      purgedCount: result.purgedCount,
+    });
     return NextResponse.json({ ok: true, ...result }, { status: 200 });
   } catch (error) {
-    logger.error('GDPR retention cron failed', error as Error);
+    logger.error('GDPR retention cron failed', error, {
+      service: 'cron',
+      action: 'gdpr-retention',
+      duration: Math.round(performance.now() - startedAt),
+    });
     return NextResponse.json({ error: 'Failed to run GDPR retention purge' }, { status: 500 });
   }
 }

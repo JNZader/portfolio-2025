@@ -165,7 +165,7 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      await resend.emails.send(
+      const sendResult = await resend.emails.send(
         {
           from: process.env.RESEND_FROM_EMAIL ?? 'noreply@javierzader.com',
           to: email,
@@ -186,8 +186,14 @@ export async function POST(request: NextRequest) {
         },
         { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
       );
+      if (sendResult.error) {
+        logger.error('Failed to send deletion confirmation email', sendResult.error, {
+          path: '/api/data-deletion/confirm',
+          email,
+        });
+      }
     } catch (emailError) {
-      logger.error('Failed to send deletion confirmation email', emailError as Error, {
+      logger.error('Failed to send deletion confirmation email', emailError, {
         path: '/api/data-deletion/confirm',
         email,
       });

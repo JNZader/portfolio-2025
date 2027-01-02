@@ -20,7 +20,8 @@ export default function BlogError({
   useEffect(() => {
     logger.error('Blog page error', error, {
       service: 'blog',
-      path: '/blog',
+      path: globalThis.location?.pathname ?? '/blog',
+      digest: error.digest,
     });
   }, [error]);
 

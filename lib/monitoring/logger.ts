@@ -14,15 +14,46 @@ interface LogContext {
   [key: string]: unknown;
 }
 
+/**
+ * Normalize unknown/plain-object provider errors (e.g. Resend SDK error objects)
+ * into real Error instances so Sentry captures clean stacks and messages.
+ */
+export function toError(error: unknown, fallbackMessage = 'Unknown error'): Error {
+  if (error instanceof Error) return error;
+  if (
+    error &&
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof (error as { message: unknown }).message === 'string'
+  ) {
+    const wrapped = new Error((error as { message: string }).message);
+    if ('name' in error && typeof (error as { name: unknown }).name === 'string') {
+      wrapped.name = (error as { name: string }).name;
+    }
+    return wrapped;
+  }
+  return new Error(typeof error === 'string' ? error : fallbackMessage);
+}
+
 class Logger {
-  private log(level: LogLevel, message: string, context?: LogContext) {
+  private log(
+    level: LogLevel,
+    message: string,
+    context?: LogContext,
+    skipSentryMessage = false
+  ): string | undefined {
     const timestamp = new Date().toISOString();
     const safeMessage = redactString(message);
+    const environment =
+      process.env.VERCEL_ENV ?? process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.NODE_ENV;
+    const release =
+      process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA;
 
     const enrichedContext = redactSensitiveData<LogContext>({
       ...context,
       timestamp,
-      environment: process.env.NODE_ENV,
+      environment,
+      ...(release && { release }),
     });
 
     // Console log: dev logs everything; production emits redacted structured JSON for info/warn/error
@@ -42,18 +73,23 @@ class Logger {
       );
     }
 
-    // Send to Sentry
-    if (level === 'error') {
-      Sentry.captureMessage(safeMessage, {
+    // Send error messages to Sentry only when captureException has not already fired.
+    // Warnings emit breadcrumbs rather than full Sentry issues to avoid quota/alert spam.
+    if (level === 'error' && !skipSentryMessage) {
+      return Sentry.captureMessage(safeMessage, {
         level: 'error',
         extra: enrichedContext,
       });
-    } else if (level === 'warn') {
-      Sentry.captureMessage(safeMessage, {
+    }
+    if (level === 'warn') {
+      Sentry.addBreadcrumb({
+        category: context?.service ?? 'app',
         level: 'warning',
-        extra: enrichedContext,
+        message: safeMessage,
+        data: enrichedContext,
       });
     }
+    return undefined;
   }
 
   debug(message: string, context?: LogContext) {
@@ -68,14 +104,25 @@ class Logger {
     this.log('warn', message, context);
   }
 
-  error(message: string, error?: Error, context?: LogContext) {
-    if (error) {
-      Sentry.captureException(error, {
+  error(message: string, error?: unknown, context?: LogContext): string | undefined {
+    const normalized = error === undefined ? undefined : toError(error, message);
+    let eventId: string | undefined;
+    if (normalized) {
+      eventId = Sentry.captureException(normalized, {
         extra: redactSensitiveData(context),
       });
     }
 
-    this.log('error', message, { ...context, error: error?.message, stack: error?.stack });
+    const msgEventId = this.log(
+      'error',
+      message,
+      {
+        ...context,
+        ...(normalized && { error: normalized.message, stack: normalized.stack }),
+      },
+      Boolean(normalized)
+    );
+    return eventId ?? msgEventId;
   }
 
   /**

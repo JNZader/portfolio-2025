@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
 
       // Anti-enumeration: never return a distinct error status after user existence is resolved.
       if (sendResult.error) {
-        logger.error('Failed to send export verification email', sendResult.error as Error, {
+        logger.error('Failed to send export verification email', sendResult.error, {
           path: '/api/data-export',
           email,
         });

@@ -18,7 +18,8 @@ export default function PostError({
   useEffect(() => {
     logger.error('Post page error', error, {
       service: 'blog',
-      path: '/blog/[slug]',
+      path: globalThis.location?.pathname ?? '/blog/[slug]',
+      digest: error.digest,
     });
   }, [error]);
 

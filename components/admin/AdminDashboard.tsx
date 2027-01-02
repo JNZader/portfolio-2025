@@ -31,6 +31,7 @@ interface HealthData {
   responseTime: string;
   services: {
     database: string;
+    redis?: string;
     email: string;
     env_config: string;
   };
@@ -44,7 +45,7 @@ interface AdminDashboardProps {
   };
 }
 
-const SKELETON_CARDS = new Array(4);
+const SKELETON_CARDS = Array.from({ length: 4 }, (_, i) => i);
 
 function StatusIcon({ status }: Readonly<{ status: string }>) {
   switch (status) {
@@ -115,19 +116,23 @@ export function AdminDashboard({ user }: Readonly<AdminDashboardProps>) {
       setLoading(true);
       setError(null);
       const response = await fetch('/api/admin/health', { signal });
+      const data = (await response.json().catch(() => null)) as
+        | (HealthData & { error?: string })
+        | null;
 
-      if (!response.ok) {
-        const errorBody = await response.json().catch(() => null);
-        const detail =
-          errorBody && typeof errorBody.error === 'string'
-            ? errorBody.error
-            : `${response.status} ${response.statusText}`.trim();
-        throw new Error(`Error ${response.status}: ${detail}`);
+      // HTTP 503 with `services` payload means degraded health, not a fetch crash —
+      // render the broken service cards so the operator sees which dependency failed.
+      if ((response.ok || response.status === 503) && data?.services) {
+        setHealth(data);
+        setLastRefresh(new Date());
+        return;
       }
 
-      const data = await response.json();
-      setHealth(data);
-      setLastRefresh(new Date());
+      const detail =
+        data && typeof data.error === 'string'
+          ? data.error
+          : `${response.status} ${response.statusText}`.trim();
+      throw new Error(`Error ${response.status}: ${detail}`);
     } catch (err) {
       if (controller.signal.aborted) return;
       if (err instanceof DOMException && err.name === 'TimeoutError') {
@@ -316,6 +321,22 @@ export function AdminDashboard({ user }: Readonly<AdminDashboardProps>) {
                     </div>
                     <StatusBadge status={health.services.database} />
                   </div>
+
+                  {/* Redis */}
+                  {health.services.redis !== undefined && (
+                    <div className="flex items-center justify-between py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-warning/10">
+                          <Server className="h-5 w-5 text-warning" />
+                        </div>
+                        <div>
+                          <p className="font-medium">Rate Limiting &amp; Tokens</p>
+                          <p className="text-sm text-muted-foreground">Upstash Redis</p>
+                        </div>
+                      </div>
+                      <StatusBadge status={health.services.redis} />
+                    </div>
+                  )}
 
                   {/* Email */}
                   <div className="flex items-center justify-between py-4">

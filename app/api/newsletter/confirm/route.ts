@@ -258,7 +258,7 @@ export async function POST(request: NextRequest) {
     const unsubscribeUrl = `${getSiteUrl()}/api/newsletter/unsubscribe?token=${encodeURIComponent(signedUnsub)}`;
 
     try {
-      await resend.emails.send(
+      const sendResult = await resend.emails.send(
         {
           from: emailConfig.from,
           to: subscriber.email,
@@ -267,8 +267,13 @@ export async function POST(request: NextRequest) {
         },
         { signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }
       );
+      if (sendResult.error) {
+        logger.error('Failed to send welcome email', sendResult.error, {
+          email: subscriber.email,
+        });
+      }
     } catch (emailError) {
-      logger.error('Failed to send welcome email', emailError as Error, {
+      logger.error('Failed to send welcome email', emailError, {
         email: subscriber.email,
       });
     }

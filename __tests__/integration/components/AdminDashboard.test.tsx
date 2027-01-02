@@ -99,4 +99,32 @@ describe('AdminDashboard', () => {
       );
     });
   });
+
+  it('renders degraded service badges when /api/admin/health returns 503 with services payload', async () => {
+    const degradedPayload = {
+      ...HEALTH,
+      status: 'degraded' as const,
+      services: {
+        database: 'error',
+        redis: 'error',
+        email: 'ok',
+        env_config: 'ok',
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        statusText: 'Service Unavailable',
+        json: async () => degradedPayload,
+      })
+    );
+
+    render(<AdminDashboard user={USER} />);
+
+    expect(await screen.findByText('degraded')).toBeInTheDocument();
+    expect(screen.getAllByText('error')).toHaveLength(2);
+    expect(screen.getByText('Rate Limiting & Tokens')).toBeInTheDocument();
+  });
 });

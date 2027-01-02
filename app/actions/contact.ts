@@ -173,7 +173,7 @@ export async function sendContactEmail(formData: FormData): Promise<ContactActio
     );
 
     if (ownerEmailResult.error) {
-      logger.error('Failed to send contact email', ownerEmailResult.error as Error, {
+      logger.error('Failed to send contact email', ownerEmailResult.error, {
         email: sanitizedData.email,
         subject: emailSubject,
       });

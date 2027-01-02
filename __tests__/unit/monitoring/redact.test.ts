@@ -84,4 +84,26 @@ describe('redactSensitiveData', () => {
     expect(clean).not.toContain('203.0.113.5');
     expect(clean).not.toContain('abc');
   });
+
+  it('scrubs compressed IPv6 addresses without corrupting HH:MM:SS timestamps', () => {
+    expect(redactString('Booted at 23:24:52 UTC')).toBe('Booted at 23:24:52 UTC');
+    expect(redactString('Client fe80::1 connected via ::1 and 2001:db8::abcd')).toBe(
+      'Client [REDACTED_IP] connected via [REDACTED_IP] and [REDACTED_IP]'
+    );
+  });
+
+  it('redacts hyphenated headers and snake_case api_key', () => {
+    const result = redactSensitiveData({
+      api_key: 'ur_123',
+      referer: 'https://example.com/secret',
+      userAgent: 'Mozilla/5.0',
+      'x-forwarded-for': '203.0.113.9',
+    });
+    expect(result).toEqual({
+      api_key: '[REDACTED]',
+      referer: '[REDACTED]',
+      userAgent: '[REDACTED]',
+      'x-forwarded-for': '[REDACTED]',
+    });
+  });
 });

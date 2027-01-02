@@ -9,6 +9,10 @@ export default function GlobalError({ error }: Readonly<{ error: Error & { diges
       tags: {
         errorBoundary: 'global',
       },
+      extra: {
+        digest: error.digest,
+        path: globalThis.location?.pathname,
+      },
     });
   }, [error]);
 

@@ -220,8 +220,19 @@ export async function proxy(request: NextRequest) {
   // Base response: run next-intl locale routing for localizable pages. API
   // routes and Sanity Studio live outside the `[locale]` segment, so they pass
   // through untouched. Security headers below apply on top of either response.
+  const requestId =
+    request.headers.get('x-vercel-id') ??
+    request.headers.get('x-request-id') ??
+    crypto.randomUUID();
   const skipI18n = pathname.startsWith('/api/') || pathname.startsWith('/studio');
-  const response = skipI18n ? NextResponse.next() : handleI18nRouting(request);
+  let response: NextResponse;
+  if (skipI18n) {
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set('x-request-id', requestId);
+    response = NextResponse.next({ request: { headers: requestHeaders } });
+  } else {
+    response = handleI18nRouting(request);
+  }
 
   // =========================================
   // SECURITY HEADERS - Refuerzo adicional
@@ -318,8 +329,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Agregar header con IP del cliente para API routes
-  response.headers.set('X-Client-IP', clientIP);
+  response.headers.set('x-request-id', requestId);
 
   return response;
 }
