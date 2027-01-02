@@ -52,7 +52,10 @@ describe('MermaidDiagram theme reactivity', () => {
 
     await waitFor(() => {
       expect(initializeMock).toHaveBeenCalledWith(
-        expect.objectContaining({ theme: 'dark' })
+        expect.objectContaining({
+          theme: 'base',
+          themeVariables: expect.objectContaining({ darkMode: true }),
+        })
       );
     });
     expect(container.querySelector('svg')?.getAttribute('id')).toContain('-dark');
