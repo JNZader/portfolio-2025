@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.38.8](https://github.com/JNZader/portfolio-2025/compare/v2.38.7...v2.38.8) (2027-01-02)
+
+
+### Bug Fixes
+
+* **a11y:** resolve WCAG 2.2 AA DOM, contrast, focus, form, and ARIA defects ([#376](https://github.com/JNZader/portfolio-2025/issues/376)) ([1eefc0f](https://github.com/JNZader/portfolio-2025/commit/1eefc0f7de89ed68879ea19c1ca2978bb1e86fe5))
+* **e2e:** align footer/blog/theme selectors, remove sleeps, add wcag22aa and deterministic mocks ([#377](https://github.com/JNZader/portfolio-2025/issues/377)) ([600c2ef](https://github.com/JNZader/portfolio-2025/commit/600c2ef770475a20fa358f9978e9f6eab3921bd8))
+* **observability:** harden telemetry, health checks, resend errors and qa/cron monitoring ([#374](https://github.com/JNZader/portfolio-2025/issues/374)) ([a9fab76](https://github.com/JNZader/portfolio-2025/commit/a9fab769b5eb12593d18b524e406ab037012b37f))
+* **seo,i18n:** fix sitemap, dynamic og, rss, json-ld and es/en transactional parity ([#375](https://github.com/JNZader/portfolio-2025/issues/375)) ([00bb866](https://github.com/JNZader/portfolio-2025/commit/00bb866852c0ea5453425158bbaa5c02fb339511))
+
 ## [2.38.7](https://github.com/JNZader/portfolio-2025/compare/v2.38.6...v2.38.7) (2027-01-01)
 
 
