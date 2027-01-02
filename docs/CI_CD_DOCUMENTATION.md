@@ -35,7 +35,7 @@ npm run e2e
 npm run lighthouse
 ```
 
-`lighthouserc.js` defines the desktop budgets and `lighthouserc.mobile.js` runs mobile diagnostics (`continue-on-error: true` in CI). Playwright and Lighthouse reports are saved locally to `.lighthouseci` (`target: 'filesystem'`) and uploaded as workflow artifacts for 30 days, even when a workflow fails.
+`lighthouserc.js` defines the desktop budgets and `lighthouserc.mobile.js` runs mobile diagnostics (`continue-on-error: true` in CI). Playwright reports are saved locally to `playwright-report/` (and failures to `test-results/`), while Lighthouse reports are saved to `.lighthouseci` (`target: 'filesystem'`), and both are uploaded as workflow artifacts for 30 days, even when a workflow fails.
 
 ## Coverage contract
 

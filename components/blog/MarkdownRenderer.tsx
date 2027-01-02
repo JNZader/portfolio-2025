@@ -51,27 +51,35 @@ function childrenToString(children: React.ReactNode): string {
 // Define component renderers outside the function to avoid recreation on every render
 const markdownComponents: Components = {
   // Headings con IDs para TOC
-  h2: ({ children }: { children?: React.ReactNode }) => {
-    const text = childrenToString(children);
-    const id = slugifyHeading(text);
+  h2: ({ id, children }: { id?: string; children?: React.ReactNode }) => {
+    const headingId = id ?? slugifyHeading(childrenToString(children));
     return (
-      <h2 id={id} className="mt-12 mb-4 scroll-mt-24 text-3xl font-bold text-foreground">
-        <a href={`#${id}`} className="group flex items-center gap-2 hover:text-primary">
+      <h2 id={headingId} className="mt-12 mb-4 scroll-mt-24 text-3xl font-bold text-foreground">
+        <a href={`#${headingId}`} className="group flex items-center gap-2 hover:text-primary">
           {children}
-          <span className="opacity-0 transition-opacity group-hover:opacity-100">#</span>
+          <span
+            aria-hidden="true"
+            className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          >
+            #
+          </span>
         </a>
       </h2>
     );
   },
 
-  h3: ({ children }: { children?: React.ReactNode }) => {
-    const text = childrenToString(children);
-    const id = slugifyHeading(text);
+  h3: ({ id, children }: { id?: string; children?: React.ReactNode }) => {
+    const headingId = id ?? slugifyHeading(childrenToString(children));
     return (
-      <h3 id={id} className="mt-8 mb-3 scroll-mt-24 text-2xl font-semibold text-foreground">
-        <a href={`#${id}`} className="group flex items-center gap-2 hover:text-primary">
+      <h3 id={headingId} className="mt-8 mb-3 scroll-mt-24 text-2xl font-semibold text-foreground">
+        <a href={`#${headingId}`} className="group flex items-center gap-2 hover:text-primary">
           {children}
-          <span className="opacity-0 transition-opacity group-hover:opacity-100">#</span>
+          <span
+            aria-hidden="true"
+            className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          >
+            #
+          </span>
         </a>
       </h3>
     );
@@ -162,7 +170,11 @@ const markdownComponents: Components = {
 
   // Tables (GFM)
   table: ({ children }: { children?: React.ReactNode }) => (
-    <div className="my-6 overflow-x-auto">
+    <div
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable table container needs keyboard horizontal scrolling
+      tabIndex={0}
+      className="my-6 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <table className="min-w-full divide-y divide-border">{children}</table>
     </div>
   ),

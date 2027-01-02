@@ -36,6 +36,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -112,7 +114,7 @@ jobs:
           npm start &
           echo "Waiting for server to be ready..."
           timeout=120
-          while ! curl -s http://localhost:3000 > /dev/null 2>&1; do
+          while ! curl -sf http://localhost:3000 > /dev/null 2>&1; do
             timeout=$((timeout - 1))
             if [ $timeout -le 0 ]; then
               echo "Server failed to start within timeout"
@@ -163,7 +165,7 @@ jobs:
         run: npm run e2e:assert-environment
         env:
           PLAYWRIGHT_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
-          PLAYWRIGHT_ENVIRONMENT_PROVISIONED: ${{ env.IS_EXTERNAL_PR != 'true' || env.SANITY_SECRETS_AVAILABLE == 'true' }}
+          PLAYWRIGHT_ENVIRONMENT_PROVISIONED: 'true'
 
       - name: Upload Playwright Report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

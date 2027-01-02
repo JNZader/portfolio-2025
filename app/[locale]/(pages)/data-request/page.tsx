@@ -47,12 +47,9 @@ export default async function DataRequestPage({
       <Section>
         <div className="max-w-3xl mx-auto">
           {showDeletedBanner && (
-            <div
-              role="status"
-              className="mb-8 rounded-lg border border-success/40 bg-success/10 p-4 text-sm font-medium text-success"
-            >
+            <output className="mb-8 block rounded-lg border border-success/40 bg-success/10 p-4 text-sm font-medium text-success">
               {tGdpr('deletedBanner')}
-            </div>
+            </output>
           )}
           <div className="space-y-12">
             {/* Export data */}

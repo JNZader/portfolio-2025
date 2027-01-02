@@ -43,7 +43,7 @@ Portfolio técnico personal en producción ([javierzader.com](https://www.javier
 - **Panel de administración (`/admin`):** Protegido en dos capas (`proxy.ts` exige cookie de sesión y NextAuth v5 beta valida GitHub OAuth contra la allowlist `ADMIN_EMAILS`, con sesión JWT de 8h). Ofrece dashboard de salud del sistema (`/api/admin/health` con auto-refresh cada 30s sobre DB, Resend y variables de entorno), integración opcional con UptimeRobot (`/api/admin/uptime` vía `UPTIME_ROBOT_API_KEY`) y envío de newsletters (`/admin/newsletter`) con prueba al admin y broadcast en lotes de 5 suscriptores activos (`BATCH_SIZE = 5`, paginado de a 100).
 - **Flujos GDPR (`/data-request`, `/privacy`):** Banner de consentimiento de cookies (`CookieConsent`), reabrible en cualquier momento desde el footer (`Preferencias de cookies`), que guarda la preferencia (`essential`, `analytics`) en una cookie del navegador (`cookie-consent`, 365 días); solicitud de exportación de datos personales (Art. 15, límite 3 req/h por email) y eliminación irreversible en transacción atómica de Prisma (límite 2 req/24h por email). Ambos flujos exigen confirmación por correo con tokens de un solo uso en Upstash Redis (expiración de 15 minutos) y devuelven respuestas idénticas exista o no el email (anti-enumeración). `ConsentLog` registra confirmaciones y bajas de newsletter (el banner de cookies solo guarda la preferencia en el navegador).
 - **Contacto y CV en PDF:** Formulario en `/contacto` (Server Action `sendContactEmail`) con Zod, sanitización `sanitize-html`, rate limiting (3 req/10 min por IP en producción) ejecutado antes de la verificación DNS/MX y el filtro de dominios desechables, más envío dual con Resend (sin persistencia en Postgres). El CV en PDF en ES/EN se genera en `/api/resume` con `jsPDF` y se descarga desde `/cv` (10 req/h por IP, `Cache-Control` 1h).
-- **Internacionalización (`next-intl`):** Español como idioma por defecto sin prefijo (`localePrefix: 'as-needed'`) e inglés bajo `/en`, con cambio explícito desde la interfaz (`localeDetection: false`) y 40 namespaces / 532 claves en `messages/es.json` y `messages/en.json`. La ruta `/sobre-mi` redirige de forma permanente a `/#sobre-mi` (o `/en#sobre-mi`).
+- **Internacionalización (`next-intl`):** Español como idioma por defecto sin prefijo (`localePrefix: 'as-needed'`) e inglés bajo `/en`, con cambio explícito desde la interfaz (`localeDetection: false`) y 40 namespaces / 534 claves en `messages/es.json` y `messages/en.json`. La ruta `/sobre-mi` redirige de forma permanente a `/#sobre-mi` (o `/en#sobre-mi`).
 - **Seguridad, SEO, accesibilidad y monitoreo:** `proxy.ts` aplica 4 buckets de rate limiting configurables por entorno (`page-read` 300/m, `page-mutation` 100/m, `api-read` 120/m, `api-mutation` 60/m), bloquea 14 user-agents de escáneres, valida `Origin` contra CSRF y refuerza headers; CSP estricta (`lib/security/csp.ts`), HSTS en producción, JSON-LD (`schema-dts`), Open Graph dinámico, `sitemap.ts`, `robots.ts`, accesibilidad WCAG 2.2 AA validada con `axe-core`, Sentry (client/server/edge), Vercel Analytics + Speed Insights y GA4 opcional.
 
 ## Chat publicado, modo local y pipeline ML
@@ -122,7 +122,7 @@ flowchart TB
 | --- | --- | --- |
 | **Framework y compilación** | Next.js `^16.5.2` (App Router), React `^19.3.1`, React Compiler, TypeScript `^6.0.3` | Renderizado híbrido RSC + ISR 1 h, tipado estricto y memoización automática vía `reactCompiler: true`. |
 | **Estilos y animaciones** | Tailwind CSS `^4.3.2` (CSS-first en `app/globals.css`), shadcn/ui, CSS scroll-driven animations | Tokens de color OKLCH y reveals/progreso de lectura sin JavaScript de cliente en el scroll. |
-| **Internacionalización** | `next-intl ^4.17.5` | Rutas ES sin prefijo y EN bajo `/en` con 40 namespaces y 532 claves sincronizadas por idioma. |
+| **Internacionalización** | `next-intl ^4.17.5` | Rutas ES sin prefijo y EN bajo `/en` con 40 namespaces y 534 claves sincronizadas por idioma. |
 | **CMS y repositorios** | Sanity `^7.1.0`, `next-sanity`, Octokit `^5.0.7`, Mermaid `^13.0.0`, Giscus | Edición visual en `/studio`, Markdown + Portable Text + Mermaid y sincronización automática de repos públicos. |
 | **Persistencia y correo** | PostgreSQL, Prisma `^7.10.1`, Upstash Redis, Resend, React Email, `jsPDF` | Double opt-in, consentimiento de cookies reabrible desde el footer, tokens GDPR de 15 min, rate limiting distribuido y descarga de CV en PDF. |
 | **Chat Q&A y ML local** | Vercel AI SDK (`ai ^7.0.133`, `@ai-sdk/google`), `@huggingface/transformers ^4.3.2`, Python `>=3.12` + `uv` | Respuestas acotadas por BM25 con fallback entre modelos Gemini, inferencia opcional 100% en navegador sin COOP/COEP y pipeline reproducible de LoRA + ONNX. |
@@ -134,10 +134,10 @@ flowchart TB
 | Dimensión | Dato |
 | --- | --- |
 | **Sitio en producción** | HTTP `200` en `/` (`https://www.javierzader.com/`) y `/en` |
-| **Versión y cadencia de releases** | `v2.38.8`, **237 tags** publicados |
-| **Superficie de aplicación** | **18** páginas (`page.tsx`), **13** API routes (`app/api/**/route.ts`) + `/feed.xml`, **3** archivos de Server Actions, **93** archivos en `components/`, **113** módulos en `lib/` (**24** en `lib/qa/`, **16** en `lib/qa/local/`), **16** módulos Python en `ml/portfolio_ft/` |
-| **Cobertura i18n** | **2** idiomas (`es`, `en`), **40** namespaces y **532** claves hoja idénticas en ambos diccionarios |
-| **Tests unitarios e integración (Vitest)** | **102** archivos (**54** unit + **48** integration), **749** casos `it()`/`test()` + **12** bloques `.each()` (**831** tests ejecutados en `npm run test:run`). Pisos en `vitest.config.ts`: `35%` líneas, `35%` statements, `30%` funciones, `25%` branches |
+| **Versión y cadencia de releases** | `v2.38.9`, **238 tags** publicados |
+| **Superficie de aplicación** | **18** páginas (`page.tsx`), **13** API routes (`app/api/**/route.ts`) + `/feed.xml`, **3** archivos de Server Actions, **93** archivos en `components/`, **106** módulos en `lib/` (**24** en `lib/qa/`, **16** en `lib/qa/local/`), **16** módulos Python en `ml/portfolio_ft/` |
+| **Cobertura i18n** | **2** idiomas (`es`, `en`), **40** namespaces y **534** claves hoja idénticas en ambos diccionarios |
+| **Tests unitarios e integración (Vitest)** | **103** archivos (**55** unit + **48** integration), **750** casos `it()`/`test()` + **12** bloques `.each()` (**833** tests ejecutados en `npm run test:run`). Pisos en `vitest.config.ts`: `35%` líneas, `35%` statements, `30%` funciones, `25%` branches |
 | **Tests E2E (Playwright + axe-core)** | **13** specs `.spec.ts`, **82** casos `test()` (+ **10** `test.skip()` y **2** `testInfo.skip()` condicionales) configurados en **5** perfiles de navegador (Chromium, Firefox, WebKit, Mobile Chrome / Pixel 5, Mobile Safari / iPhone 13) |
 | **Tests ML (pytest en CPU)** | **4** archivos, **22** funciones `test_*` |
 | **CI/CD y budgets de Lighthouse** | **8** workflows definidos (**4** activos en GitHub: `security`, `release`, `ml-tests`, `retrain-chat-model`; **4** pausados manualmente: `ci`, `test`, `e2e`, `lighthouse`). Assertions bloqueantes en `lighthouserc.js` sobre **6** URLs × **3** corridas (+ `lighthouserc.mobile.js` diagnóstico): Performance ≥ `0.90`, Accessibility ≥ `0.95`, Best Practices ≥ `0.90`, SEO ≥ `0.90`, CLS ≤ `0.1` |
@@ -316,7 +316,7 @@ portfolio-2025/
 ├── ml/                               # Paquete Python portfolio-ft (LoRA, eval, gate, ONNX, pytest)
 ├── sanity/                           # Config de Studio, cliente GROQ y 4 schemas
 ├── prisma/                           # schema.prisma (Subscriber, ConsentLog — PostgreSQL)
-├── i18n/ y messages/                 # routing.ts + es.json / en.json (40 namespaces, 532 claves)
+├── i18n/ y messages/                 # routing.ts + es.json / en.json (40 namespaces, 534 claves)
 ├── __tests__/                        # 102 archivos Vitest (54 unit + 48 integration)
 ├── e2e/                              # 13 specs Playwright + fixtures + reporter de entorno
 ├── ci-local/                         # Pipeline CI reproducible en Docker
@@ -330,7 +330,7 @@ portfolio-2025/
 
 | Capa | Herramientas | Alcance |
 | --- | --- | --- |
-| **Unit + Integration** | Vitest + `happy-dom` + Testing Library + MSW | 102 archivos (`__tests__/unit/` y `__tests__/integration/`), 749 casos `it()`/`test()` + 12 `.each()` (831 tests ejecutados). Cobertura v8 con pisos en `vitest.config.ts` (35% líneas/statements, 30% funciones, 25% branches). |
+| **Unit + Integration** | Vitest + `happy-dom` + Testing Library + MSW | 103 archivos (`__tests__/unit/` y `__tests__/integration/`), 750 casos `it()`/`test()` + 12 `.each()` (833 tests ejecutados). Cobertura v8 con pisos en `vitest.config.ts` (35% líneas/statements, 30% funciones, 25% branches). |
 | **E2E + A11y + Visual** | Playwright + `@axe-core/playwright` | 13 specs en `e2e/tests/` (82 casos `test()` + 10 `test.skip()` + 2 `testInfo.skip()` condicionales) sobre 5 navegadores: Chromium, Firefox, WebKit, Mobile Chrome y Mobile Safari. |
 | **ML (CPU)** | `uv` + `pytest` | 4 archivos en `ml/tests/` (22 funciones `test_*`) para armado de dataset, scoring, gate y conversión `q4f16`. |
 | **Calidad local** | Biome, Husky, `lint-staged`, Commitlint, `ci-local/` | Pre-commit con `lint-staged`, Conventional Commits en `commit-msg`, tests + `verify` en `pre-push` y réplica Docker en [`ci-local/README.md`](ci-local/README.md). |

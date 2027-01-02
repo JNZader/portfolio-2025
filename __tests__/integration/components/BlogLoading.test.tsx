@@ -1,8 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import BlogLoading from '@/app/[locale]/(pages)/blog/loading';
+import enMessages from '@/messages/en.json';
+import esMessages from '@/messages/es.json';
+import { NextIntlClientProvider } from 'next-intl';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+
+function renderBlogLoading(locale: 'es' | 'en' = 'es') {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : esMessages}>
+      <BlogLoading />
+    </NextIntlClientProvider>,
+  );
+}
 
 const LOADING_SOURCE = readFileSync(
   resolve(process.cwd(), 'app/[locale]/(pages)/blog/loading.tsx'),
@@ -12,12 +23,17 @@ const BLOG_E2E_SOURCE = readFileSync(resolve(process.cwd(), 'e2e/tests/blog.spec
 
 describe('BlogLoading static contract', () => {
   it('exposes one named busy status and decorative loading regions', () => {
-    render(<BlogLoading />);
+    renderBlogLoading();
 
     const statuses = screen.getAllByRole('status');
     expect(statuses).toHaveLength(1);
     expect(statuses[0]).toHaveAttribute('aria-busy', 'true');
-    expect(statuses[0]).toHaveAttribute('aria-label', 'Loading blog page');
+    expect(statuses[0]).toHaveAttribute('aria-label', esMessages.Common.loadingBlog);
+
+    const { unmount } = renderBlogLoading('en');
+    const allStatuses = screen.getAllByRole('status');
+    expect(allStatuses[1]).toHaveAttribute('aria-label', enMessages.Common.loadingBlog);
+    unmount();
 
     expect(screen.getByTestId('blog-loading-hero')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByTestId('blog-loading-filters')).toHaveAttribute('aria-hidden', 'true');
@@ -27,7 +43,7 @@ describe('BlogLoading static contract', () => {
   });
 
   it('models the hero and initial filter geometry without category placeholders', () => {
-    render(<BlogLoading />);
+    renderBlogLoading();
 
     const hero = screen.getByTestId('blog-loading-hero');
     expect(hero).toHaveClass('md:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]');
@@ -58,7 +74,7 @@ describe('BlogLoading static contract', () => {
   });
 
   it('keeps six cards with explicit image, content, and author regions', () => {
-    render(<BlogLoading />);
+    renderBlogLoading();
 
     expect(screen.getByTestId('blog-loading-cards')).toHaveClass(
       'grid',
@@ -75,7 +91,7 @@ describe('BlogLoading static contract', () => {
   });
 
   it('does not expose interactive or focusable placeholder descendants', () => {
-    render(<BlogLoading />);
+    renderBlogLoading();
 
     const status = screen.getByRole('status');
     expect(status.querySelector('a, button, input, select, textarea, form, [tabindex]')).toBeNull();

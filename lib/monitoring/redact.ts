@@ -1,23 +1,75 @@
-const SENSITIVE_KEY =
-  /^(?:authorization|cookie|set-cookie|email|userEmail|ip|ipAddress|clientIP|identifier|rawValue|password|secret|token|apiKey|api_key|privateKey|x-api-key|x-forwarded-for|x-real-ip|referer|userAgent|user-agent)$/i;
+const SENSITIVE_KEYS = new Set([
+  'authorization',
+  'cookie',
+  'set-cookie',
+  'email',
+  'useremail',
+  'ip',
+  'ipaddress',
+  'clientip',
+  'identifier',
+  'rawvalue',
+  'password',
+  'secret',
+  'token',
+  'apikey',
+  'api_key',
+  'privatekey',
+  'x-api-key',
+  'x-forwarded-for',
+  'x-real-ip',
+  'referer',
+  'useragent',
+  'user-agent',
+]);
+
 const SENSITIVE_CAMEL_SUFFIX = /(?:Token|Secret|Password|ApiKey|PrivateKey)$/;
 const SENSITIVE_SNAKE =
   /(^|[_-])(authorization|cookie|email|ip|forwarded|password|secret|token|api[-_]?key|referer|user[-_]?agent)([_-]|$)/i;
 const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
-// Match compressed (`::`) or multi-segment hex IPv6 addresses while leaving
-// plain decimal `HH:MM:SS` wall-clock timestamps untouched.
-const IPV6_TOKEN =
-  /(?<![0-9A-Za-z:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:|(?:[0-9a-f]{1,4}:){1,6}:[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,5}(?::[0-9a-f]{1,4}){1,2}|(?:[0-9a-f]{1,4}:){1,4}(?::[0-9a-f]{1,4}){1,3}|(?:[0-9a-f]{1,4}:){1,3}(?::[0-9a-f]{1,4}){1,4}|(?:[0-9a-f]{1,4}:){1,2}(?::[0-9a-f]{1,4}){1,5}|[0-9a-f]{1,4}:(?::[0-9a-f]{1,4}){1,6}|:(?::[0-9a-f]{1,4}){1,7}|::(?:ffff(?::0{1,4})?:)?(?:\d{1,3}\.){3}\d{1,3}|::1?)(?![0-9A-Za-z:])/gi;
 const PLAIN_TIME = /^\d{2}:\d{2}:\d{2}$/;
+const IPV6_CANDIDATE = /(?:[0-9a-f]{0,4}:){2,7}[0-9a-f:.]{0,15}/gi;
+const HEX_GROUP = /^[0-9a-f]{1,4}$/i;
+const IPV4_SEGMENT = /^(?:\d{1,3}\.){3}\d{1,3}$/;
 const BEARER = /\bBearer\s+[a-z0-9._~+/=-]+/gi;
 const TOKEN_QUERY = /([?&](?:token|code)=)[^&\s]+/gi;
+
+function countValidHexGroups(part: string): number | null {
+  if (part === '') return 0;
+  const groups = part.split(':');
+  for (let i = 0; i < groups.length; i += 1) {
+    const group = groups[i];
+    const isMappedIpv4 = i === groups.length - 1 && IPV4_SEGMENT.test(group);
+    if (!isMappedIpv4 && !HEX_GROUP.test(group)) {
+      return null;
+    }
+  }
+  return groups.length;
+}
+
+function isValidIpv6(candidate: string): boolean {
+  if (PLAIN_TIME.test(candidate)) return false;
+
+  const doubleColonParts = candidate.split('::');
+  if (doubleColonParts.length > 2) return false;
+
+  if (doubleColonParts.length === 1) {
+    const count = countValidHexGroups(candidate);
+    return count === 8;
+  }
+
+  const left = countValidHexGroups(doubleColonParts[0]);
+  const right = countValidHexGroups(doubleColonParts[1]);
+  if (left === null || right === null) return false;
+  return left + right <= 7;
+}
 
 export function redactString(value: string): string {
   return value
     .replace(EMAIL, '[REDACTED_EMAIL]')
     .replace(IPV4, '[REDACTED_IP]')
-    .replace(IPV6_TOKEN, (match) => (PLAIN_TIME.test(match) ? match : '[REDACTED_IP]'))
+    .replace(IPV6_CANDIDATE, (match) => (isValidIpv6(match) ? '[REDACTED_IP]' : match))
     .replace(BEARER, 'Bearer [REDACTED]')
     .replace(TOKEN_QUERY, '$1[REDACTED]');
 }
@@ -28,7 +80,9 @@ export function redactSensitiveData<T>(value: T): T {
   const visit = (input: unknown, key?: string): unknown => {
     if (
       key &&
-      (SENSITIVE_KEY.test(key) || SENSITIVE_CAMEL_SUFFIX.test(key) || SENSITIVE_SNAKE.test(key))
+      (SENSITIVE_KEYS.has(key.toLowerCase()) ||
+        SENSITIVE_CAMEL_SUFFIX.test(key) ||
+        SENSITIVE_SNAKE.test(key))
     ) {
       return '[REDACTED]';
     }

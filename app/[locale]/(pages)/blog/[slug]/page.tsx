@@ -129,9 +129,9 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
     openGraph: {
       title: post.seo?.metaTitle ?? post.title,
       description: post.seo?.metaDescription ?? post.excerpt,
-      url: localizedPath(`/blog/${slug}`, locale),
+      url: localizedPath(`/blog/${slug}`, 'es'),
       type: 'article',
-      ...ogLocaleFields(locale),
+      ...ogLocaleFields('es'),
       ...(ogImage && {
         images: [
           {
@@ -201,7 +201,7 @@ export default async function PostPage({ params }: Readonly<PostPageProps>) {
   // never example.com.
   const fullUrl = localizedUrl(`/blog/${slug}`, locale);
 
-  // Generate schemas
+  // Generate schemas (post content is monolingual Spanish matching canonical)
   const blogPostingSchema = generateBlogPostingSchema({
     title: post.title,
     description: post.excerpt,
@@ -210,7 +210,7 @@ export default async function PostPage({ params }: Readonly<PostPageProps>) {
     updatedAt: post._updatedAt,
     image: getImageUrl(post.mainImage, 1200, 630),
     keywords: post.categories?.map((cat) => cat.title),
-    locale,
+    locale: 'es',
   });
 
   const breadcrumbSchema = generateBreadcrumbSchema(

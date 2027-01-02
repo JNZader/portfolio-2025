@@ -238,4 +238,22 @@ describe('CookieConsent (GDPR)', () => {
     await flushHide();
     expect(screen.queryByRole('region', { name: 'Consentimiento de cookies' })).toBeNull();
   });
+
+  it('closes on Escape key without losing saved preferences when reopened', async () => {
+    mockGet.mockReturnValue(
+      JSON.stringify({ essential: true, analytics: true, version: VERSION })
+    );
+
+    render(<CookieConsent />);
+    await act(async () => {
+      globalThis.dispatchEvent(new CustomEvent('open-cookie-preferences'));
+    });
+
+    const banner = screen.getByRole('region', { name: 'Consentimiento de cookies' });
+    fireEvent.keyDown(banner, { key: 'Escape' });
+
+    expect(mockSet).not.toHaveBeenCalled();
+    await flushHide();
+    expect(screen.queryByRole('region', { name: 'Consentimiento de cookies' })).toBeNull();
+  });
 });

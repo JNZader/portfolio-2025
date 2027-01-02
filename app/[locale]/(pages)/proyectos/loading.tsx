@@ -1,3 +1,6 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
 import Container from '@/components/ui/Container';
 import Section from '@/components/ui/Section';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -6,8 +9,10 @@ const SKELETON_PROJECT_ITEMS = Array.from({ length: 6 }, (_, index) => `project-
 const SKELETON_TECH_CHIPS = Array.from({ length: 8 }, (_, index) => `tech-chip-skeleton-${index}`);
 
 export default function ProyectosLoading() {
+  const t = useTranslations('Common');
+
   return (
-    <output aria-busy="true" aria-label="Cargando proyectos" className="block">
+    <output aria-busy="true" aria-label={t('loadingProjects')} className="block">
       {/* Hero — mirrors InteriorHero used by the real page */}
       <Section
         container={false}

@@ -29,7 +29,7 @@ Individual routes set explicit cache policies suited to their freshness and sens
 | `/api/resume` (`app/api/resume/route.ts`) | `public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400` | Cache generated PDF resume for 1h |
 | `/api/health` (`app/api/health/route.ts`) | `no-cache, no-store, must-revalidate` | Always reflect live health probe state |
 | `/api/admin/health` (`app/api/admin/health/route.ts`) | `no-cache, no-store, must-revalidate` | Prevent caching admin system health status |
-| `/api/admin/uptime` (`app/api/admin/uptime/route.ts`) | `private, max-age=60` on success (`no-cache` on error) | Short private cache for authenticated admin uptime snapshot |
+| `/api/admin/uptime` (`app/api/admin/uptime/route.ts`) | `private, max-age=60` on success (errors omit `Cache-Control`) | Short private cache for authenticated admin uptime snapshot |
 | `/api/data-export/confirm` (`app/api/data-export/confirm/route.ts`) | `no-store, max-age=0` | Prevent caching personal GDPR export downloads |
 
 ### 3. CORS for Giscus Custom Theme (`next.config.ts`)

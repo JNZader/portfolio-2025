@@ -70,7 +70,9 @@
     "aGithub": "Visit GitHub profile",
     "aLinkedin": "Visit LinkedIn profile",
     "aEmail": "Send email",
-    "backToTopAria": "Back to top"
+    "backToTopAria": "Back to top",
+    "loadingProjects": "Loading projects",
+    "loadingBlog": "Loading blog"
   },
   "InteriorHero": {
     "legalBadge": "GDPR / Law 25,326",

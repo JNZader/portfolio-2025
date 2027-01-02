@@ -44,14 +44,14 @@ function ToggleSwitch({ id, checked, onChange, disabled }: Readonly<ToggleSwitch
       <span
         aria-hidden="true"
         className={cn(
-          'pointer-events-none relative inline-flex h-6 w-10 items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2',
-          checked ? 'bg-primary' : 'bg-muted-foreground/30'
+          'pointer-events-none relative inline-flex h-6 w-10 items-center rounded-full border-2 transition-colors duration-200 ease-in-out peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2',
+          checked ? 'border-primary bg-primary' : 'border-border bg-muted-foreground'
         )}
       >
         <span
           className={cn(
-            'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out',
-            checked ? 'translate-x-4' : 'translate-x-0'
+            'pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-lg ring-0 transition duration-200 ease-in-out',
+            checked ? 'translate-x-4 bg-primary-foreground' : 'translate-x-0 bg-background'
           )}
         />
       </span>
@@ -71,6 +71,7 @@ export function CookieConsent() {
     version: COOKIE_CONSENT_VERSION,
   });
   const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     setDefaultGAConsent();
@@ -126,7 +127,10 @@ export function CookieConsent() {
         clearTimeout(hideTimeoutRef.current);
       }
       setShow(true);
-      requestAnimationFrame(() => setIsVisible(true));
+      requestAnimationFrame(() => {
+        setIsVisible(true);
+        sectionRef.current?.focus();
+      });
     };
 
     globalThis.addEventListener('open-cookie-preferences', handleOpenPreferences);
@@ -199,8 +203,15 @@ export function CookieConsent() {
 
   return (
     <section
+      ref={sectionRef}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          handleClose();
+        }
+      }}
       className={cn(
-        'fixed inset-x-0 bottom-0 z-50 p-3 transition-all duration-300 ease-out sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[min(30rem,calc(100vw-2rem))] sm:p-0',
+        'fixed inset-x-0 bottom-0 z-50 p-3 transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inset-x-auto sm:left-4 sm:bottom-4 sm:w-[min(30rem,calc(100vw-2rem))] sm:p-0',
         isVisible ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
       )}
       aria-label={t('ariaLabel')}

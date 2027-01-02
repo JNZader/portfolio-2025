@@ -63,7 +63,11 @@ export function CodeBlock({ code, language, filename }: Readonly<CodeBlockProps>
       )}
 
       {/* Code */}
-      <div className="overflow-x-auto">
+      <div
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable code container needs keyboard horizontal scrolling
+        tabIndex={0}
+        className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <SyntaxHighlighter code={code} language={language} showLineNumbers wrapLines />
       </div>
     </div>

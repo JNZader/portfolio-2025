@@ -188,6 +188,31 @@ export function GET(_request: NextRequest) {
   );
 }
 
+async function enforceQaRateLimit(request: NextRequest): Promise<NextResponse | null> {
+  const clientId = getClientIdentifier(request);
+  const { success, reset, unavailable } = await safeRateLimit(qaRateLimiter, clientId, {
+    mode: 'fail-closed',
+    context: 'api/qa',
+  });
+  if (unavailable) {
+    return NextResponse.json(
+      { message: SERVICE_UNAVAILABLE.message },
+      { status: SERVICE_UNAVAILABLE.status, headers: { 'Retry-After': '30' } }
+    );
+  }
+  if (!success) {
+    const retryAfter =
+      typeof reset === 'number' && Number.isFinite(reset)
+        ? Math.max(1, Math.ceil((reset - Date.now()) / 1000))
+        : TOO_MANY_REQUESTS.fallbackRetryAfterSeconds;
+    return NextResponse.json(
+      { message: TOO_MANY_REQUESTS.message },
+      { status: TOO_MANY_REQUESTS.status, headers: { 'Retry-After': String(retryAfter) } }
+    );
+  }
+  return null;
+}
+
 export async function POST(request: NextRequest) {
   if (!verifyCsrf(request)) {
     return NextResponse.json(
@@ -214,33 +239,8 @@ export async function POST(request: NextRequest) {
     return invalidRequest();
   }
 
-  const clientId = getClientIdentifier(request);
-  const { success, reset, unavailable } = await safeRateLimit(qaRateLimiter, clientId, {
-    mode: 'fail-closed',
-    context: 'api/qa',
-  });
-  if (unavailable) {
-    return NextResponse.json(
-      { message: SERVICE_UNAVAILABLE.message },
-      {
-        status: SERVICE_UNAVAILABLE.status,
-        headers: { 'Retry-After': '30' },
-      }
-    );
-  }
-  if (!success) {
-    const retryAfter =
-      typeof reset === 'number' && Number.isFinite(reset)
-        ? Math.max(1, Math.ceil((reset - Date.now()) / 1000))
-        : TOO_MANY_REQUESTS.fallbackRetryAfterSeconds;
-    return NextResponse.json(
-      { message: TOO_MANY_REQUESTS.message },
-      {
-        status: TOO_MANY_REQUESTS.status,
-        headers: { 'Retry-After': String(retryAfter) },
-      }
-    );
-  }
+  const rateLimitResponse = await enforceQaRateLimit(request);
+  if (rateLimitResponse) return rateLimitResponse;
 
   if (isGreeting(query)) {
     return greetingAssistantResponse();
