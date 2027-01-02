@@ -3,8 +3,10 @@
 import type React from 'react';
 import type { Components } from 'react-markdown';
 import ReactMarkdown from 'react-markdown';
+import rehypeSanitize from 'rehype-sanitize';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
+import { MermaidDiagram } from '@/components/markdown/MermaidDiagram';
 import { Link } from '@/i18n/navigation';
 import { PROSE_CLASSES } from '@/lib/blog/prose-classes';
 import { slugifyHeading } from '@/lib/utils/toc';
@@ -134,6 +136,10 @@ const markdownComponents: Components = {
       );
     }
 
+    if (language === 'mermaid') {
+      return <MermaidDiagram chart={codeString} />;
+    }
+
     // Code block
     return <CodeBlock code={codeString} language={language} />;
   },
@@ -179,7 +185,7 @@ export function MarkdownRenderer({ content }: Readonly<MarkdownRendererProps>) {
     <div className={PROSE_CLASSES}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSlug]}
+        rehypePlugins={[rehypeSanitize, rehypeSlug]}
         components={markdownComponents}
       >
         {content}

@@ -18,7 +18,7 @@
       "startDate": "2024",
       "endDate": "Presente",
       "highlights": [
-        "Diseñé y construí 6 sistemas end-to-end: APiGen (plataforma de generación de código), APiGen Studio (editor visual de microservicios), Biogas Platform (monitoreo industrial con sensores en tiempo real y modelos predictivos), ghagga (code review con IA multi-agente), Consorcio Canalero (gestión hídrica, freelance para un cliente real) y mcp-llm-bridge (gateway de LLMs).",
+        "Diseñé y construí 6 sistemas end-to-end: APiGen (plataforma de generación de código), APiGen Studio (editor visual de microservicios), Biogas Platform (monitoreo industrial con telemetría en tiempo real y detección de anomalías con ML), ghagga (code review con IA multi-agente), Consorcio Canalero (gestión hídrica, freelance para un cliente real) y mcp-llm-bridge (gateway de LLMs).",
         "Además, herramientas para mi propio flujo de trabajo: plantillas para empezar proyectos nuevos, instalación y configuración automática de máquinas de desarrollo, y configuraciones de CLIs de IA.",
         "Trabajo con tests automatizados, conventional commits y especificaciones escritas antes del código (OpenSpec) en los proyectos donde corresponde.",
         "Uso asistentes de IA (Claude Code, Codex, opencode) como parte central del workflow, no como ayuda esporádica."
@@ -28,14 +28,14 @@
   "projects": [
     {
       "name": "Biogas Platform — Plataforma industrial de monitoreo",
-      "description": "Las plantas de biogás dependen de planillas Excel, sin visibilidad en tiempo real del estado de los equipos. Un gateway en el edge lee los sensores con inferencia de ML local que funciona offline, y en la nube el sistema detecta anomalías y predice fallos horas antes de que ocurran — pasando de un mantenimiento reactivo a uno predictivo.",
+      "description": "Las plantas de biogás dependen de planillas Excel, sin visibilidad en tiempo real del estado de los equipos. Un gateway en el edge procesa telemetría con inferencia de anomalías en ONNX offline, y un ensemble en la nube cruza el histórico para detectar deterioro gradual. La capa predictiva está implementada como demo / roadmap.",
       "highlights": [
-        "Estado: side project propio con dominio validado por un ingeniero ambiental que conoce el día a día de las plantas de biogás.",
-        "Edge gateway en Rust como nodo industrial autónomo: lee PLCs por Modbus TCP/RTU, almacena local en SQLite, hace inferencia ONNX (<50ms), funciona offline.",
-        "Modelos específicos por tarea: edge (Isolation Forest + Autoencoder para anomalías), cloud (LSTM + Prophet para forecasting de biogás/energía, Random Forest + XGBoost para predicción de fallos 4-24h adelante). SHAP para explicabilidad de cada predicción.",
-        "Pipeline de ML de nivel producción: entrenamiento en Python con scikit-learn, exportación a ONNX, despliegue en Rust con tests de paridad bit a bit. Aprendizaje continuo con reentrenamiento automático y drift detection (PSI) que monitorea degradación de modelos en producción.",
+        "Estado: side project propio con dominio validado por un ingeniero ambiental que conoce el día a día de las plantas de biogás (construido antes de operar contra uso diario real en planta).",
+        "Edge gateway en Rust como nodo industrial autónomo: lee PLCs por Modbus TCP/RTU, almacena local en SQLite y corre detección de anomalías ONNX offline (objetivo interno: <50ms, sin benchmark publicado).",
+        "IA por capas según función: edge (Z-score + Isolation Forest en ONNX para anomalías), cloud (ensemble Isolation Forest + LSTM Autoencoder con explicabilidad SHAP para anomalías) y capa predictiva (demo / roadmap, aún no productivizada: LSTM + Prophet para forecasting, Random Forest + XGBoost 4-24h adelante).",
+        "Pipeline de ML en Python con scikit-learn, exportación a ONNX y tests de paridad hacia Rust; el reentrenamiento automático y detección de drift (PSI) corresponden a la capa predictiva/roadmap.",
         "Monorepo con 5 apps: backend Go, edge gateway Rust, servicio de ML en Python, frontend React, app mobile (Ionic).",
-        "Prioriza el mantenimiento por la condición real de cada equipo, no por calendario fijo, reduciendo las paradas no planificadas.",
+        "Objetivo de roadmap: priorizar el mantenimiento por la condición real de cada equipo para reducir paradas no planificadas.",
         "Stack: Go + GORM + Gin, PostgreSQL, Redis, Mosquitto MQTT, Rust + Tokio + Axum, ONNX Runtime, Python, scikit-learn, React 19."
       ]
     },
@@ -59,7 +59,7 @@
         "Distintos agentes especializados (security, quality, performance) revisan en paralelo y se sintetizan en un informe único.",
         "12+ herramientas de análisis estático integradas (Semgrep, Trivy, Gitleaks, PMD, Biome, Ruff, etc.) con exportación SARIF para integrar con pipelines SecOps/SAST existentes.",
         "Health score por PR como métrica unificada que combina los hallazgos de los agentes y de los analizadores estáticos.",
-        "Un solo core atiende los 3 canales: GitHub App, CLI y dashboard SaaS, dentro de un monorepo Turborepo con 4 apps y 3 packages.",
+        "Un solo core atiende los 4 canales: GitHub App, GitHub Action, CLI y dashboard SaaS, dentro de un monorepo Turborepo con 4 apps y 3 packages.",
         "Stack: TypeScript, Turborepo + pnpm workspaces, Hono, BullMQ, Drizzle ORM, Vercel AI SDK, Octokit, React 19 + React Router 7 (dashboard), Commander (CLI), GitHub Action."
       ]
     },
@@ -83,7 +83,7 @@
         "No es solo modelado de entidades: diseña arquitecturas de microservicios completas (services, conexiones, gateway routes, flujos de eventos).",
         "Cuando los nodos tienen relaciones entre sí, la librería ELK los acomoda automáticamente para minimizar cruces de líneas; cuando son nodos sueltos, caen en una grilla regular.",
         "Exportación multiformato: ZIP de proyecto Spring Boot listo para correr, JSON del modelo, SQL DDL, y diagrama PNG/SVG del canvas.",
-        "Autoguardado en IndexedDB con historial de snapshots y safety snapshots antes de importaciones destructivas. WCAG 2.1 AA con atajos de teclado — el editor de grafos funciona sin mouse.",
+        "Autoguardado en IndexedDB con historial de snapshots y safety snapshots antes de importaciones destructivas. WCAG 2.1 AA en las superficies fuera del canvas con atajos de teclado.",
         "Stack: React 19, TypeScript 5.9, Vite 7, Mantine 8, Zustand, Zod, React Flow, ELK, Playwright, Vitest."
       ]
     },

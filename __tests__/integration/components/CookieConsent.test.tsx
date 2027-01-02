@@ -28,24 +28,18 @@ const mockUpdate = updateGAConsent as ReturnType<typeof vi.fn>;
 const COOKIE_KEY = 'cookie-consent';
 const VERSION = '1.0';
 
-/**
- * The banner is revealed via a 1000ms setTimeout (+ requestAnimationFrame for
- * the enter animation). Flush both to surface the banner in the DOM.
- */
 async function revealBanner() {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1000);
   });
 }
 
-/** Flush the 300ms exit-animation timer that unmounts the banner. */
 async function flushHide() {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(300);
   });
 }
 
-/** Parse the JSON payload written to the cookie by Cookies.set. */
 function lastCookiePayload() {
   expect(mockSet).toHaveBeenCalled();
   const [key, value, options] = mockSet.mock.calls[mockSet.mock.calls.length - 1];
@@ -60,7 +54,6 @@ describe('CookieConsent (GDPR)', () => {
   });
 
   afterEach(() => {
-    // Flush the 300ms hide timer (if any) before switching back to real timers
     vi.runOnlyPendingTimers();
     vi.useRealTimers();
   });
@@ -70,9 +63,7 @@ describe('CookieConsent (GDPR)', () => {
 
     render(<CookieConsent />);
 
-    // Default (denied) GA consent is set immediately on mount
     expect(mockSetDefault).toHaveBeenCalledTimes(1);
-    // Banner is NOT visible before the 1000ms delay elapses
     expect(screen.queryByRole('region', { name: 'Consentimiento de cookies' })).toBeNull();
 
     await revealBanner();
@@ -81,19 +72,17 @@ describe('CookieConsent (GDPR)', () => {
     expect(banner).toBeInTheDocument();
     expect(banner).toHaveClass('bottom-0');
     expect(banner).not.toHaveClass('top-16');
-    // No prior consent → GA consent is never "updated" from a stored value
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it('does NOT show the banner and applies stored consent when version matches', async () => {
     mockGet.mockReturnValue(
-      JSON.stringify({ essential: true, analytics: true, marketing: false, version: VERSION })
+      JSON.stringify({ essential: true, analytics: true, version: VERSION })
     );
 
     render(<CookieConsent />);
 
     expect(mockSetDefault).toHaveBeenCalledTimes(1);
-    // Stored analytics=true is replayed into GA consent
     expect(mockUpdate).toHaveBeenCalledWith(true);
 
     await revealBanner();
@@ -103,12 +92,11 @@ describe('CookieConsent (GDPR)', () => {
 
   it('re-shows the banner (migration path) when the stored version differs', async () => {
     mockGet.mockReturnValue(
-      JSON.stringify({ essential: true, analytics: true, marketing: true, version: '0.9' })
+      JSON.stringify({ essential: true, analytics: true, version: '0.9' })
     );
 
     render(<CookieConsent />);
 
-    // Outdated version → do NOT trust stored analytics, re-prompt instead
     expect(mockUpdate).not.toHaveBeenCalled();
 
     await revealBanner();
@@ -132,7 +120,7 @@ describe('CookieConsent (GDPR)', () => {
     ).toBeInTheDocument();
   });
 
-  it('Accept all → persists analytics:true, marketing:true and enables GA analytics', async () => {
+  it('Accept all → persists essential:true, analytics:true and enables GA analytics', async () => {
     render(<CookieConsent />);
     await revealBanner();
 
@@ -140,31 +128,28 @@ describe('CookieConsent (GDPR)', () => {
 
     const { key, prefs, options } = lastCookiePayload();
     expect(key).toBe(COOKIE_KEY);
-    expect(prefs).toMatchObject({
+    expect(prefs).toEqual({
       essential: true,
       analytics: true,
-      marketing: true,
       version: VERSION,
     });
     expect(options).toMatchObject({ expires: 365 });
     expect(mockUpdate).toHaveBeenCalledWith(true);
 
-    // Banner hides after the 300ms exit animation timer
     await flushHide();
     expect(screen.queryByRole('region', { name: 'Consentimiento de cookies' })).toBeNull();
   });
 
-  it('Essential only → persists analytics:false, marketing:false and disables GA analytics', async () => {
+  it('Essential only → persists analytics:false and disables GA analytics', async () => {
     render(<CookieConsent />);
     await revealBanner();
 
     fireEvent.click(screen.getByRole('button', { name: 'Solo necesarias' }));
 
     const { prefs } = lastCookiePayload();
-    expect(prefs).toMatchObject({
+    expect(prefs).toEqual({
       essential: true,
       analytics: false,
-      marketing: false,
       version: VERSION,
     });
     expect(mockUpdate).toHaveBeenCalledWith(false);
@@ -173,7 +158,7 @@ describe('CookieConsent (GDPR)', () => {
     expect(screen.queryByRole('region', { name: 'Consentimiento de cookies' })).toBeNull();
   });
 
-  it('X close button behaves as "essential only" (analytics:false)', async () => {
+  it('X close button behaves as "essential only" when no stored consent exists', async () => {
     render(<CookieConsent />);
     await revealBanner();
 
@@ -182,22 +167,20 @@ describe('CookieConsent (GDPR)', () => {
     );
 
     const { prefs } = lastCookiePayload();
-    expect(prefs).toMatchObject({ analytics: false, marketing: false, version: VERSION });
+    expect(prefs).toEqual({ essential: true, analytics: false, version: VERSION });
     expect(mockUpdate).toHaveBeenCalledWith(false);
   });
 
-  it('Customize → toggle analytics on → Save persists the custom analytics choice', async () => {
+  it('Customize → shows 2 switches (essential + analytics) and persists custom choice', async () => {
     render(<CookieConsent />);
     await revealBanner();
 
-    // Switches are hidden until "Personalizar" is clicked
     expect(screen.queryAllByRole('switch')).toHaveLength(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'Personalizar' }));
 
-    // Now the three toggles are revealed: [essential(disabled), analytics, marketing]
     const switches = screen.getAllByRole('switch');
-    expect(switches).toHaveLength(3);
+    expect(switches).toHaveLength(2);
     const analyticsSwitch = switches[1];
     expect(analyticsSwitch).toHaveAttribute('aria-checked', 'false');
 
@@ -207,10 +190,9 @@ describe('CookieConsent (GDPR)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar preferencias' }));
 
     const { prefs } = lastCookiePayload();
-    expect(prefs).toMatchObject({
+    expect(prefs).toEqual({
       essential: true,
       analytics: true,
-      marketing: false,
       version: VERSION,
     });
     expect(mockUpdate).toHaveBeenCalledWith(true);
@@ -224,7 +206,36 @@ describe('CookieConsent (GDPR)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar preferencias' }));
 
     const { prefs } = lastCookiePayload();
-    expect(prefs).toMatchObject({ analytics: false, marketing: false, version: VERSION });
+    expect(prefs).toEqual({ essential: true, analytics: false, version: VERSION });
     expect(mockUpdate).toHaveBeenCalledWith(false);
+  });
+
+  it('reopens with saved analytics preloaded when open-cookie-preferences is dispatched', async () => {
+    mockGet.mockReturnValue(
+      JSON.stringify({ essential: true, analytics: true, version: VERSION })
+    );
+
+    render(<CookieConsent />);
+    await revealBanner();
+    expect(screen.queryByRole('region', { name: 'Consentimiento de cookies' })).toBeNull();
+
+    await act(async () => {
+      globalThis.dispatchEvent(new CustomEvent('open-cookie-preferences'));
+    });
+
+    const banner = screen.getByRole('region', { name: 'Consentimiento de cookies' });
+    expect(banner).toBeInTheDocument();
+    const switches = screen.getAllByRole('switch');
+    expect(switches).toHaveLength(2);
+    expect(switches[1]).toHaveAttribute('aria-checked', 'true');
+
+    // Dismissing via X when a valid cookie already exists does not overwrite stored preferences
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Cerrar y aceptar solo esenciales' })
+    );
+    expect(mockSet).not.toHaveBeenCalled();
+
+    await flushHide();
+    expect(screen.queryByRole('region', { name: 'Consentimiento de cookies' })).toBeNull();
   });
 });

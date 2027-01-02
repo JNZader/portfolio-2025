@@ -269,7 +269,7 @@ describe('minimum 44px touch targets', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Personalizar' }));
 
     const switches = screen.getAllByRole('switch');
-    expect(switches).toHaveLength(3);
+    expect(switches).toHaveLength(2);
     for (const switchEl of switches) {
       expect(switchEl).toHaveClass('size-11');
     }

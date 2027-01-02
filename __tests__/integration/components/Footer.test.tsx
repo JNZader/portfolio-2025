@@ -51,6 +51,13 @@ describe('Footer redesign (Option A)', () => {
     const scrollTopBtn = screen.getByRole('button', { name: es.Footer.backToTop });
     expect(scrollTopBtn).toBeInTheDocument();
 
+    const cookieBtn = screen.getByRole('button', { name: es.Footer.cookiePreferences });
+    const eventSpy = vi.fn();
+    globalThis.addEventListener('open-cookie-preferences', eventSpy);
+    fireEvent.click(cookieBtn);
+    expect(eventSpy).toHaveBeenCalledTimes(1);
+    globalThis.removeEventListener('open-cookie-preferences', eventSpy);
+
     const bottomBarWrap = container.querySelector('[data-footer-bottom-bar]')?.parentElement;
     expect(bottomBarWrap).toHaveClass('pb-24', 'sm:pb-5', 'sm:pr-40');
 

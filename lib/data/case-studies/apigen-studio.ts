@@ -155,7 +155,9 @@ export const apigenStudio: SanityProject = {
       'El README tiene una justificación para Mantine; en retrospectiva el tradeoff fue real. El producto avanzó más rápido al principio y paga un pequeño impuesto ahora cada vez que el editor necesita patrones de UI que pelean con los defaults de Mantine.'
     ),
     block('Foto de la arquitectura', 'h2'),
-    block('Aplicación solo-navegador, sin backend propio:'),
+    block(
+      'Aplicación solo-navegador, sin backend propio de Studio (al exportar, delega la generación en el backend de APiGen):'
+    ),
     bullet(
       'React 19 + TypeScript 5.9 + Vite 7 — toolchain moderno, HMR rápido, builds optimizados.'
     ),
@@ -297,7 +299,9 @@ export const apigenStudio: SanityProject = {
       "The README has a justification for Mantine; in retrospect the tradeoff was real. The product moved faster early on and pays a bit of a tax now whenever the editor needs UI patterns that fight Mantine's defaults."
     ),
     block('Architecture Snapshot', 'h2'),
-    block('Browser-only application, no custom backend:'),
+    block(
+      'Browser-only app, no Studio backend of its own (exports delegate code generation to the APiGen backend):'
+    ),
     bullet('React 19 + TypeScript 5.9 + Vite 7 — modern toolchain, fast HMR, optimized builds.'),
     bullet(
       'Mantine 8 for UI primitives; React Flow for canvas; ELK for layered graph layout with grid fallback.'

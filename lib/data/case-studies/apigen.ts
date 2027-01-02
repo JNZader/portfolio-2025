@@ -39,7 +39,7 @@ export const apigen: SanityProject = {
       'Genera para 12 combinaciones de lenguaje y framework. Nueve de ellas pasan por un job de CI que compila el proyecto generado con el toolchain nativo de cada lenguaje (go build, cargo check, dotnet build, tsc) en lugar de comparar contra strings esperados. Esa distinción importa: un golden test en verde no garantiza que el código compile.'
     ),
     block('De un vistazo', 'h3'),
-    bullet('~510.000 líneas de Java en 24 módulos Gradle, 8.406 tests'),
+    bullet('~510.000 líneas de Java en 22 módulos Gradle, 8.406 tests'),
     bullet('12 combinaciones de lenguaje/framework; 9 con gate de compilación nativo en CI'),
     bullet(
       '9 dialectos de base de datos; deploy a 4 nubes (AWS, Azure, GCP, DigitalOcean) con Terraform'
@@ -242,7 +242,7 @@ export const apigen: SanityProject = {
       "It generates for 12 language/framework combinations. Nine of them go through a CI job that compiles the generated project with each language's native toolchain (go build, cargo check, dotnet build, tsc) instead of comparing against expected strings. That distinction matters: a green golden test does not guarantee the code compiles."
     ),
     block('At a glance', 'h3'),
-    bullet('~510,000 lines of Java across 24 Gradle modules, 8,406 tests'),
+    bullet('~510,000 lines of Java across 22 Gradle modules, 8,406 tests'),
     bullet('12 language/framework targets; 9 with a native compile gate in CI'),
     bullet(
       '9 database dialects; deploys to 4 clouds (AWS, Azure, GCP, DigitalOcean) via Terraform'

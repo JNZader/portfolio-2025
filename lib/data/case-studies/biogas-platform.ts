@@ -8,9 +8,9 @@ export const biogasPlatform: SanityProject = {
     current: 'biogas-platform',
   },
   excerpt:
-    'Plataforma industrial para plantas de biogás en producción: ingesta de telemetría en tiempo real por MQTT, detección de anomalías en tres capas (edge en Rust + ONNX, ensemble en la nube) y multi-tenancy con row-level security real en Postgres.',
+    'Plataforma industrial para operación en plantas de biogás: ingesta de telemetría en tiempo real por MQTT, detección de anomalías en tres capas (edge en Rust + ONNX, ensemble en la nube) y multi-tenancy con row-level security real en Postgres.',
   excerptEn:
-    'An industrial platform for biogas plants in production: real-time MQTT telemetry ingestion, three-layer anomaly detection (Rust + ONNX at the edge, a cloud ensemble), and multi-tenancy with real row-level security in Postgres.',
+    'An industrial platform for biogas plant operations: real-time MQTT telemetry ingestion, three-layer anomaly detection (Rust + ONNX at the edge, a cloud ensemble), and multi-tenancy with real row-level security in Postgres.',
   technologies: [
     'Go',
     'Mosquitto MQTT',
@@ -34,7 +34,7 @@ export const biogasPlatform: SanityProject = {
   displayOrder: 1,
   body: [
     block(
-      'Las alarmas por umbral fijo son fáciles de escribir y malas para detectar deterioro gradual: cuando un sensor cruza el límite, la condición que lo llevó ahí ya lleva rato. Esta plataforma monitorea plantas de biogás en producción, ingiere su telemetría en tiempo real por MQTT, y apunta a esa brecha —la deriva que un umbral no ve.'
+      'Las alarmas por umbral fijo son fáciles de escribir y malas para detectar deterioro gradual: cuando un sensor cruza el límite, la condición que lo llevó ahí ya lleva rato. Esta plataforma monitorea plantas de biogás, ingiere su telemetría en tiempo real por MQTT, y apunta a esa brecha —la deriva que un umbral no ve.'
     ),
     block(
       'La detección corre en dos lugares a propósito. En el edge, cerca del sensor, un Z-score y un IsolationForest exportado a ONNX marcan anomalías al instante, sin depender de la red. En la nube, un ensemble más pesado (IsolationForest + LSTM Autoencoder) cruza el histórico que el edge no tiene. Si un modelo del edge no está cargado, esa capa cae a la anterior en vez de cortar la ingesta.'
@@ -46,7 +46,9 @@ export const biogasPlatform: SanityProject = {
     bullet('~580.000 líneas entre Go, Rust, Python y TypeScript'),
     bullet('124 tablas bajo RLS: 239 políticas, rol de aplicación bajo NOBYPASSRLS'),
     bullet('6.528 tests, con suite de integración contra Postgres real'),
-    bullet('2.656 commits, 67 merge requests en ~5 meses; en producción'),
+    bullet(
+      '2.656 commits, 67 merge requests en ~5 meses; construida antes del uso diario en planta'
+    ),
     mermaid(
       `flowchart LR
   PLC["PLCs / sensors"] -->|Modbus TCP/RTU| EDGE["Rust edge gateway"]
@@ -193,7 +195,7 @@ export const biogasPlatform: SanityProject = {
       'Edge gateway autónomo en Rust (v2.1.0) — Modbus TCP/RTU a los PLCs, SQLite offline-first con cola de sync, inferencia de anomalías de baja latencia sobre ONNX (diseñada para <50ms), LLM on-device con agentes de IA, actualizaciones de modelos por OTA con verificación de firma ed25519, PWA de dashboard embebida.'
     ),
     bullet(
-      'IA de tres capas: detección de anomalías en el edge (Z-score + Isolation Forest en ONNX) y en la nube (ensemble Isolation Forest + LSTM Autoencoder) con explicabilidad SHAP —ambas en producción—, más una capa predictiva (forecasts LSTM + Prophet, predicciones de fallo Random Forest + XGBoost con 4-24h de anticipación) marcada como demo en el código, no productivizada.'
+      'IA de tres capas: detección de anomalías en el edge (Z-score + Isolation Forest en ONNX) y en la nube (ensemble Isolation Forest + LSTM Autoencoder) con explicabilidad SHAP —ambas implementadas en el sistema—, más una capa predictiva (forecasts LSTM + Prophet, predicciones de fallo Random Forest + XGBoost con 4-24h de anticipación) marcada como demo en el código, no productivizada.'
     ),
     bullet(
       'Mantenimiento predictivo por condición real de equipo es el objetivo de roadmap para reemplazar el mantenimiento reactivo o por calendario — hoy la capa predictiva que lo alimentaría está marcada como demo en el código, no productivizada.'
@@ -259,7 +261,7 @@ export const biogasPlatform: SanityProject = {
   ],
   bodyEn: [
     block(
-      'Fixed-threshold alarms are easy to write and bad at catching gradual deterioration: by the time a sensor crosses the limit, whatever drove it there has been going on for a while. This platform monitors biogas plants in production, ingests their telemetry in real time over MQTT, and targets that gap —the drift a threshold does not see.'
+      'Fixed-threshold alarms are easy to write and bad at catching gradual deterioration: by the time a sensor crosses the limit, whatever drove it there has been going on for a while. This platform monitors biogas plants, ingests their telemetry in real time over MQTT, and targets that gap —the drift a threshold does not see.'
     ),
     block(
       'Detection runs in two places on purpose. At the edge, close to the sensor, a Z-score and an IsolationForest exported to ONNX flag anomalies instantly, with no dependency on the network. In the cloud, a heavier ensemble (IsolationForest + LSTM Autoencoder) cross-references history the edge does not have. If an edge model is not loaded, that layer falls back to the previous one instead of cutting off ingestion.'
@@ -271,7 +273,7 @@ export const biogasPlatform: SanityProject = {
     bullet('~580,000 lines across Go, Rust, Python and TypeScript'),
     bullet('124 tables under RLS: 239 policies, application role running as NOBYPASSRLS'),
     bullet('6,528 tests, including an integration suite against real Postgres'),
-    bullet('2,656 commits, 67 merge requests over ~5 months; in production'),
+    bullet('2,656 commits, 67 merge requests over ~5 months; built ahead of daily plant rollout'),
     mermaid(
       `flowchart LR
   PLC["PLCs / sensors"] -->|Modbus TCP/RTU| EDGE["Rust edge gateway"]
@@ -418,7 +420,7 @@ export const biogasPlatform: SanityProject = {
       'Autonomous edge gateway in Rust (v2.1.0) — Modbus TCP/RTU to PLCs, offline-first SQLite with sync queue, low-latency ONNX anomaly inference (designed for under 50ms), on-device LLM with AI agents, OTA model updates with ed25519 signature verification, embedded dashboard PWA.'
     ),
     bullet(
-      'Three-layer AI: edge anomaly detection (Z-score + Isolation Forest on ONNX) and cloud detection (Isolation Forest + LSTM Autoencoder ensemble, SHAP explainability) —both in production—, plus a predictive layer (LSTM + Prophet forecasts, Random Forest + XGBoost failure predictions 4-24h ahead) that is demo-labeled in the code, not yet in production.'
+      'Three-layer AI: edge anomaly detection (Z-score + Isolation Forest on ONNX) and cloud detection (Isolation Forest + LSTM Autoencoder ensemble, SHAP explainability) —both implemented end-to-end—, plus a predictive layer (LSTM + Prophet forecasts, Random Forest + XGBoost failure predictions 4-24h ahead) that is demo-labeled in the code, not yet in production.'
     ),
     bullet(
       'Predictive maintenance based on real equipment condition is the roadmap goal to replace reactive or calendar-based maintenance — today the predictive layer that would feed it is demo-labeled in the code, not yet in production.'
