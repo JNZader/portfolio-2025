@@ -168,7 +168,7 @@ describe('batch 1: newsletter page drops invented metrics', () => {
     const { default: NewsletterPage } = await import('@/app/[locale]/(pages)/newsletter/page');
     render(await NewsletterPage({ params: Promise.resolve({ locale: 'es' }) }));
 
-    expect(screen.getByText('Semanal')).toBeInTheDocument();
+    expect(screen.getByText('Ocasional')).toBeInTheDocument();
     expect(screen.queryByText('1,234+')).not.toBeInTheDocument();
     expect(screen.queryByText('42%')).not.toBeInTheDocument();
   });

@@ -18,7 +18,7 @@
       "startDate": "2024",
       "endDate": "Present",
       "highlights": [
-        "Designed and built 6 end-to-end systems: APiGen (a code-generation platform), APiGen Studio (a visual microservices editor), Biogas Platform (industrial monitoring with real-time sensors and predictive models), ghagga (multi-agent AI code review), Consorcio Canalero (water-network management, freelance for a real client), and mcp-llm-bridge (an LLM gateway).",
+        "Designed and built 6 end-to-end systems: APiGen (a code-generation platform), APiGen Studio (a visual microservices editor), Biogas Platform (industrial monitoring with real-time telemetry and ML anomaly detection), ghagga (multi-agent AI code review), Consorcio Canalero (water-network management, freelance for a real client), and mcp-llm-bridge (an LLM gateway).",
         "Alongside those, tooling for my own workflow: starter templates for new projects, automated setup and configuration for development machines, and AI CLI configurations.",
         "I work with automated tests, conventional commits, and specs written before the code (OpenSpec) on the projects where it pays off.",
         "AI assistants (Claude Code, Codex, opencode) are a core part of my workflow, not an occasional helper."
@@ -28,14 +28,14 @@
   "projects": [
     {
       "name": "Biogas Platform — Industrial monitoring platform",
-      "description": "Biogas plants run on spreadsheets, with no real-time visibility into equipment health. An edge gateway reads the sensors with local ML inference that keeps working offline, and in the cloud the system flags anomalies and predicts failures hours before they happen — moving from reactive maintenance to predictive.",
+      "description": "Biogas plants run on spreadsheets, with no real-time visibility into equipment health. An edge gateway processes telemetry with offline ONNX anomaly inference, and a cloud ensemble cross-references history to catch gradual drift. The predictive layer is implemented as a demo / roadmap feature.",
       "highlights": [
-        "Status: my own side project, with the domain validated by an environmental engineer who knows the day-to-day of running biogas plants.",
-        "Rust edge gateway as a standalone industrial node: reads PLCs over Modbus TCP/RTU, stores locally in SQLite, runs ONNX inference (<50ms), works offline.",
-        "Task-specific models: edge (Isolation Forest + Autoencoder for anomalies), cloud (LSTM + Prophet for biogas/energy forecasting, Random Forest + XGBoost to predict failures 4-24h ahead). SHAP for explainability on every prediction.",
-        "Production-grade ML pipeline: training in Python with scikit-learn, export to ONNX, deployment in Rust with bit-for-bit parity tests. Continuous learning with automatic retraining and drift detection (PSI) that watches for model degradation in production.",
+        "Status: my own side project, with the domain validated by an environmental engineer who knows the day-to-day of running biogas plants (built before running against real daily plant operation).",
+        "Rust edge gateway as a standalone industrial node: reads PLCs over Modbus TCP/RTU, stores locally in SQLite, and runs offline ONNX anomaly inference (internal target: <50ms, no published benchmark).",
+        "Task-specific AI layers: edge (Z-score + Isolation Forest on ONNX for anomalies), cloud (Isolation Forest + LSTM Autoencoder ensemble with SHAP explainability for anomalies), and a predictive layer (demo / roadmap, not yet in production: LSTM + Prophet for forecasting, Random Forest + XGBoost 4-24h ahead).",
+        "ML pipeline in Python with scikit-learn, ONNX export, and Rust parity tests; automated retraining and PSI drift detection belong to the predictive/roadmap layer.",
         "Monorepo with 5 apps: Go backend, Rust edge gateway, Python ML service, React frontend, mobile app (Ionic).",
-        "Schedules maintenance by each machine's actual condition rather than a fixed calendar, cutting unplanned downtime.",
+        "Roadmap goal: schedule maintenance by each machine's actual condition to cut unplanned downtime.",
         "Stack: Go + GORM + Gin, PostgreSQL, Redis, Mosquitto MQTT, Rust + Tokio + Axum, ONNX Runtime, Python, scikit-learn, React 19."
       ]
     },
@@ -59,7 +59,7 @@
         "Specialized agents (security, quality, performance) review in parallel and get synthesized into a single report.",
         "12+ static-analysis tools integrated (Semgrep, Trivy, Gitleaks, PMD, Biome, Ruff, and more) with SARIF export to plug into existing SecOps/SAST pipelines.",
         "A per-PR health score as a unified metric that combines findings from the agents and the static analyzers.",
-        "One core serves all 3 channels — GitHub App, CLI, and SaaS dashboard — inside a Turborepo monorepo with 4 apps and 3 packages.",
+        "One core serves all 4 channels — GitHub App, GitHub Action, CLI, and SaaS dashboard — inside a Turborepo monorepo with 4 apps and 3 packages.",
         "Stack: TypeScript, Turborepo + pnpm workspaces, Hono, BullMQ, Drizzle ORM, Vercel AI SDK, Octokit, React 19 + React Router 7 (dashboard), Commander (CLI), GitHub Action."
       ]
     },
@@ -83,7 +83,7 @@
         "It's not just entity modeling: it designs full microservice architectures (services, connections, gateway routes, event flows).",
         "When nodes are related to each other, the ELK library lays them out automatically to minimize line crossings; when they're standalone, they fall into a regular grid.",
         "Multi-format export: a ready-to-run Spring Boot project ZIP, the model as JSON, SQL DDL, and a PNG/SVG diagram of the canvas.",
-        "Autosave to IndexedDB with snapshot history and safety snapshots before destructive imports. WCAG 2.1 AA with keyboard shortcuts — the graph editor works without a mouse.",
+        "Autosave to IndexedDB with snapshot history and safety snapshots before destructive imports. WCAG 2.1 AA on non-canvas surfaces with keyboard shortcuts.",
         "Stack: React 19, TypeScript 5.9, Vite 7, Mantine 8, Zustand, Zod, React Flow, ELK, Playwright, Vitest."
       ]
     },

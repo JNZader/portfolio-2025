@@ -5,7 +5,7 @@ export function PrivacyEs() {
   return (
     <>
       <p className="lead">
-        Última actualización: <time dateTime="2025-01-01">Enero de 2025</time>
+        Última actualización: <time dateTime="2027-01-02">Enero de 2027</time>
       </p>
       <hr />
 
@@ -24,23 +24,35 @@ export function PrivacyEs() {
       <h3>2.1 Información que Proporcionas Directamente</h3>
       <ul>
         <li>
-          <strong>Newsletter:</strong> Email, fecha de suscripción, preferencias de consentimiento
+          <strong>Newsletter:</strong> Email, estado de confirmación, historial de consentimientos y
+          preferencias de suscripción
         </li>
         <li>
-          <strong>Formulario de Contacto:</strong> Nombre, email, mensaje
+          <strong>Formulario de Contacto:</strong> Nombre, email y mensaje (enviado por correo
+          electrónico; no se almacena en base de datos propia)
+        </li>
+        <li>
+          <strong>Chat Q&amp;A (modo servidor):</strong> La pregunta enviada para responder sobre
+          proyectos y formación publicados (el modo local opt-in procesa la consulta en tu navegador
+          sin enviarla al servidor)
         </li>
       </ul>
       <h3>2.2 Información Recopilada Automáticamente</h3>
       <ul>
         <li>
-          <strong>Cookies:</strong> Preferencias de cookies, sesión
+          <strong>Cookies:</strong> Preferencias de consentimiento (cookie{' '}
+          <code>cookie-consent</code>) y cookies de sesión administrativa solo si inicias sesión en{' '}
+          <code>/admin</code>
         </li>
         <li>
-          <strong>Metadata:</strong> Dirección IP, User-Agent, navegador, dispositivo
+          <strong>Metadata:</strong> Dirección IP (usada para rate limiting y seguridad),
+          User-Agent, navegador y dispositivo
         </li>
         <li>
-          <strong>Analytics:</strong> Páginas visitadas, tiempo de permanencia (solo si autorizas
-          cookies de analytics)
+          <strong>Telemetría y Analytics:</strong> Vercel Web Analytics y Speed Insights recopilan
+          métricas agregadas de tráfico y rendimiento sin cookies publicitarias; Google Analytics 4
+          (GA4) solo se carga si está habilitado en el entorno y lo autorizas explícitamente en las
+          preferencias de cookies
         </li>
       </ul>
 
@@ -49,17 +61,19 @@ export function PrivacyEs() {
       <ul>
         <li>
           <strong>Newsletter:</strong> Enviarte emails con contenido y actualizaciones (solo con tu
-          consentimiento explícito)
+          consentimiento explícito mediante doble opt-in)
         </li>
         <li>
-          <strong>Responder consultas:</strong> Procesar y responder tus mensajes de contacto
+          <strong>Responder consultas:</strong> Procesar y responder tus mensajes de contacto o
+          consultas del chat publicado
         </li>
         <li>
-          <strong>Mejorar el sitio:</strong> Analizar el uso del sitio para mejorar la experiencia
-          (si autorizas cookies de analytics)
+          <strong>Mejorar y proteger el sitio:</strong> Monitorear errores, aplicar rate limiting y
+          analizar métricas de rendimiento y uso
         </li>
         <li>
-          <strong>Cumplimiento legal:</strong> Cumplir con obligaciones legales y resolver disputas
+          <strong>Cumplimiento legal:</strong> Cumplir con obligaciones legales y atender
+          solicitudes de acceso o eliminación de datos
         </li>
       </ul>
 
@@ -68,19 +82,23 @@ export function PrivacyEs() {
       <h3>4.1 Ley Argentina 25.326</h3>
       <ul>
         <li>
-          <strong>Consentimiento (Art. 5):</strong> Para newsletter y cookies no esenciales
+          <strong>Consentimiento (Art. 5):</strong> Para newsletter y cookies opcionales de
+          analytics (GA4)
         </li>
         <li>
-          <strong>Interés legítimo:</strong> Para analytics y mejoras del sitio
+          <strong>Interés legítimo:</strong> Para seguridad, rate limiting, telemetría agregada sin
+          cookies publicitarias y estabilidad del sitio
         </li>
       </ul>
       <h3>4.2 GDPR (para visitantes de la UE)</h3>
       <ul>
         <li>
-          <strong>Consentimiento (Art. 6.1.a):</strong> Para newsletter y cookies no esenciales
+          <strong>Consentimiento (Art. 6.1.a):</strong> Para newsletter y cookies opcionales de
+          analytics (GA4)
         </li>
         <li>
-          <strong>Interés legítimo (Art. 6.1.f):</strong> Para analytics y mejoras del sitio
+          <strong>Interés legítimo (Art. 6.1.f):</strong> Para seguridad, prevención de abuso,
+          monitoreo de errores y métricas técnicas agregadas
         </li>
       </ul>
 
@@ -88,11 +106,43 @@ export function PrivacyEs() {
       <p>
         <strong>NO vendo ni alquilo tu información personal.</strong>
       </p>
-      <p>Comparto información solo con:</p>
+      <p>
+        Los datos pueden ser procesados por los siguientes proveedores según el flujo utilizado:
+      </p>
       <ul>
         <li>
-          <strong>Proveedores de servicios:</strong> Resend (emails), Upstash (rate limiting),
-          Vercel (hosting)
+          <strong>Vercel:</strong> Hosting, red edge, Web Analytics y Speed Insights
+        </li>
+        <li>
+          <strong>PostgreSQL:</strong> Almacenamiento de suscriptores de newsletter y su historial
+          de consentimientos
+        </li>
+        <li>
+          <strong>Upstash Redis:</strong> Rate limiting distribuido y tokens temporales (15 min) de
+          confirmación GDPR
+        </li>
+        <li>
+          <strong>Resend:</strong> Envío de emails transaccionales (contacto, confirmación de
+          newsletter y verificación GDPR)
+        </li>
+        <li>
+          <strong>Sanity CMS:</strong> Entrega de contenido público editorial y proyectos
+        </li>
+        <li>
+          <strong>Google Gemini:</strong> Procesamiento de consultas cuando usas el chat Q&amp;A en
+          modo servidor (en modo local opt-in los pesos se descargan desde{' '}
+          <strong>Hugging Face</strong> y la inferencia corre en tu navegador)
+        </li>
+        <li>
+          <strong>Sentry:</strong> Monitoreo técnico de errores y trazas (con sanitización previa)
+        </li>
+        <li>
+          <strong>GitHub / Giscus:</strong> Solo si inicias sesión para comentar en el blog o para
+          autenticación OAuth en el panel administrativo
+        </li>
+        <li>
+          <strong>Google Analytics 4:</strong> Solo cuando está habilitado en el sitio y otorgas
+          consentimiento explícito en el banner de cookies
         </li>
         <li>
           <strong>Obligaciones legales:</strong> Si lo requiere la ley o una orden judicial
@@ -104,20 +154,29 @@ export function PrivacyEs() {
       <h3>6.1 Cookies Esenciales (Requeridas)</h3>
       <ul>
         <li>
-          <strong>cookie-consent:</strong> Almacena tus preferencias de cookies (365 días)
+          <strong>cookie-consent:</strong> Almacena tus preferencias de cookies en el navegador (365
+          días)
         </li>
       </ul>
       <h3>6.2 Cookies de Analytics (Opcionales)</h3>
       <ul>
-        <li>Actualmente no uso cookies de analytics de terceros</li>
+        <li>
+          <strong>Google Analytics 4 (GA4):</strong> Opcional y desactivado por defecto. Solo se
+          carga y activa si está habilitado en el entorno y lo aceptas explícitamente en las
+          preferencias de cookies
+        </li>
+        <li>
+          <strong>Vercel Web Analytics / Speed Insights:</strong> Telemetría técnica y de
+          rendimiento sin cookies publicitarias
+        </li>
       </ul>
-      <h3>6.3 Cookies de Marketing (Opcionales)</h3>
+      <h3>6.3 Cookies de Marketing</h3>
       <ul>
-        <li>Actualmente no uso cookies de marketing de terceros</li>
+        <li>Actualmente no uso cookies de marketing ni de publicidad</li>
       </ul>
       <p>
-        Puedes gestionar tus preferencias de cookies en cualquier momento mediante el banner que
-        aparece en la parte inferior de la página.
+        Puedes modificar tus preferencias de cookies en cualquier momento mediante el botón{' '}
+        <strong>Preferencias de cookies</strong> ubicado en el pie de página.
       </p>
 
       <h2>7. Tus Derechos</h2>
@@ -153,15 +212,20 @@ export function PrivacyEs() {
       <h2>8. Retención de Datos</h2>
       <ul>
         <li>
-          <strong>Newsletter:</strong> Hasta que canceles la suscripción + 30 días (para procesar la
-          baja)
+          <strong>Newsletter:</strong> Mientras permanezcas suscripto y hasta 30 días después de
+          cancelar la suscripción (eliminación automática mediante cron diario cuando está
+          configurado <code>CRON_SECRET</code>, o inmediata mediante solicitud GDPR)
         </li>
         <li>
-          <strong>Formulario de contacto:</strong> 24 meses desde el último mensaje
+          <strong>Formulario de contacto:</strong> Los mensajes se entregan por correo electrónico
+          vía Resend y no se almacenan en la base de datos de la aplicación
         </li>
         <li>
-          <strong>Registros de consentimiento:</strong> 3 años (para cumplir con requisitos de
-          auditoría)
+          <strong>Registros de consentimiento:</strong> El historial de consentimientos de
+          newsletter (<code>ConsentLog</code>) se conserva mientras dure la suscripción y se purga a
+          los 30 días de la baja o de inmediato al confirmar una eliminación GDPR. Las preferencias
+          del banner de cookies viven solo en tu navegador (<code>cookie-consent</code>, 365 días) y
+          no se registran en PostgreSQL
         </li>
       </ul>
 
@@ -172,36 +236,29 @@ export function PrivacyEs() {
           <strong>Encriptación:</strong> Todas las comunicaciones usan HTTPS/TLS
         </li>
         <li>
-          <strong>Tokens seguros:</strong> Generados con nanoid (32 caracteres)
+          <strong>Tokens seguros:</strong> Generados con <code>nanoid</code> (32 caracteres,
+          almacenados con hash SHA-256 en base de datos para newsletter y tokens efímeros de 15 min
+          de un solo uso en Redis para GDPR)
         </li>
         <li>
           <strong>Rate limiting:</strong> Protección contra abuso (límites por IP y email)
         </li>
         <li>
-          <strong>Verificación por email:</strong> Para operaciones sensibles como exportación y
-          eliminación de datos
+          <strong>Verificación por email:</strong> Para operaciones sensibles como suscripción,
+          exportación y eliminación de datos
         </li>
         <li>
-          <strong>Sanitización:</strong> Todos los inputs se sanitizan contra XSS
+          <strong>Sanitización:</strong> Los inputs de contacto, newsletter y markdown se sanitizan
+          contra XSS
         </li>
       </ul>
 
       <h2>10. Transferencias Internacionales</h2>
       <p>
-        Tus datos pueden ser procesados en servidores fuera de Argentina. Los proveedores utilizados
-        cumplen con estándares de protección de datos:
+        Tus datos pueden ser procesados en servidores fuera de Argentina a través de los proveedores
+        mencionados en la sección 5 (Vercel, PostgreSQL, Upstash, Resend, Sanity, Google y Sentry),
+        los cuales cuentan con marcos y estándares internacionales de protección de datos.
       </p>
-      <ul>
-        <li>
-          <strong>Vercel:</strong> Hosting con opción de región cercana
-        </li>
-        <li>
-          <strong>Resend:</strong> Servicio de emails con cumplimiento GDPR
-        </li>
-        <li>
-          <strong>Upstash:</strong> Redis serverless para rate limiting
-        </li>
-      </ul>
       <p>
         Argentina tiene estatus de "adecuación" reconocido por la Unión Europea, lo que permite
         transferencias de datos desde la UE.
@@ -261,7 +318,7 @@ export function PrivacyEs() {
 
       <hr />
       <p className="text-sm text-foreground/60">
-        <strong>Versión:</strong> 1.0 | <strong>Fecha efectiva:</strong> Enero de 2025
+        <strong>Versión:</strong> 1.1 | <strong>Fecha efectiva:</strong> Enero de 2027
       </p>
     </>
   );

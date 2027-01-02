@@ -1,7 +1,7 @@
 'use client';
 
 import Cookies from 'js-cookie';
-import { BarChart3, Cookie, Megaphone, Settings2, Shield, X } from 'lucide-react';
+import { BarChart3, Cookie, Settings2, Shield, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,6 @@ const COOKIE_CONSENT_VERSION = '1.0';
 interface CookiePreferences {
   essential: boolean; // Always true
   analytics: boolean;
-  marketing: boolean;
   version: string;
 }
 
@@ -69,7 +68,6 @@ export function CookieConsent() {
   const [preferences, setPreferences] = useState<CookiePreferences>({
     essential: true,
     analytics: false,
-    marketing: false,
     version: COOKIE_CONSENT_VERSION,
   });
   const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -91,7 +89,7 @@ export function CookieConsent() {
     try {
       const parsed = JSON.parse(consent);
       if (parsed.version === COOKIE_CONSENT_VERSION) {
-        updateGAConsent(parsed.analytics);
+        updateGAConsent(Boolean(parsed.analytics));
       } else {
         setShow(true);
         requestAnimationFrame(() => setIsVisible(true));
@@ -104,6 +102,37 @@ export function CookieConsent() {
     return undefined;
   }, []);
 
+  useEffect(() => {
+    const handleOpenPreferences = () => {
+      const consent = Cookies.get(COOKIE_CONSENT_KEY);
+      let analytics = false;
+      if (consent) {
+        try {
+          const parsed = JSON.parse(consent);
+          if (parsed.version === COOKIE_CONSENT_VERSION) {
+            analytics = Boolean(parsed.analytics);
+          }
+        } catch {
+          analytics = false;
+        }
+      }
+      setPreferences({
+        essential: true,
+        analytics,
+        version: COOKIE_CONSENT_VERSION,
+      });
+      setShowDetails(true);
+      if (hideTimeoutRef.current) {
+        clearTimeout(hideTimeoutRef.current);
+      }
+      setShow(true);
+      requestAnimationFrame(() => setIsVisible(true));
+    };
+
+    globalThis.addEventListener('open-cookie-preferences', handleOpenPreferences);
+    return () => globalThis.removeEventListener('open-cookie-preferences', handleOpenPreferences);
+  }, []);
+
   // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
@@ -113,25 +142,43 @@ export function CookieConsent() {
     };
   }, []);
 
-  const savePreferences = (prefs: CookiePreferences) => {
-    Cookies.set(COOKIE_CONSENT_KEY, JSON.stringify(prefs), { expires: 365 });
-    updateGAConsent(prefs.analytics);
-    if (typeof globalThis !== 'undefined' && typeof globalThis.dispatchEvent === 'function') {
-      globalThis.dispatchEvent(new CustomEvent('cookie-consent-updated', { detail: prefs }));
-    }
+  const hideBanner = () => {
     setIsVisible(false);
-    // Clear any existing timeout and set new one
     if (hideTimeoutRef.current) {
       clearTimeout(hideTimeoutRef.current);
     }
     hideTimeoutRef.current = setTimeout(() => setShow(false), 300);
   };
 
+  const savePreferences = (prefs: CookiePreferences) => {
+    Cookies.set(COOKIE_CONSENT_KEY, JSON.stringify(prefs), { expires: 365 });
+    updateGAConsent(prefs.analytics);
+    if (typeof globalThis !== 'undefined' && typeof globalThis.dispatchEvent === 'function') {
+      globalThis.dispatchEvent(new CustomEvent('cookie-consent-updated', { detail: prefs }));
+    }
+    hideBanner();
+  };
+
+  const handleClose = () => {
+    const existing = Cookies.get(COOKIE_CONSENT_KEY);
+    if (existing) {
+      try {
+        const parsed = JSON.parse(existing);
+        if (parsed.version === COOKIE_CONSENT_VERSION) {
+          hideBanner();
+          return;
+        }
+      } catch {
+        // Invalid stored cookie; fall through to save essential-only defaults.
+      }
+    }
+    acceptEssential();
+  };
+
   const acceptAll = () => {
     savePreferences({
       essential: true,
       analytics: true,
-      marketing: true,
       version: COOKIE_CONSENT_VERSION,
     });
   };
@@ -140,7 +187,6 @@ export function CookieConsent() {
     savePreferences({
       essential: true,
       analytics: false,
-      marketing: false,
       version: COOKIE_CONSENT_VERSION,
     });
   };
@@ -178,7 +224,7 @@ export function CookieConsent() {
               </div>
               <button
                 type="button"
-                onClick={acceptEssential}
+                onClick={handleClose}
                 className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 aria-label={t('closeAria')}
               >
@@ -239,28 +285,6 @@ export function CookieConsent() {
                     checked={preferences.analytics}
                     onChange={(checked) =>
                       setPreferences((prev) => ({ ...prev, analytics: checked }))
-                    }
-                  />
-                </div>
-
-                {/* Marketing */}
-                <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 p-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-warm/10">
-                      <Megaphone className="h-4 w-4 text-accent-warm" />
-                    </div>
-                    <div>
-                      <label htmlFor="marketing" className="font-medium text-sm text-foreground">
-                        {t('marketing')}
-                      </label>
-                      <p className="text-xs text-muted-foreground">{t('marketingDesc')}</p>
-                    </div>
-                  </div>
-                  <ToggleSwitch
-                    id="marketing"
-                    checked={preferences.marketing}
-                    onChange={(checked) =>
-                      setPreferences((prev) => ({ ...prev, marketing: checked }))
                     }
                   />
                 </div>

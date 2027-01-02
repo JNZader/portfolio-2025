@@ -4,6 +4,7 @@ import Container from '@/components/ui/Container';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { Link } from '@/i18n/navigation';
 import { MAIN_NAVIGATION } from '@/lib/constants/navigation';
+import { FooterCookiePreferences } from './FooterCookiePreferences';
 import { FooterScrollTop } from './FooterScrollTop';
 import JzMark from './JzMark';
 
@@ -138,6 +139,7 @@ export default async function Footer() {
               >
                 {t('gdpr')}
               </Link>
+              <FooterCookiePreferences label={t('cookiePreferences')} />
               <FooterScrollTop label={t('backToTop')} />
             </div>
           </div>
