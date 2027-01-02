@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.38.10](https://github.com/JNZader/portfolio-2025/compare/v2.38.9...v2.38.10) (2027-01-02)
+
+
+### Bug Fixes
+
+* **audit:** resolve healthcheck crash, sonar critical complexity, a11y/e2e and doc polish ([#389](https://github.com/JNZader/portfolio-2025/issues/389)) ([cf241a4](https://github.com/JNZader/portfolio-2025/commit/cf241a4e2254810b3166d6424c4ad841ebfc2626))
+
 ## [2.38.9](https://github.com/JNZader/portfolio-2025/compare/v2.38.8...v2.38.9) (2027-01-02)
 
 
