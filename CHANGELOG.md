@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.38.9](https://github.com/JNZader/portfolio-2025/compare/v2.38.8...v2.38.9) (2027-01-02)
+
+
+### Bug Fixes
+
+* **claims,gdpr,ui:** align privacy, cookie controls, blog markdown/share, and CV/case-study claims ([#386](https://github.com/JNZader/portfolio-2025/issues/386)) ([6e02d4b](https://github.com/JNZader/portfolio-2025/commit/6e02d4bfa4c399ddf0f192d330d08ad1b60035de))
+
+
+### Documentation
+
+* **claims:** align README and technical docs with verified codebase behavior and metrics ([#387](https://github.com/JNZader/portfolio-2025/issues/387)) ([be6e6e9](https://github.com/JNZader/portfolio-2025/commit/be6e6e9d26263f8b47225c0d05b732e6391ce6fc))
+
 ## [2.38.8](https://github.com/JNZader/portfolio-2025/compare/v2.38.7...v2.38.8) (2027-01-02)
 
 
