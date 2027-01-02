@@ -63,7 +63,7 @@ Desde la home o desde este mismo post, el chat mira los textos publicados a ver 
 
 ¿Y qué te citó? El case study de APiGen. Justo donde está el detalle.
 
-Por dentro, la búsqueda no es un embedding ni un índice vectorial: es un ranking léxico **BM25 con IDF** (`k1 = 1,2`, `b = 0,75`). La pregunta queda en minúsculas, sin acentos, sin palabras vacías (`que`, `de`, `tenés`, `what`) y sin tokens de menos de tres letras. Solo pasan los fragmentos cuyo puntaje contra los tokens de la pregunta actual alcanza el piso de `0,25`, con un tope de cuatro fragmentos. Si hay un turno previo del usuario, suma contexto al retrieval con peso `0,7`, pero el filtro del `0,25` sigue mirando la pregunta actual para no arrastrar ruido de la respuesta anterior.
+Por dentro, la búsqueda no es un embedding ni un índice vectorial: es un ranking léxico **BM25 con IDF** (`k1 = 1,2`, `b = 0,75`). La pregunta queda en minúsculas, sin acentos, sin palabras vacías (`que`, `de`, `tenés`, `what`) y conserva tokens de al menos dos letras (como `IA`, `AI` o `CV`). Solo pasan los fragmentos cuyo puntaje contra los tokens de la pregunta actual alcanza el piso de `0,25`, con un tope de cuatro fragmentos. Si hay un turno previo del usuario, suma contexto al retrieval con peso `0,7`, pero el filtro del `0,25` sigue mirando la pregunta actual para no arrastrar ruido de la respuesta anterior.
 
 El path decide un slug preferido (`preferSlug`). En `/proyectos/apigen` ese slug es `apigen`, y sus fragmentos reciben un boost de `1,25×` — pero **siguen sujetos al piso de `0,25`**. Una pregunta totalmente fuera de tema no alcanza el piso aunque estés dentro de `/proyectos/apigen` y corta antes de llamar al modelo.
 

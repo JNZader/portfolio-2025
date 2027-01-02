@@ -364,12 +364,13 @@ test.describe('Navigation', () => {
       contactHref: '/contacto',
       privacyHref: '/privacy',
       dataRequestHref: '/data-request',
-      navLabels: ['Proyectos', 'Blog', 'Contacto'],
+      navLabels: ['Proyectos', 'Blog', 'CV', 'Newsletter'],
       githubLabel: 'Visitar perfil de GitHub',
       linkedinLabel: 'Visitar perfil de LinkedIn',
-      contactLabel: 'Contactar →',
+      contactLabel: 'Contacto',
       privacyLabel: 'Privacidad',
       dataRequestLabel: 'Datos GDPR',
+      cookieLabel: 'Preferencias de cookies',
     },
     {
       path: '/en',
@@ -377,12 +378,13 @@ test.describe('Navigation', () => {
       contactHref: '/en/contacto',
       privacyHref: '/en/privacy',
       dataRequestHref: '/en/data-request',
-      navLabels: ['Projects', 'Blog', 'Contact'],
+      navLabels: ['Projects', 'Blog', 'Resume', 'Newsletter'],
       githubLabel: 'Visit GitHub profile',
       linkedinLabel: 'Visit LinkedIn profile',
-      contactLabel: 'Get in touch →',
+      contactLabel: 'Contact',
       privacyLabel: 'Privacy',
       dataRequestLabel: 'GDPR Data',
+      cookieLabel: 'Cookie preferences',
     },
   ]) {
     test(
@@ -393,11 +395,12 @@ test.describe('Navigation', () => {
         await dismissCookieConsent(page);
 
         const footer = page.locator('#footer');
-        await expect(footer.getByRole('link', { name: 'JZ', exact: true })).toHaveAttribute('href', localeCase.homeHref);
+        await expect(footer.getByRole('link', { name: 'JZ dev', exact: true })).toHaveAttribute('href', localeCase.homeHref);
         await expect(footer.getByRole('navigation').getByRole('link')).toHaveText(localeCase.navLabels);
         await expect(footer.getByRole('link', { name: localeCase.contactLabel, exact: true })).toHaveAttribute('href', localeCase.contactHref);
         await expect(footer.getByRole('link', { name: localeCase.privacyLabel, exact: true })).toHaveAttribute('href', localeCase.privacyHref);
         await expect(footer.getByRole('link', { name: localeCase.dataRequestLabel, exact: true })).toHaveAttribute('href', localeCase.dataRequestHref);
+        await expect(footer.getByRole('button', { name: localeCase.cookieLabel, exact: true })).toBeVisible();
 
         for (const [label, href] of [
           [localeCase.githubLabel, 'https://github.com/JNZader'],
@@ -496,19 +499,18 @@ test.describe('Dark Mode', () => {
 
     // Find theme toggle button
     const themeToggle = page.getByRole('button', { name: /modo oscuro|dark mode/i });
+    await expect(themeToggle).toBeVisible();
 
-    if (await themeToggle.isVisible()) {
-      // Get initial state
-      const html = page.locator('html');
-      const initialDark = await html.evaluate((el) => el.classList.contains('dark'));
+    // Get initial state
+    const html = page.locator('html');
+    const initialDark = await html.evaluate((el) => el.classList.contains('dark'));
 
-      // Toggle
-      await themeToggle.click();
+    // Toggle
+    await themeToggle.click();
 
-      // Should have changed
-      const newDark = await html.evaluate((el) => el.classList.contains('dark'));
-      expect(newDark).toBe(!initialDark);
-    }
+    // Should have changed
+    const newDark = await html.evaluate((el) => el.classList.contains('dark'));
+    expect(newDark).toBe(!initialDark);
   });
 
   test('should persist dark mode preference', async ({ page, context }) => {
@@ -516,19 +518,18 @@ test.describe('Dark Mode', () => {
     await dismissCookieConsent(page);
 
     const themeToggle = page.getByRole('button', { name: /modo oscuro|dark mode/i });
+    await expect(themeToggle).toBeVisible();
 
-    if (await themeToggle.isVisible()) {
-      // Toggle to dark
-      await themeToggle.click();
+    // Toggle to dark
+    await themeToggle.click();
 
-      // Create new page (simulates reload)
-      const newPage = await context.newPage();
-      await newPage.goto('/');
+    // Create new page (simulates reload)
+    const newPage = await context.newPage();
+    await newPage.goto('/');
 
-      // Should still be dark
-      const html = newPage.locator('html');
-      const isDark = await html.evaluate((el) => el.classList.contains('dark'));
-      expect(isDark).toBe(true);
-    }
+    // Should still be dark
+    const html = newPage.locator('html');
+    const isDark = await html.evaluate((el) => el.classList.contains('dark'));
+    expect(isDark).toBe(true);
   });
 });

@@ -3,7 +3,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/db/prisma';
 import { resend } from '@/lib/email/resend';
 import { logger } from '@/lib/monitoring/logger';
-import { getRedisClient } from '@/lib/rate-limit/redis';
+import { redis } from '@/lib/rate-limit/redis';
 import packageJson from '@/package.json';
 
 // Cache control header for health responses
@@ -32,15 +32,14 @@ async function checkDatabaseHealth(): Promise<string> {
 
 // Helper: Check Upstash Redis connectivity (fail-closed dependency for forms/GDPR/QA in prod)
 async function checkRedisHealth(): Promise<string> {
-  const client = getRedisClient();
-  if (!client) {
+  if (!redis) {
     return process.env.NODE_ENV === 'production' ? 'not_configured' : 'ok';
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
-      client.ping(),
+      redis.ping(),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error('Redis health check timed out')), 1_500);
       }),

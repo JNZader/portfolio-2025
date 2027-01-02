@@ -1,3 +1,6 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
 import Container from '@/components/ui/Container';
 import Section from '@/components/ui/Section';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -5,8 +8,10 @@ import { Skeleton } from '@/components/ui/Skeleton';
 const SKELETON_POST_ITEMS = Array.from({ length: 6 }, (_, index) => `post-skeleton-${index}`);
 
 export default function BlogLoading() {
+  const t = useTranslations('Common');
+
   return (
-    <output aria-busy="true" aria-label="Loading blog page" className="block">
+    <output aria-busy="true" aria-label={t('loadingBlog')} className="block">
       <Section
         container={false}
         spacing={null}

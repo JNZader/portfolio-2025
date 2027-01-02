@@ -148,9 +148,9 @@ Y si cambias de opinión después, puedes modificar tus preferencias en cualquie
 En `/contacto` hay un formulario con los campos necesarios para responder bien tu consulta:
 - Nombre
 - Email
-- Motivo (consulta técnica, oportunidad, colaboración, otro)
-- Empresa (opcional)
-- Asunto
+- Motivo de contacto (oportunidad laboral full-time, proyecto freelance, consultoría/asesoría, otro)
+- Empresa u organización (opcional)
+- ¿Para cuándo lo necesitas? (opcional)
 - Mensaje
 
 Cuando lo envías, me llega por correo electrónico vía Resend (no se almacena en base de datos).

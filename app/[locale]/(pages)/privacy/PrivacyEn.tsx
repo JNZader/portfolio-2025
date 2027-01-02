@@ -216,8 +216,8 @@ export function PrivacyEn() {
         <li>
           <strong>Consent records:</strong> Newsletter consent history (<code>ConsentLog</code>) is
           retained while subscribed and purged 30 days after unsubscribing, or immediately upon
-          confirmed GDPR deletion. Cookie banner preferences are stored only in your browser (
-          <code>cookie-consent</code>, 365 days) and are not logged to PostgreSQL
+          confirmed GDPR deletion. Cookie banner preferences are stored only in your browser via the{' '}
+          <code>cookie-consent</code> cookie (365 days) and are not logged to PostgreSQL
         </li>
       </ul>
 
