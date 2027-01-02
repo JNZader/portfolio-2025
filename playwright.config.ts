@@ -22,7 +22,7 @@ const config: PlaywrightTestConfig = {
   fullyParallel: !process.env.CI,
 
   // Retry on CI only
-  retries: process.env.CI ? 2 : 0,
+  retries: process.env.CI ? 1 : 0,
 
   // Limit parallel workers (GitHub Actions free tier has 2 cores)
   workers: process.env.CI ? 2 : undefined,

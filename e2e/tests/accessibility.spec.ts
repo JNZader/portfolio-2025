@@ -3,7 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { dismissCookieConsent } from '../fixtures/test-data';
 import { contrastRatio } from '../helpers/contrast';
 
-const createAxeBuilder = (page: Page) => new AxeBuilder({ page });
+const createAxeBuilder = (page: Page) =>
+  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']);
 
 test.describe('Accessibility', () => {
   test('homepage should not have accessibility violations', async ({ page }) => {
@@ -42,6 +43,21 @@ test.describe('Accessibility', () => {
     }
   });
 
+  test('additional routes and dark mode should not have WCAG 2.2 AA violations', async ({ page }) => {
+    for (const path of ['/proyectos', '/cv', '/newsletter', '/data-request']) {
+      await page.goto(path);
+      await dismissCookieConsent(page);
+      const results = await createAxeBuilder(page).analyze();
+      expect(results.violations, `axe violations on ${path}`).toEqual([]);
+    }
+
+    await page.goto('/');
+    await dismissCookieConsent(page);
+    await page.evaluate(() => document.documentElement.classList.add('dark'));
+    const darkResults = await createAxeBuilder(page).analyze();
+    expect(darkResults.violations, 'axe violations in dark mode').toEqual([]);
+  });
+
   test('should meet WCAG 2.2 AA standards', async ({ page }) => {
     await page.goto('/');
     await dismissCookieConsent(page);
@@ -61,33 +77,31 @@ test.describe('Accessibility', () => {
 
     for (const dark of [false, true]) {
       await page.evaluate((isDark) => document.documentElement.classList.toggle('dark', isDark), dark);
+      const pageBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       for (const state of ['normal', 'hover'] as const) {
         if (state === 'hover') await badge.hover();
         const colors = await badge.evaluate((element) => {
           const style = window.getComputedStyle(element);
           return { foreground: style.color, background: style.backgroundColor };
         });
-        const ratio = contrastRatio(colors.foreground, colors.background);
+        const ratio = contrastRatio(colors.foreground, colors.background, pageBg);
         expect(ratio, `${dark ? 'dark' : 'light'} ${state} SkillBadge contrast`).toBeGreaterThanOrEqual(4.5);
       }
     }
   });
 
   test('should be keyboard navigable', async ({ page, browserName }) => {
-    // WebKit on CI doesn't properly handle Tab key focus - skip on webkit
-    test.skip(browserName === 'webkit', 'WebKit Tab key behavior differs on CI');
-
     await page.goto('/');
     await dismissCookieConsent(page);
 
     // Wait for page to be interactive
     await page.waitForLoadState('domcontentloaded');
 
-    // Tab through focusable elements and collect unique ones
+    const tabShortcut = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
     const focusedElements: string[] = [];
 
     for (let i = 0; i < 15; i++) {
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(tabShortcut);
       // Get both tagName and a more specific identifier
       const focused = await page.evaluate((index: number) => {
         const el = document.activeElement;

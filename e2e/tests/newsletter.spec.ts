@@ -77,11 +77,7 @@ test.describe('Newsletter Subscription', () => {
     await form.getByRole('textbox', { name: /email/i }).fill(testData.newsletter.invalidEmail);
     await form.getByRole('button', { name: /suscrib/i }).click();
 
-    // Wait for form to process
-    await page.waitForTimeout(500);
-
     // Should show validation error - client-side validation
-    // The error appears outside the form, so search the whole page
     const errorMessage = page.getByText(/email inválido/i);
     await expect(errorMessage).toBeVisible({ timeout: 5000 });
   });
@@ -133,10 +129,8 @@ test.describe('Newsletter Subscription', () => {
     // Button should be disabled during submission
     await expect(button).toBeDisabled({ timeout: 5000 });
 
-    // Unblock the route to allow test to complete
+    // Unblock the route and wait until either response indicator resolves
     resolveRoute?.();
-
-    // Give time for the UI to update
-    await page.waitForTimeout(1000);
+    await expect(button).not.toHaveText(/suscribiendo/i, { timeout: 5000 });
   });
 });

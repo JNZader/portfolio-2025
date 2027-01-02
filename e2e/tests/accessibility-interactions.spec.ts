@@ -280,7 +280,7 @@ test.describe('Visual UX accessibility and interactions', () => {
       const dialogAxe = await new AxeBuilder({ page }).include('dialog').analyze();
       expect(dialogAxe.violations).toEqual([]);
       await expect(dialog.getByRole('button', { name: menuCase.close }).last()).toBeFocused();
-      await expect(page.locator('h1').first()).toHaveCount(1);
+      await expect(page.locator('h1')).toHaveCount(1);
       const firstHeadingIsH1 = await page
         .locator('h1, h2')
         .evaluateAll((headings) => headings[0]?.tagName === 'H1');
