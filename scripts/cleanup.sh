@@ -7,7 +7,7 @@ echo "🧹 Starting project cleanup..."
 # Remove node_modules and reinstall
 echo "📦 Cleaning node_modules..."
 rm -rf node_modules
-npm install
+npm ci
 
 # Remove Next.js build artifacts
 echo "🗑️ Removing build artifacts..."

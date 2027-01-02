@@ -1,6 +1,6 @@
-import type { NextConfig } from 'next';
 import withBundleAnalyzer from '@next/bundle-analyzer';
 import { withSentryConfig } from '@sentry/nextjs/config';
+import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 import { copyOrtWasm } from './lib/qa/local/copy-ort-wasm';
 import { buildContentSecurityPolicy } from './lib/security/csp';
@@ -92,7 +92,12 @@ const nextConfig: NextConfig = {
   },
 
   // Keep the in-browser model runtime out of the server bundle.
-  serverExternalPackages: ['@huggingface/transformers', 'onnxruntime-node', 'onnxruntime-web', 'sharp'],
+  serverExternalPackages: [
+    '@huggingface/transformers',
+    'onnxruntime-node',
+    'onnxruntime-web',
+    'sharp',
+  ],
 
   // Experimental features
   experimental: {
@@ -146,12 +151,12 @@ const nextConfig: NextConfig = {
           {
             key: 'Permissions-Policy',
             value: [
-              'camera=()',        // No permitir acceso a cámara
-              'microphone=()',    // No permitir acceso a micrófono
-              'geolocation=()',   // No permitir geolocalización
+              'camera=()', // No permitir acceso a cámara
+              'microphone=()', // No permitir acceso a micrófono
+              'geolocation=()', // No permitir geolocalización
               'interest-cohort=()', // Opt-out de FLoC (Google)
-              'payment=()',       // No permitir Payment Request API
-              'usb=()',           // No permitir USB
+              'payment=()', // No permitir Payment Request API
+              'usb=()', // No permitir USB
             ].join(', '),
           },
 

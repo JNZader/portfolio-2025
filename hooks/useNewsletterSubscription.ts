@@ -112,7 +112,7 @@ export function useNewsletterSubscription(
         return false;
       }
     },
-    [onSuccess, onError, resetDelay, clearPendingTimeout, t]
+    [onSuccess, onError, resetDelay, clearPendingTimeout, t, locale]
   );
 
   const reset = useCallback(() => {

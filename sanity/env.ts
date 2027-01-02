@@ -8,8 +8,7 @@
  * y los contextos que EXIGEN Sanity (Studio) usan `requireSanityEnv()`.
  */
 
-export const apiVersion =
-    process.env.NEXT_PUBLIC_SANITY_API_VERSION ?? '2024-01-01';
+export const apiVersion = process.env.NEXT_PUBLIC_SANITY_API_VERSION ?? '2024-01-01';
 
 export const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET ?? '';
 
@@ -30,10 +29,10 @@ export const readToken = process.env.SANITY_API_READ_TOKEN ?? '';
  * Studio) llaman a esto para fallar con un mensaje claro en arranque.
  */
 export function requireSanityEnv(): { dataset: string; projectId: string } {
-    if (!isSanityConfigured) {
-        throw new Error(
-            'Missing environment variables: NEXT_PUBLIC_SANITY_PROJECT_ID and/or NEXT_PUBLIC_SANITY_DATASET'
-        );
-    }
-    return { dataset, projectId };
+  if (!isSanityConfigured) {
+    throw new Error(
+      'Missing environment variables: NEXT_PUBLIC_SANITY_PROJECT_ID and/or NEXT_PUBLIC_SANITY_DATASET'
+    );
+  }
+  return { dataset, projectId };
 }

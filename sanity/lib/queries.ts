@@ -1,9 +1,6 @@
 import { groq } from 'next-sanity';
-import type {
-  ResumeDataRaw,
-  SanityResumeData,
-} from '@/lib/types/resume';
 import { logger } from '@/lib/monitoring/logger';
+import type { ResumeDataRaw, SanityResumeData } from '@/lib/types/resume';
 import { sanityFetch } from './client';
 
 /**
@@ -208,7 +205,6 @@ export const paginatedPostsQuery = groq`{
   ])
 }`;
 
-
 /**
  * Posts destacados para sidebar
  */
@@ -275,9 +271,7 @@ export const resumeQuery = groq`
  * Sanity stores: [{ category: "Lenguajes", items: ["Java", "Python"] }]
  * API expects: { "Lenguajes": ["Java", "Python"] }
  */
-export function transformSkills(
-  skills: SanityResumeData['skills'],
-): Record<string, string[]> {
+export function transformSkills(skills: SanityResumeData['skills']): Record<string, string[]> {
   const result: Record<string, string[]> = {};
   for (const skill of skills) {
     result[skill.category] = skill.items;
@@ -301,9 +295,7 @@ export async function fetchResumeData(): Promise<ResumeDataRaw> {
 
     if (sanityData) {
       const requiredFields = ['personalInfo', 'summary', 'education', 'languages'] as const;
-      const missingFields = requiredFields.filter(
-        (field) => !sanityData[field],
-      );
+      const missingFields = requiredFields.filter((field) => !sanityData[field]);
 
       if (missingFields.length === 0) {
         return {
@@ -318,10 +310,7 @@ export async function fetchResumeData(): Promise<ResumeDataRaw> {
         };
       }
 
-      logger.warn(
-        'Sanity resume data is incomplete, using JSON fallback',
-        { missingFields },
-      );
+      logger.warn('Sanity resume data is incomplete, using JSON fallback', { missingFields });
     } else {
       logger.warn('Sanity resume document not found, using JSON fallback');
     }
