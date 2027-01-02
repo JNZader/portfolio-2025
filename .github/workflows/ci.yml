@@ -6,16 +6,19 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   quality:
     name: Code Quality
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: 'npm'
@@ -47,17 +50,17 @@ jobs:
     needs: quality
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
       - name: Cache Next.js build
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             .next/cache
@@ -67,11 +70,10 @@ jobs:
             ${{ runner.os }}-nextjs-
 
       - name: Cache Prisma Client
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
-            node_modules/.prisma
-            node_modules/@prisma/client
+            lib/generated/prisma
           key: ${{ runner.os }}-prisma-${{ hashFiles('**/prisma/schema.prisma') }}
           restore-keys: |
             ${{ runner.os }}-prisma-
@@ -95,7 +97,6 @@ jobs:
         env:
           DATABASE_URL: file:./prisma/dev.db
           DIRECT_URL: file:./prisma/dev.db
-          SKIP_ENV_VALIDATION: true
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
           NEXT_PUBLIC_SANITY_PROJECT_ID: dummy-project-id
           NEXT_PUBLIC_SANITY_DATASET: production

@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/nextjs';
 import { hasAnalyticsConsent } from '@/lib/analytics/consent';
-import { redactSensitiveData } from '@/lib/monitoring/redact';
 import { logger } from '@/lib/monitoring/logger';
+import { redactSensitiveData } from '@/lib/monitoring/redact';
 
 const analyticsConsented = typeof window !== 'undefined' && hasAnalyticsConsent();
 

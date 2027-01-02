@@ -1,5 +1,5 @@
-import { defineField, defineType } from 'sanity';
 import DocumentTextIcon from '@sanity/icons/DocumentText';
+import { defineField, defineType } from 'sanity';
 
 /**
  * Resume/CV singleton document type
@@ -231,8 +231,7 @@ export default defineType({
     defineField({
       name: 'skills',
       title: 'Technical Skills',
-      description:
-        'Each entry is a category (e.g., "Lenguajes") with a list of skills.',
+      description: 'Each entry is a category (e.g., "Lenguajes") with a list of skills.',
       type: 'array',
       of: [
         {
@@ -260,9 +259,7 @@ export default defineType({
             prepare({ title, items }) {
               return {
                 title: title ?? 'Untitled category',
-                subtitle: Array.isArray(items)
-                  ? items.join(', ')
-                  : '',
+                subtitle: Array.isArray(items) ? items.join(', ') : '',
               };
             },
           },

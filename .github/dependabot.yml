@@ -56,9 +56,32 @@ updates:
       day: 'monday'
       time: '09:00'
     open-pull-requests-limit: 3
+    cooldown:
+      default-days: 5
     labels:
       - 'dependencies'
       - 'github-actions'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+
+  # Python / ML workspace (/ml/uv.lock)
+  - package-ecosystem: 'uv'
+    directory: '/ml'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '09:00'
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 5
+    reviewers:
+      - 'JNZader'
+    assignees:
+      - 'JNZader'
+    labels:
+      - 'dependencies'
+      - 'ml'
     commit-message:
       prefix: 'chore'
       include: 'scope'

@@ -1,7 +1,7 @@
-import createMiddleware from 'next-intl/middleware';
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
 import { Ratelimit } from '@upstash/ratelimit';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import createMiddleware from 'next-intl/middleware';
 import { routing } from '@/i18n/routing';
 import { logger } from '@/lib/monitoring/logger';
 import { RATE_LIMIT_BUCKETS, resolveRateLimitBucket } from '@/lib/rate-limit/policy';

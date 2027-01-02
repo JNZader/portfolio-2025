@@ -8,7 +8,7 @@ Write-Host "Cleaning node_modules..." -ForegroundColor Yellow
 if (Test-Path "node_modules") {
     Remove-Item -Recurse -Force "node_modules"
 }
-npm install
+npm ci
 
 # Remove Next.js build artifacts
 Write-Host "Removing build artifacts..." -ForegroundColor Yellow

@@ -32,7 +32,7 @@ For a full local CI simulation (build + tests in a container), see
 - **Commits**: [Conventional Commits](https://www.conventionalcommits.org/)
   (`feat:`, `fix:`, `chore:`, `test:`, `docs:`…). Commitlint + Husky enforce this
   on commit. Subjects are lowercase (no sentence-case).
-- **Formatting/linting**: Biome (`npm run check:fix` to auto-fix). Do not add
+- **Formatting/linting**: Biome (`npm run check:write` to auto-fix). Do not add
   a separate ESLint/Prettier.
 - **TypeScript**: strict mode, no new `any` (`noExplicitAny` is an error; use a
   justified `// biome-ignore` only when a third-party type forces it).
