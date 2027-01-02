@@ -77,7 +77,9 @@ export function MermaidDiagram({ chart }: Readonly<MermaidDiagramProps>) {
 
         mermaid.initialize({
           startOnLoad: false,
-          theme: isDark ? 'dark' : 'default',
+          // Mermaid v13 applies custom themeVariables reliably under 'base' (its 'dark'
+          // preset overrides primaryColor/primaryBorderColor with its own indigo palette).
+          theme: isDark ? 'base' : 'default',
           themeVariables: isDark
             ? DARK_THEME_VARIABLES
             : { darkMode: false, background: 'transparent' },
