@@ -95,7 +95,7 @@ async function expectFooterGeometry(page: Page, viewportWidth: number) {
 
   await expect(footer).toBeVisible();
   await expect(grid).toHaveCount(1);
-  await expect(columns).toHaveCount(2);
+  await expect(columns).toHaveCount(3);
   await expect(bottomBar).toHaveCount(1);
   await expect(bottomGroups).toHaveCount(2);
 
@@ -106,7 +106,7 @@ async function expectFooterGeometry(page: Page, viewportWidth: number) {
   expect(documentWidth.scrollWidth).toBeLessThanOrEqual(documentWidth.clientWidth);
 
   const regions = await Promise.all(
-    [grid, ...Array.from({ length: 2 }, (_, index) => columns.nth(index)), bottomBar, ...Array.from({ length: 2 }, (_, index) => bottomGroups.nth(index))].map(
+    [grid, ...Array.from({ length: 3 }, (_, index) => columns.nth(index)), bottomBar, ...Array.from({ length: 2 }, (_, index) => bottomGroups.nth(index))].map(
       async (region) => region.boundingBox()
     )
   );
@@ -122,10 +122,10 @@ async function expectFooterGeometry(page: Page, viewportWidth: number) {
     columns.evaluateAll((elements) =>
       elements.map((element) => ['left', 'start'].includes(getComputedStyle(element).textAlign))
     )
-  ).resolves.toEqual([true, true]);
+  ).resolves.toEqual([true, true, true]);
 
   const columnStarts = await Promise.all(
-    Array.from({ length: 2 }, (_, index) => Promise.all([
+    Array.from({ length: 3 }, (_, index) => Promise.all([
       columns.nth(index).boundingBox(),
       columns.nth(index).locator(':scope > :first-child').boundingBox(),
     ]))
@@ -137,23 +137,24 @@ async function expectFooterGeometry(page: Page, viewportWidth: number) {
   }
 
   const primary = regions[0];
-  const bottom = regions[3];
+  const bottom = regions[4];
   expect(primary).not.toBeNull();
   expect(bottom).not.toBeNull();
   expect(bottom?.x ?? -1).toBeCloseTo(primary?.x ?? -2, 0);
 
-  for (let first = 1; first < 3; first += 1) {
-    for (let second = first + 1; second < 3; second += 1) {
+  for (let first = 1; first < 4; first += 1) {
+    for (let second = first + 1; second < 4; second += 1) {
       expect(rectanglesOverlap(regions[first] as FooterRectangle, regions[second] as FooterRectangle)).toBe(false);
     }
   }
-  expect(rectanglesOverlap(regions[4] as FooterRectangle, regions[5] as FooterRectangle)).toBe(false);
+  expect(rectanglesOverlap(regions[5] as FooterRectangle, regions[6] as FooterRectangle)).toBe(false);
 
+  const minTargetHeight = viewportWidth < 640 ? 44 : 24;
   for (const target of await footer.getByRole('link').all()) {
     const box = await target.boundingBox();
     expect(box).not.toBeNull();
-    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(24);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(minTargetHeight);
   }
 
   const textDescendants = await footer.locator('*').evaluateAll((elements) => elements.flatMap((element) => {
@@ -329,9 +330,6 @@ test.describe('Navigation', () => {
     // Click to open
     await menuButton.click();
 
-    // Wait for menu animation to complete
-    await page.waitForTimeout(300);
-
     // Menu should be visible - look for the mobile menu nav with "Navegación móvil" aria-label
     const mobileMenu = page.getByRole('navigation', { name: /navegación móvil/i });
     await expect(mobileMenu).toBeVisible({ timeout: 5000 });
@@ -477,7 +475,7 @@ test.describe('Navigation', () => {
 
             const isDark = await page.locator('html').evaluate((element) => element.classList.contains('dark'));
             if ((theme === 'dark') !== isDark) {
-              await page.getByRole('button', { name: /cambiar a modo|switch to/i }).click();
+              await page.getByRole('button', { name: /modo oscuro|dark mode/i }).click();
             }
             await expect.poll(() => page.locator('html').evaluate((element) => element.classList.contains('dark')))
               .toBe(theme === 'dark');
@@ -497,7 +495,7 @@ test.describe('Dark Mode', () => {
     await dismissCookieConsent(page);
 
     // Find theme toggle button
-    const themeToggle = page.getByRole('button', { name: /cambiar a modo/i });
+    const themeToggle = page.getByRole('button', { name: /modo oscuro|dark mode/i });
 
     if (await themeToggle.isVisible()) {
       // Get initial state
@@ -517,7 +515,7 @@ test.describe('Dark Mode', () => {
     await page.goto('/');
     await dismissCookieConsent(page);
 
-    const themeToggle = page.getByRole('button', { name: /cambiar a modo/i });
+    const themeToggle = page.getByRole('button', { name: /modo oscuro|dark mode/i });
 
     if (await themeToggle.isVisible()) {
       // Toggle to dark

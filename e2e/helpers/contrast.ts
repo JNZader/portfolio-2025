@@ -119,8 +119,17 @@ function luminance(color: Rgb): number {
   return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
 }
 
-export function contrastRatio(foregroundValue: string, backgroundValue: string): number {
-  const background = parseCssColor(backgroundValue);
+export function contrastRatio(
+  foregroundValue: string,
+  backgroundValue: string,
+  pageSurfaceValue?: string
+): number {
+  const rawBackground = parseCssColor(backgroundValue);
+  const baseSurface: Rgb = pageSurfaceValue
+    ? parseCssColor(pageSurfaceValue)
+    : { r: 255, g: 255, b: 255, a: 1 };
+  const background =
+    rawBackground.a < 1 ? composite(rawBackground, baseSurface) : rawBackground;
   const foreground = composite(parseCssColor(foregroundValue), background);
   const foregroundLuminance = luminance(foreground);
   const backgroundLuminance = luminance(background);

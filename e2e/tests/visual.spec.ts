@@ -1,5 +1,10 @@
-import { test, expect } from '../fixtures/test';
+import { test, expect, type Page } from '../fixtures/test';
 import { dismissCookieConsent } from '../fixtures/test-data';
+
+async function waitForStablePage(page: Page) {
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.fonts.ready);
+}
 
 // Skip visual regression tests on CI - snapshots are platform-specific (win32 vs linux)
 test.describe('Visual Regression', () => {
@@ -8,14 +13,12 @@ test.describe('Visual Regression', () => {
   test('homepage should match screenshot', async ({ page }) => {
     await page.goto('/');
     await dismissCookieConsent(page);
-
-    // Wait for images and animations to settle
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(500);
+    await waitForStablePage(page);
 
     // Take screenshot with tolerance for dynamic content
     await expect(page).toHaveScreenshot('homepage.png', {
       fullPage: true,
+      animations: 'disabled',
       maxDiffPixelRatio: 0.05, // Allow up to 5% difference
     });
   });
@@ -23,11 +26,11 @@ test.describe('Visual Regression', () => {
   test('blog page should match screenshot', async ({ page }) => {
     await page.goto('/blog');
     await dismissCookieConsent(page);
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(500);
+    await waitForStablePage(page);
 
     await expect(page).toHaveScreenshot('blog.png', {
       fullPage: true,
+      animations: 'disabled',
       maxDiffPixelRatio: 0.05,
     });
   });
@@ -35,10 +38,10 @@ test.describe('Visual Regression', () => {
   test('contact form should match screenshot', async ({ page }) => {
     await page.goto('/contacto');
     await dismissCookieConsent(page);
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(500);
+    await waitForStablePage(page);
 
     await expect(page).toHaveScreenshot('contact.png', {
+      animations: 'disabled',
       maxDiffPixelRatio: 0.05,
     });
   });
@@ -46,15 +49,19 @@ test.describe('Visual Regression', () => {
   test('dark mode should match screenshot', async ({ page }) => {
     await page.goto('/');
     await dismissCookieConsent(page);
+    await waitForStablePage(page);
 
     // Toggle dark mode
-    const themeToggle = page.getByRole('button', { name: /cambiar a modo/i });
+    const themeToggle = page.getByRole('button', { name: /modo oscuro|dark mode/i });
     if (await themeToggle.isVisible()) {
       await themeToggle.click();
-      await page.waitForTimeout(500);
+      await expect
+        .poll(() => page.locator('html').evaluate((el) => el.classList.contains('dark')))
+        .toBe(true);
 
       await expect(page).toHaveScreenshot('homepage-dark.png', {
         fullPage: true,
+        animations: 'disabled',
         maxDiffPixelRatio: 0.05,
       });
     }

@@ -281,7 +281,7 @@ test.describe('Blog loading contract', () => {
       throw error;
     }
 
-    const loadingStatus = page.locator('[role="status"][aria-busy="true"][aria-label="Loading blog page"]');
+    const loadingStatus = page.locator('output[aria-busy="true"][aria-label="Loading blog page"]');
     try {
       await loadingStatus.waitFor({ state: 'attached', timeout: 3000 });
     } catch {
@@ -357,10 +357,7 @@ test.describe('Blog', () => {
     const posts = page.getByRole('article');
     const postCount = await posts.count();
 
-    if (postCount === 0) {
-      test.skip();
-      return;
-    }
+    test.skip(postCount === 0, 'No published blog posts in current dataset');
 
     // Click first post
     const firstPost = posts.first();
@@ -380,21 +377,16 @@ test.describe('Blog', () => {
     const posts = page.getByRole('article');
     const postCount = await posts.count();
 
-    if (postCount === 0) {
-      test.skip();
-      return;
-    }
+    test.skip(postCount === 0, 'No published blog posts in current dataset');
 
-    // Get categories
-    const categoryButtons = page.getByRole('button').filter({ hasText: /#/ });
-    const categoryCount = await categoryButtons.count();
-
-    if (categoryCount > 0) {
-      // Click first category
-      await categoryButtons.first().click();
-
-      // URL should have category param
-      await expect(page).toHaveURL(/category=/);
+    const filtersButton = page.getByRole('button', { name: /filtros|filters/i });
+    if (await filtersButton.isVisible()) {
+      await filtersButton.click();
+      const categoryCheckboxes = page.getByRole('checkbox');
+      if ((await categoryCheckboxes.count()) > 1) {
+        await categoryCheckboxes.nth(1).click();
+        await expect(page).toHaveURL(/category=/);
+      }
     }
   });
 
@@ -433,7 +425,7 @@ test.describe('Blog', () => {
     await dismissCookieConsent(page);
 
     // Check if pagination exists
-    const pagination = page.locator('[role="navigation"]').filter({ hasText: /página/i });
+    const pagination = page.getByRole('navigation', { name: /paginaci[oó]n|pagination/i });
 
     if (await pagination.isVisible()) {
       // Click page 2
@@ -457,10 +449,7 @@ test.describe('Blog Post', () => {
     const posts = page.getByRole('article');
     const postCount = await posts.count();
 
-    if (postCount === 0) {
-      test.skip();
-      return;
-    }
+    test.skip(postCount === 0, 'No published blog posts in current dataset');
 
     // Navigate to first post
     await posts.first().getByRole('link').first().click();
@@ -481,10 +470,7 @@ test.describe('Blog Post', () => {
     const posts = page.getByRole('article');
     const postCount = await posts.count();
 
-    if (postCount === 0) {
-      test.skip();
-      return;
-    }
+    test.skip(postCount === 0, 'No published blog posts in current dataset');
 
     await posts.first().getByRole('link').first().click();
 
@@ -512,10 +498,7 @@ test.describe('Blog Post', () => {
     const posts = page.getByRole('article');
     const postCount = await posts.count();
 
-    if (postCount === 0) {
-      test.skip();
-      return;
-    }
+    test.skip(postCount === 0, 'No published blog posts in current dataset');
 
     await posts.first().getByRole('link').first().click();
 

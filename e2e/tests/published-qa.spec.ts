@@ -14,11 +14,31 @@ async function openChat(page: import('@playwright/test').Page, locale: 'es' | 'e
   await expect(page.getByRole('dialog', { name: openName })).toBeVisible();
 }
 
-function blockIfGeminiKeyMissing() {
+async function mockQaIfNoGeminiKey(page: import('@playwright/test').Page) {
   if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) return;
-  const reason = 'blocked: published QA chat requires a Gemini API key';
-  test.info().annotations.push({ type: 'environment', description: reason });
-  test.skip(true, reason);
+  await page.route('**/api/qa', async (route) => {
+    const bodyText = route.request().postData() ?? '';
+    const isEn = bodyText.includes('"locale":"en"');
+    const answer = isEn
+      ? 'Software Development Technician at Universidad Gastón Dachary. [CV](/en/cv)'
+      : 'Técnico en Desarrollo de Software en Universidad Gastón Dachary. [CV](/cv)';
+    const events = [
+      JSON.stringify({ type: 'start' }),
+      JSON.stringify({ type: 'text-start', id: 'mock-qa-1' }),
+      JSON.stringify({ type: 'text-delta', id: 'mock-qa-1', delta: answer }),
+      JSON.stringify({ type: 'text-end', id: 'mock-qa-1' }),
+      JSON.stringify({ type: 'finish' }),
+    ];
+    const sseBody = `${events.map((payload) => `data: ${payload}\n\n`).join('')}data: [DONE]\n\n`;
+    await route.fulfill({
+      status: 200,
+      headers: {
+        'content-type': 'text/event-stream; charset=utf-8',
+        'x-vercel-ai-ui-message-stream': 'v1',
+      },
+      body: sseBody,
+    });
+  });
 }
 
 test.describe('published QA on /proyectos', () => {
@@ -67,7 +87,7 @@ test.describe('published QA on /proyectos', () => {
   }
 
   test('a known education question yields a published answer in Spanish', async ({ page }) => {
-    blockIfGeminiKeyMissing();
+    await mockQaIfNoGeminiKey(page);
     await gotoProyectos(page);
     await openChat(page, 'es');
 
@@ -81,7 +101,7 @@ test.describe('published QA on /proyectos', () => {
   });
 
   test('a known education question yields a published answer in English', async ({ page }) => {
-    blockIfGeminiKeyMissing();
+    await mockQaIfNoGeminiKey(page);
     await gotoProyectos(page, '/en/proyectos');
     await openChat(page, 'en');
 

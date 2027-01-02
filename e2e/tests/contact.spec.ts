@@ -75,11 +75,15 @@ test.describe('Contact Form', () => {
     const email = testData.contact.email();
     const main = page.locator('main');
 
-    // Intercept all POST requests to add delay (server actions use POST)
+    let releaseRoute: (() => void) | undefined;
+    const routeGate = new Promise<void>((resolve) => {
+      releaseRoute = resolve;
+    });
+
+    // Intercept POST server action requests until we verify the loading state
     await page.route('**/*', async (route) => {
       if (route.request().method() === 'POST') {
-        // Add delay to server action calls
-        await new Promise((resolve) => setTimeout(resolve, 3000));
+        await routeGate;
       }
       await route.continue();
     });
@@ -93,11 +97,14 @@ test.describe('Contact Form', () => {
     const submitButton = main.getByRole('button', { name: /enviar/i });
 
     // Click to start submission
-    submitButton.click();
+    const clickPromise = submitButton.click();
 
     // Wait for the loading state - look for button with "Enviando" text which should be disabled
     const loadingButton = main.getByRole('button', { name: /enviando/i });
     await expect(loadingButton).toBeDisabled({ timeout: 5000 });
+
+    releaseRoute?.();
+    await clickPromise;
   });
 
   test('should enforce character limits', async ({ page }) => {
