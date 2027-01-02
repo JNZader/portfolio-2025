@@ -61,7 +61,7 @@ async function sendConfirmationEmail(email: string, confirmUrl: string): Promise
     );
 
     if (result.error) {
-      logger.error('Failed to send newsletter confirmation email', result.error as Error, {
+      logger.error('Failed to send newsletter confirmation email', result.error, {
         email,
       });
       return false;

@@ -113,6 +113,9 @@ export function CookieConsent() {
   const savePreferences = (prefs: CookiePreferences) => {
     Cookies.set(COOKIE_CONSENT_KEY, JSON.stringify(prefs), { expires: 365 });
     updateGAConsent(prefs.analytics);
+    if (typeof globalThis !== 'undefined' && typeof globalThis.dispatchEvent === 'function') {
+      globalThis.dispatchEvent(new CustomEvent('cookie-consent-updated', { detail: prefs }));
+    }
     setIsVisible(false);
     // Clear any existing timeout and set new one
     if (hideTimeoutRef.current) {

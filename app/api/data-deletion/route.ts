@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
 
       // Anti-enumeration: never expose delivery failures once existence is resolved.
       if (sendResult.error) {
-        logger.error('Failed to send deletion verification email', sendResult.error as Error, {
+        logger.error('Failed to send deletion verification email', sendResult.error, {
           path: '/api/data-deletion',
           email,
         });

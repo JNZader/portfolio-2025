@@ -98,26 +98,32 @@ function unavailableAssistantResponse() {
   return cannedAssistantResponse(QA_UNAVAILABLE);
 }
 
+type ModelChainOutcome =
+  | { status: 'ok'; text: string; model: string; durationMs: number; totalTokens?: number }
+  | { status: 'aborted' }
+  | { status: 'exhausted' };
+
 async function answerFromFirstHealthyModel(
   locale: QaLocale,
   chunks: readonly QaChunk[],
   preferSlug: string | null,
   query: string,
   requestSignal?: AbortSignal
-): Promise<string | null> {
+): Promise<ModelChainOutcome> {
   const models = qaModels();
   for (const model of models) {
     if (requestSignal?.aborted) {
-      return null;
+      return { status: 'aborted' };
     }
 
+    const startedAt = performance.now();
     const timeoutSignal = AbortSignal.timeout(MODEL_TIMEOUT_MS);
     const abortSignal = requestSignal
       ? AbortSignal.any([requestSignal, timeoutSignal])
       : timeoutSignal;
 
     try {
-      const { text } = await generateText({
+      const { text, usage } = await generateText({
         model: google(model),
         system: publishedSystemPrompt(locale, chunks, preferSlug),
         messages: [
@@ -138,18 +144,28 @@ async function answerFromFirstHealthyModel(
         maxRetries: 0,
         abortSignal,
       });
-      if (text.trim().length > 0) return text;
-      logger.warn(`QA model ${model} returned an empty answer, trying next in chain`, { model });
+      const durationMs = Math.round(performance.now() - startedAt);
+      if (text.trim().length > 0) {
+        return { status: 'ok', text, model, durationMs, totalTokens: usage?.totalTokens };
+      }
+      logger.warn(`QA model ${model} returned an empty answer, trying next in chain`, {
+        service: 'qa',
+        model,
+        duration: durationMs,
+      });
     } catch (error) {
       if (requestSignal?.aborted) {
-        return null;
+        return { status: 'aborted' };
       }
-      logger.error(`QA model ${model} failed, trying next in chain`, error as Error, {
+      logger.warn(`QA model ${model} failed, trying next in chain`, {
+        service: 'qa',
         model,
+        duration: Math.round(performance.now() - startedAt),
+        error: error instanceof Error ? error.message : String(error),
       });
     }
   }
-  return null;
+  return { status: 'exhausted' };
 }
 
 function answeredAssistantResponse(answer: string, chunks: readonly QaChunk[]) {
@@ -243,25 +259,44 @@ export async function POST(request: NextRequest) {
 
   const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
   if (!apiKey) {
+    logger.error('GOOGLE_GENERATIVE_AI_API_KEY not configured for /api/qa', undefined, {
+      service: 'qa',
+      path: '/api/qa',
+    });
     return NextResponse.json(
       { message: SERVICE_UNAVAILABLE.message },
       { status: SERVICE_UNAVAILABLE.status }
     );
   }
 
-  const answer = await answerFromFirstHealthyModel(
+  const outcome = await answerFromFirstHealthyModel(
     locale,
     chunks,
     preferSlug,
     query,
     request.signal
   );
-  if (answer === null) {
-    logger.error('QA model chain exhausted; streaming the unavailable sentinel');
+  if (outcome.status === 'aborted') {
+    logger.info('QA request aborted by client', { service: 'qa', path: '/api/qa', locale });
+    return unavailableAssistantResponse();
+  }
+  if (outcome.status === 'exhausted') {
+    logger.error('QA model chain exhausted; streaming the unavailable sentinel', undefined, {
+      service: 'qa',
+      path: '/api/qa',
+      locale,
+    });
     return unavailableAssistantResponse();
   }
 
-  const groundedAnswer = filterUngroundedLinks(answer, chunks);
+  logger.performance('qa_model_response', outcome.durationMs, {
+    service: 'qa',
+    model: outcome.model,
+    locale,
+    ...(outcome.totalTokens !== undefined && { totalTokens: outcome.totalTokens }),
+  });
+
+  const groundedAnswer = filterUngroundedLinks(outcome.text, chunks);
   if (!groundedAnswer.trim()) {
     return refusedAssistantResponse();
   }

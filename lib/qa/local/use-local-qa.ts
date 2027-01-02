@@ -1,6 +1,7 @@
 'use client';
 
 import { type Dispatch, useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { logger } from '@/lib/monitoring/logger';
 import { createThinkStreamFilter } from '@/lib/qa/local/assistant-text';
 import { isModelCached, probeLocalBackend } from '@/lib/qa/local/capabilities';
 import type { LocalEngine } from '@/lib/qa/local/contract';
@@ -110,6 +111,12 @@ export function useLocalQa() {
         dispatch({ type: 'ready' });
       } catch (error) {
         if (gen !== runRef.current || disposed(error)) return;
+        logger.warn('Local QA engine failed to load, falling back', {
+          service: 'local-qa',
+          device,
+          dtype,
+          error: error instanceof Error ? error.message : String(error),
+        });
         engineRef.current?.dispose();
         engineRef.current = null;
         dispatch({ type: 'load-error' });
@@ -191,6 +198,10 @@ export function useLocalQa() {
         if (gen !== runRef.current || disposed(error)) {
           return 'handled';
         }
+        logger.warn('Local QA inference failed, falling back to server QA', {
+          service: 'local-qa',
+          error: error instanceof Error ? error.message : String(error),
+        });
         dispatch({ type: 'generation-error' });
         disposeEngine();
         return 'fallback';

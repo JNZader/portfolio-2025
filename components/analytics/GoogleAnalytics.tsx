@@ -22,17 +22,31 @@ export function GoogleAnalytics() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    // Check cookie consent
-    const consentCookie = Cookies.get('cookie-consent');
-
-    if (consentCookie) {
+    const syncConsent = () => {
+      const consentCookie = Cookies.get('cookie-consent');
+      if (!consentCookie) {
+        setHasConsent(false);
+        return;
+      }
       try {
         const preferences: CookiePreferences = JSON.parse(consentCookie);
-        setHasConsent(preferences.analytics);
+        setHasConsent(Boolean(preferences.analytics));
       } catch {
         setHasConsent(false);
       }
-    }
+    };
+
+    syncConsent();
+    const onUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<CookiePreferences | undefined>).detail;
+      if (detail && typeof detail.analytics === 'boolean') {
+        setHasConsent(detail.analytics);
+      } else {
+        syncConsent();
+      }
+    };
+    globalThis.addEventListener('cookie-consent-updated', onUpdated);
+    return () => globalThis.removeEventListener('cookie-consent-updated', onUpdated);
   }, []);
 
   useEffect(() => {

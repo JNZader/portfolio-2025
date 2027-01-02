@@ -177,12 +177,12 @@ export function UptimeStatus() {
       const response = await fetch('/api/admin/uptime', { signal });
       const result = await response.json().catch(() => null);
 
-      if (!response.ok && !result?.configured) {
-        throw new Error(result?.error ?? `Error ${response.status}: al obtener datos`);
+      if (!result) {
+        throw new Error(`Error ${response.status}: respuesta inválida del servidor`);
       }
 
-      if (!result) {
-        throw new Error('Respuesta inválida del servidor');
+      if (!response.ok && (result.configured !== false || result.error)) {
+        throw new Error(result.error ?? `Error ${response.status}: al obtener datos`);
       }
 
       setData(result);

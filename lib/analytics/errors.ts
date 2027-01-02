@@ -1,37 +1,36 @@
 import '@/lib/analytics/types';
-import * as Sentry from '@sentry/nextjs';
 import { logger } from '@/lib/monitoring/logger';
+import { redactSensitiveData, redactString } from '@/lib/monitoring/redact';
 
 /**
- * Track error - Envía a múltiples servicios de tracking
+ * Track error - Emite un único evento a Sentry vía logger.error y envía resumen redactado a GA4/VA.
  * @returns eventId de Sentry para user feedback
  */
 export function trackError(error: Error, context?: Record<string, unknown>): string | undefined {
-  // Log error
-  logger.error('Error tracked', error, {
+  // Single Sentry capture + redacted JSON log
+  const eventId = logger.error('Error tracked', error, {
     service: 'analytics',
     ...context,
   });
 
-  // 1. Sentry (principal para debugging con stack traces completos)
-  const eventId = Sentry.captureException(error, { extra: context });
+  const safeDescription = redactString(error.message);
+  const safeContext = context ? redactSensitiveData(context) : undefined;
 
-  // 2. Google Analytics (para métricas de errores)
+  // Google Analytics (métricas agregadas sin PII ni stack completo)
   if (typeof globalThis !== 'undefined' && globalThis.gtag) {
     globalThis.gtag('event', 'exception', {
-      description: error.message,
+      description: safeDescription,
       fatal: false,
-      ...context,
+      ...safeContext,
     });
   }
 
-  // 3. Vercel Analytics (custom event para dashboard de Vercel)
+  // Vercel Analytics (evento resumido sin stack trace crudo)
   if (typeof globalThis !== 'undefined' && globalThis.va) {
     globalThis.va('track', 'error', {
-      message: error.message,
+      message: safeDescription,
       name: error.name,
-      stack: error.stack?.substring(0, 500), // Limit stack trace
-      ...context,
+      ...safeContext,
     });
   }
 

@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
   try {
     // Solo verificar conexión a base de datos con timeout corto (información mínima)
     let dbStatus = 'ok';
+    let dbErrorReason: string | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       await Promise.race([
@@ -39,8 +40,9 @@ export async function GET(request: NextRequest) {
           timer = setTimeout(() => reject(new Error('Database health check timed out')), 2_000);
         }),
       ]);
-    } catch {
+    } catch (dbError) {
       dbStatus = 'error';
+      dbErrorReason = dbError instanceof Error ? dbError.message : 'Database check failed';
     } finally {
       if (timer) clearTimeout(timer);
     }
@@ -56,7 +58,11 @@ export async function GET(request: NextRequest) {
     };
 
     if (!isHealthy) {
-      logger.warn('Health check: System unhealthy');
+      logger.warn('Health check: System unhealthy', {
+        service: 'health',
+        duration: Math.round(duration),
+        reason: dbErrorReason,
+      });
     }
 
     return NextResponse.json(response, {

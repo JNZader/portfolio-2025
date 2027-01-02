@@ -62,9 +62,10 @@ const nextConfig: NextConfig = {
     ],
   },
 
-  // Compiler options
+  // Compiler options (preserve error/warn/info JSON logs emitted by logger.ts)
   compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
+    removeConsole:
+      process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn', 'info'] } : false,
   },
 
   // Source maps: Only upload to Sentry, don't expose to browsers
