@@ -113,7 +113,12 @@ export function PostHeader({ post }: Readonly<PostHeaderProps>) {
                 </div>
               )}
 
-              <span className={imageUrl ? 'text-white/70' : 'text-foreground/70'}>•</span>
+              <span
+                aria-hidden="true"
+                className={imageUrl ? 'text-white/70' : 'text-foreground/70'}
+              >
+                •
+              </span>
 
               <time dateTime={post.publishedAt} className={cn(imageUrl && 'drop-shadow')}>
                 {formatDate(post.publishedAt, 'long', locale)}
@@ -121,7 +126,12 @@ export function PostHeader({ post }: Readonly<PostHeaderProps>) {
 
               {post.readingTime && (
                 <>
-                  <span className={imageUrl ? 'text-white/70' : 'text-foreground/70'}>•</span>
+                  <span
+                    aria-hidden="true"
+                    className={imageUrl ? 'text-white/70' : 'text-foreground/70'}
+                  >
+                    •
+                  </span>
                   <span className={cn(imageUrl && 'drop-shadow')}>
                     {t('readingMinutes', { minutes: post.readingTime })}
                   </span>

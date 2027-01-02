@@ -91,6 +91,8 @@ function NewsletterCard({ className, size = 'lg' }: Readonly<NewsletterCardProps
           placeholder={t('emailPlaceholder')}
           autoComplete="email"
           disabled={status === 'loading' || status === 'success'}
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? 'newsletter-hero-email-error' : undefined}
           className={cn(currentSize.input, 'flex-1', errors.email && 'border-destructive')}
           {...register('email')}
         />
@@ -103,14 +105,20 @@ function NewsletterCard({ className, size = 'lg' }: Readonly<NewsletterCardProps
             status === 'success' && 'bg-success hover:bg-success/90'
           )}
         >
-          {status === 'loading' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {status === 'success' && <CheckCircle className="mr-2 h-4 w-4" />}
+          {status === 'loading' && (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          {status === 'success' && <CheckCircle className="mr-2 h-4 w-4" aria-hidden="true" />}
           {resolveSubmitLabel(status, t)}
         </Button>
       </form>
 
+      <output aria-live="polite" className="sr-only">
+        {status === 'loading' ? t('subscribing') : ''}
+      </output>
+
       {errors.email && (
-        <p className="mt-2 text-sm text-destructive">
+        <p id="newsletter-hero-email-error" role="alert" className="mt-2 text-sm text-destructive">
           {t(errors.email.message ?? 'errEmailInvalid')}
         </p>
       )}

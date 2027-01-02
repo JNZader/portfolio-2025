@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/Modal';
 import { unlockAchievement } from '@/lib/achievements';
 import { visualRandom, visualRandomInt } from '@/lib/utils/visual-random';
 
@@ -96,29 +98,21 @@ export function EasterEggs() {
     return () => globalThis.removeEventListener('keydown', handleKeyDown);
   }, [confetti, konamiActivated]);
 
-  if (konamiActivated) {
-    return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('konamiAria')}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
-      >
-        <div className="bg-card rounded-lg p-8 max-w-md text-center border shadow-xl">
-          <h2 className="text-3xl font-bold mb-4">{t('konamiTitle')}</h2>
-          <p className="mb-4 text-muted-foreground">{t('konamiBody1')}</p>
-          <p className="mb-6 text-sm text-muted-foreground">{t('konamiBody2')}</p>
-          <button
-            type="button"
-            onClick={() => setKonamiActivated(false)}
-            className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors font-medium"
-          >
-            {t('konamiClose')}
-          </button>
-        </div>
+  return (
+    <Modal
+      isOpen={konamiActivated}
+      onClose={() => setKonamiActivated(false)}
+      title={t('konamiTitle')}
+      description={t('konamiAria')}
+      size="sm"
+    >
+      <div className="text-center">
+        <p className="mb-4 text-muted-foreground">{t('konamiBody1')}</p>
+        <p className="mb-6 text-sm text-muted-foreground">{t('konamiBody2')}</p>
+        <Button type="button" onClick={() => setKonamiActivated(false)}>
+          {t('konamiClose')}
+        </Button>
       </div>
-    );
-  }
-
-  return null;
+    </Modal>
+  );
 }

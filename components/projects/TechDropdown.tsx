@@ -103,7 +103,7 @@ export function TechDropdown({
         <button
           type="button"
           aria-haspopup="listbox"
-          aria-controls={listboxId}
+          aria-controls={open ? listboxId : undefined}
           // WCAG Label-in-Name: the accessible name must contain the
           // visible "+N más" label, so it prefixes the longer description.
           aria-label={`${t('techMore', { count: remainingTechs.length })}: ${t('techMoreAria', { count: remainingTechs.length })}`}
@@ -139,7 +139,7 @@ export function TechDropdown({
             aria-activedescendant={active ? optionId(active) : undefined}
             aria-label={t('techSearchPlaceholder')}
             placeholder={t('techSearchPlaceholder')}
-            className="mb-2 h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+            className="mb-2 h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-2"
           />
           {matches.length > 0 ? (
             <div

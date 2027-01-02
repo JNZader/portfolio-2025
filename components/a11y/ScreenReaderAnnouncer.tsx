@@ -18,8 +18,8 @@ type AnnouncerContextType = {
 const AnnouncerContext = createContext<AnnouncerContextType | null>(null);
 
 export function AnnouncerProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const [message, setMessage] = useState('');
-  const [priority, setPriority] = useState<'polite' | 'assertive'>('polite');
+  const [politeMessage, setPoliteMessage] = useState('');
+  const [assertiveMessage, setAssertiveMessage] = useState('');
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Cleanup timeout on unmount
@@ -32,14 +32,21 @@ export function AnnouncerProvider({ children }: Readonly<{ children: ReactNode }
   }, []);
 
   const announce = useCallback((msg: string, prio: 'polite' | 'assertive' = 'polite') => {
-    // Clear any pending timeout
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
-    setMessage(''); // Reset para forzar re-anuncio si es el mismo mensaje
+    // Reset both regions so identical consecutive messages still fire reliably
+    if (prio === 'assertive') {
+      setAssertiveMessage('');
+    } else {
+      setPoliteMessage('');
+    }
     timeoutRef.current = setTimeout(() => {
-      setMessage(msg);
-      setPriority(prio);
+      if (prio === 'assertive') {
+        setAssertiveMessage(msg);
+      } else {
+        setPoliteMessage(msg);
+      }
     }, 100);
   }, []);
 
@@ -48,10 +55,13 @@ export function AnnouncerProvider({ children }: Readonly<{ children: ReactNode }
   return (
     <AnnouncerContext.Provider value={contextValue}>
       {children}
-      {/* Live region para screen readers - visually hidden but accessible */}
-      <output aria-live={priority} aria-atomic="true" className="sr-only">
-        {message}
+      {/* Dual stable live regions so polite/assertive never flip dynamically on one node */}
+      <output aria-live="polite" aria-atomic="true" className="sr-only">
+        {politeMessage}
       </output>
+      <div role="alert" aria-live="assertive" aria-atomic="true" className="sr-only">
+        {assertiveMessage}
+      </div>
     </AnnouncerContext.Provider>
   );
 }

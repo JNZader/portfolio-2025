@@ -40,13 +40,25 @@ function renderProjectBody({
   readme: string | null;
   repoInfo: { owner: string; repo: string } | undefined;
   description: string;
-  markdownLabels: { list: string; table: string };
+  markdownLabels: {
+    list: string;
+    table: string;
+    taskCompleted?: string;
+    taskPending?: string;
+  };
 }) {
   if (body && body.length > 0) {
     return <PortableTextRenderer value={body} />;
   }
   if (readme) {
-    return <MarkdownContent content={readme} repoInfo={repoInfo} labels={markdownLabels} />;
+    return (
+      <MarkdownContent
+        content={readme}
+        repoInfo={repoInfo}
+        labels={markdownLabels}
+        headingLevelOffset={1}
+      />
+    );
   }
   return (
     <div className="prose prose-gray dark:prose-invert max-w-none">
@@ -184,7 +196,12 @@ export function ProjectDetail({
                   readme,
                   repoInfo,
                   description: project.description,
-                  markdownLabels: { list: tMarkdown('list'), table: tMarkdown('table') },
+                  markdownLabels: {
+                    list: tMarkdown('list'),
+                    table: tMarkdown('table'),
+                    taskCompleted: tMarkdown('taskCompleted'),
+                    taskPending: tMarkdown('taskPending'),
+                  },
                 })}
               </div>
 

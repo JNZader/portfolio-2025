@@ -14,7 +14,7 @@ export default async function Footer() {
   const exploreItems = MAIN_NAVIGATION.filter((item) => item.href !== '/contacto');
 
   return (
-    <footer id="footer" className="border-t bg-background print:hidden">
+    <footer id="footer" tabIndex={-1} className="border-t bg-background print:hidden">
       <Container>
         <div className="py-10">
           <div

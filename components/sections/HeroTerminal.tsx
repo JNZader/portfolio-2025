@@ -84,11 +84,8 @@ export function HeroTerminal() {
           i
         </span>
 
-        {/* Tooltip: explains the terminal is a real apigen example */}
-        <div
-          role="tooltip"
-          className="pointer-events-none absolute right-3 top-full z-20 mt-2 w-72 max-w-[calc(100%-1.5rem)] rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 text-left text-xs leading-snug text-gray-300 opacity-0 shadow-xl transition-opacity duration-200 group-hover:opacity-100"
-        >
+        {/* Visual explanation inside aria-hidden terminal mock */}
+        <div className="pointer-events-none absolute right-3 top-full z-20 mt-2 w-72 max-w-[calc(100%-1.5rem)] rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 text-left text-xs leading-snug text-gray-300 opacity-0 shadow-xl transition-opacity duration-200 group-hover:opacity-100">
           <span className="font-semibold text-gray-300">{t('tooltipBold')}</span> {t('tooltipRest')}
         </div>
       </div>

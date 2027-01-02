@@ -1,10 +1,12 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { unlockAchievement } from '@/lib/achievements';
 import { visualRandom, visualRandomInt } from '@/lib/utils/visual-random';
 
 export function MatrixRain() {
+  const t = useTranslations('MatrixRain');
   const [isActive, setIsActive] = useState(false);
   const typedKeysRef = useRef<string[]>([]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -112,17 +114,25 @@ export function MatrixRain() {
       />
 
       {/* Mensaje overlay */}
-      <div className="fixed inset-0 z-[9998] flex items-center justify-center pointer-events-none">
-        <div className="bg-black/80 backdrop-blur-sm px-8 py-6 rounded-lg border-2 border-green-500 shadow-[0_0_30px_rgba(0,255,0,0.3)]">
-          <div className="text-green-500 font-mono text-center">
+      <section
+        aria-label={t('overlayAria')}
+        className="fixed inset-0 z-[9998] flex items-center justify-center pointer-events-none"
+      >
+        <div className="pointer-events-auto bg-black/85 backdrop-blur-sm px-8 py-6 rounded-lg border-2 border-green-500 shadow-[0_0_30px_rgba(0,255,0,0.3)]">
+          <div className="text-green-400 font-mono text-center">
             <div className="text-4xl font-bold mb-2 animate-pulse">MATRIX MODE</div>
             <div className="text-sm">Wake up, Neo...</div>
-            <div className="text-xs mt-2 opacity-70">
-              (Se desactiva en 15 segundos — o con Escape)
-            </div>
+            <div className="text-xs mt-2 text-green-300">{t('hint')}</div>
+            <button
+              type="button"
+              onClick={deactivateMatrix}
+              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-md border border-green-400 bg-black px-4 py-2 text-xs font-semibold text-green-300 hover:bg-green-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400"
+            >
+              {t('stop')}
+            </button>
           </div>
         </div>
-      </div>
+      </section>
     </>
   );
 }

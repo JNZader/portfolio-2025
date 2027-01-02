@@ -13,7 +13,7 @@ export function SkipLinks() {
   const t = useTranslations('SkipLinks');
 
   return (
-    <div className="skip-links">
+    <nav className="skip-links" aria-label={t('navAria')}>
       {skipLinks.map((link) => (
         <a
           key={link.href}
@@ -33,6 +33,6 @@ export function SkipLinks() {
           {t(link.key)}
         </a>
       ))}
-    </div>
+    </nav>
   );
 }

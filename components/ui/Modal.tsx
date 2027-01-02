@@ -44,6 +44,7 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   description?: string;
+  describedBy?: string;
   children: ReactNode;
   size?: 'sm' | 'md' | 'lg';
 }
@@ -53,6 +54,7 @@ export function Modal({
   onClose,
   title,
   description,
+  describedBy,
   children,
   size = 'md',
 }: Readonly<ModalProps>) {
@@ -61,17 +63,27 @@ export function Modal({
   const titleId = `modal-title-${modalId}`;
   const descriptionId = `modal-description-${modalId}`;
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasDialogOpenRef = useRef(false);
   useModalBodyLock(isOpen);
 
-  // Manage dialog open/close with native <dialog> API
+  // Manage dialog open/close with native <dialog> API and restore opener focus
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
     if (isOpen && !dialog.open) {
+      openerRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      wasDialogOpenRef.current = true;
       dialog.showModal();
     } else if (!isOpen && dialog.open) {
       dialog.close();
+      if (wasDialogOpenRef.current) {
+        wasDialogOpenRef.current = false;
+        openerRef.current?.focus();
+        openerRef.current = null;
+      }
     }
   }, [isOpen]);
 
@@ -81,6 +93,11 @@ export function Modal({
     if (!dialog) return;
 
     const handleClose = () => {
+      if (wasDialogOpenRef.current) {
+        wasDialogOpenRef.current = false;
+        openerRef.current?.focus();
+        openerRef.current = null;
+      }
       onClose();
     };
 
@@ -104,7 +121,7 @@ export function Modal({
       )}
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-describedby={description ? descriptionId : undefined}
+      aria-describedby={description ? descriptionId : describedBy}
     >
       {/* Backdrop button for closing */}
       <button
@@ -143,7 +160,6 @@ export function Modal({
             stroke="currentColor"
             aria-hidden="true"
           >
-            <title>{t('closeIconTitle')}</title>
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
